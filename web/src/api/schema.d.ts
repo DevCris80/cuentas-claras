@@ -44,10 +44,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cuentas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Cuentas
+         * @description Las `Cuenta`s del usuario con su saldo, de la más antigua a la más reciente.
+         */
+        get: operations["listar_cuentas_cuentas_get"];
+        put?: never;
+        /**
+         * Crear Cuenta
+         * @description Crea una `Cuenta` con su `Saldo inicial` y su fecha de corte.
+         */
+        post: operations["crear_cuenta_cuentas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cuentas/{cuenta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Cuenta
+         * @description Una `Cuenta` del usuario con su saldo.
+         */
+        get: operations["leer_cuenta_cuentas__cuenta_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Cuenta
+         * @description Elimina una `Cuenta` del usuario.
+         */
+        delete: operations["eliminar_cuenta_cuentas__cuenta_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Cuenta
+         * @description Cambia el nombre, el `Saldo inicial` o la fecha de corte; lo que no se envía no cambia.
+         */
+        patch: operations["editar_cuenta_cuentas__cuenta_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CuentaConSaldo */
+        CuentaConSaldo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            tipo: components["schemas"]["TipoDeCuenta"];
+            /** Saldo Inicial */
+            saldo_inicial: string;
+            /**
+             * Fecha Saldo Inicial
+             * Format: date
+             */
+            fecha_saldo_inicial: string;
+            /** Saldo */
+            saldo: string;
+        };
+        /** CuentaEditada */
+        CuentaEditada: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Saldo Inicial */
+            saldo_inicial?: number | string | null;
+            /** Fecha Saldo Inicial */
+            fecha_saldo_inicial?: string | null;
+        };
+        /** CuentaNueva */
+        CuentaNueva: {
+            /** Nombre */
+            nombre: string;
+            tipo: components["schemas"]["TipoDeCuenta"];
+            /**
+             * Saldo Inicial
+             * @default 0
+             */
+            saldo_inicial: number | string;
+            /**
+             * Fecha Saldo Inicial
+             * Format: date
+             */
+            fecha_saldo_inicial?: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Salud */
         Salud: {
             /**
@@ -55,6 +157,24 @@ export interface components {
              * @constant
              */
             estado: "ok";
+        };
+        /**
+         * TipoDeCuenta
+         * @enum {string}
+         */
+        TipoDeCuenta: "digital" | "efectivo";
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** Yo */
         Yo: {
@@ -111,6 +231,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Yo"];
+                };
+            };
+        };
+    };
+    listar_cuentas_cuentas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"][];
+                };
+            };
+        };
+    };
+    crear_cuenta_cuentas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leer_cuenta_cuentas__cuenta_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_cuenta_cuentas__cuenta_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_cuenta_cuentas__cuenta_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaEditada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

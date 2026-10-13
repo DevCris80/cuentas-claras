@@ -5,7 +5,10 @@ import { supabase } from './lib/supabase'
 import { useSesion } from './sesion'
 
 /** Secciones de la barra de navegación. Cada pantalla nueva agrega aquí su entrada. */
-const SECCIONES = [{ ruta: '/', nombre: 'Inicio' }]
+const SECCIONES = [
+  { ruta: '/', nombre: 'Inicio' },
+  { ruta: '/cuentas', nombre: 'Cuentas' },
+]
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */
 export function Estructura() {
