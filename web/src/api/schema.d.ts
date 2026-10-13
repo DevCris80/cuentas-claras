@@ -272,6 +272,31 @@ export interface paths {
         patch: operations["editar_transferencia_transferencias__transferencia_id__patch"];
         trace?: never;
     };
+    "/reportes/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumir Periodo
+         * @description Totales de ingresos y gastos de un período, y su desglose por `Categoría`.
+         *
+         *     Cuenta cada `Movimiento` del usuario con fecha entre `desde` y `hasta`, ambos incluidos,
+         *     también los anteriores a la fecha de corte de su `Cuenta`: no cambian el saldo, pero son
+         *     historial que alimenta los reportes. Las `Transferencia`s nunca entran: mover plata entre
+         *     `Cuenta`s propias no es ingreso ni gasto (ADR-0004).
+         */
+        get: operations["resumir_periodo_reportes_resumen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -447,6 +472,29 @@ export interface components {
             /** Otra Cuenta Id */
             otra_cuenta_id: string | null;
         };
+        /** Resumen */
+        Resumen: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Hasta
+             * Format: date
+             */
+            hasta: string;
+            /** Total Ingresos */
+            total_ingresos: string;
+            /** Total Gastos */
+            total_gastos: string;
+            /** Balance */
+            balance: string;
+            /** Gastos Por Categoria */
+            gastos_por_categoria: components["schemas"]["TotalDeCategoria"][];
+            /** Ingresos Por Categoria */
+            ingresos_por_categoria: components["schemas"]["TotalDeCategoria"][];
+        };
         /** Salud */
         Salud: {
             /**
@@ -465,6 +513,21 @@ export interface components {
          * @enum {string}
          */
         TipoDeCuenta: "digital" | "efectivo";
+        /**
+         * TotalDeCategoria
+         * @description Lo que suman los `Movimiento`s de una `Categoría` en el período.
+         */
+        TotalDeCategoria: {
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            /** Nombre */
+            nombre: string;
+            /** Total */
+            total: string;
+        };
         /** TransferenciaEditada */
         TransferenciaEditada: {
             /** Cuenta Origen Id */
@@ -1192,6 +1255,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransferenciaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resumir_periodo_reportes_resumen_get: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resumen"];
                 };
             };
             /** @description Validation Error */
