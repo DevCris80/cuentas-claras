@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { Estructura } from './Estructura'
+import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
 import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
@@ -21,6 +22,7 @@ export function App() {
             <Route element={<Estructura />}>
               <Route index element={<Inicio />} />
               <Route path="cuentas" element={<Cuentas />} />
+              <Route path="categorias" element={<Categorias />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

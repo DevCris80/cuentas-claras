@@ -12,3 +12,6 @@ __pycache__/
 # web/
 dist/
 *.tsbuildinfo
+
+# worktrees de agentes
+.claude/worktrees/

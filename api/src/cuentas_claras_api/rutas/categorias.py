@@ -1,0 +1,106 @@
+from collections.abc import Sequence
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, ConfigDict, StringConstraints
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.modelos import CATEGORIA_NOMBRE_UNICO, Categoria, TipoDeCategoria
+
+router = APIRouter(prefix="/categorias", tags=["categorías"])
+
+Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
+
+class CategoriaNueva(BaseModel):
+    nombre: Nombre
+    tipo: TipoDeCategoria
+
+
+class CategoriaRenombrada(BaseModel):
+    # El tipo no es editable: mandarlo es un error, no un campo que se ignora en silencio.
+    model_config = ConfigDict(extra="forbid")
+
+    nombre: Nombre
+
+
+class CategoriaLeida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    nombre: str
+    tipo: TipoDeCategoria
+
+
+def _categoria_del_usuario(sesion: Session, usuario: Usuario, categoria_id: UUID) -> Categoria:
+    """La `Categoría` pedida, o 404 si no existe o es de otro usuario."""
+    categoria = sesion.get(Categoria, categoria_id)
+    if categoria is None or categoria.usuario_id != usuario.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "La categoría no existe")
+    return categoria
+
+
+def _guardar(sesion: Session, categoria: Categoria) -> None:
+    """Confirma los cambios, o 409 si el usuario ya tiene ese nombre en ese tipo.
+
+    La unicidad la decide la base de datos (índice único), no una consulta previa:
+    así dos peticiones simultáneas no pueden colar un duplicado.
+    """
+    nombre, tipo = categoria.nombre, categoria.tipo
+    try:
+        sesion.commit()
+    except IntegrityError as error:
+        sesion.rollback()
+        diagnostico = getattr(error.orig, "diag", None)
+        if getattr(diagnostico, "constraint_name", None) != CATEGORIA_NOMBRE_UNICO:
+            raise
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Ya tienes una categoría de {tipo} llamada «{nombre}»"
+        ) from error
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=CategoriaLeida)
+def crear_categoria(datos: CategoriaNueva, usuario: UsuarioActual, sesion: Sesion) -> Categoria:
+    """Crea una `Categoría` del usuario."""
+    categoria = Categoria(usuario_id=usuario.id, nombre=datos.nombre, tipo=datos.tipo)
+    sesion.add(categoria)
+    _guardar(sesion, categoria)
+    return categoria
+
+
+@router.get("", response_model=list[CategoriaLeida])
+def listar_categorias(
+    usuario: UsuarioActual, sesion: Sesion, tipo: TipoDeCategoria | None = None
+) -> Sequence[Categoria]:
+    """Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre."""
+    consulta = (
+        select(Categoria)
+        .where(Categoria.usuario_id == usuario.id)
+        .order_by(Categoria.tipo, func.lower(Categoria.nombre), Categoria.nombre)
+    )
+    if tipo is not None:
+        consulta = consulta.where(Categoria.tipo == tipo)
+    return sesion.scalars(consulta).all()
+
+
+@router.patch("/{categoria_id}", response_model=CategoriaLeida)
+def renombrar_categoria(
+    categoria_id: UUID, cambios: CategoriaRenombrada, usuario: UsuarioActual, sesion: Sesion
+) -> Categoria:
+    """Cambia el nombre de una `Categoría`. Su tipo no se puede cambiar."""
+    categoria = _categoria_del_usuario(sesion, usuario, categoria_id)
+    categoria.nombre = cambios.nombre
+    _guardar(sesion, categoria)
+    return categoria
+
+
+@router.delete("/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_categoria(categoria_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> None:
+    """Elimina una `Categoría` del usuario."""
+    sesion.delete(_categoria_del_usuario(sesion, usuario, categoria_id))
+    sesion.commit()

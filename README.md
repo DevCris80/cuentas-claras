@@ -49,10 +49,11 @@ Otros comandos, todos desde la raíz:
 | `npm --prefix web run gen:api` | Regenera `web/src/api/schema.d.ts` tras cambiar la API |
 | `npm run stack:stop` | Apaga el stack local (los datos se conservan) |
 
-Para crear una migración tras cambiar `api/src/cuentas_claras_api/modelos.py`:
+Para crear una migración tras cambiar `api/src/cuentas_claras_api/modelos.py` (las revisiones se
+numeran a mano, siguiendo la última de `api/migraciones/versions/`):
 
 ```sh
-cd api && uv run alembic revision --autogenerate -m "describe el cambio"
+cd api && uv run alembic revision --autogenerate --rev-id 0003_slug -m "describe el cambio"
 ```
 
 ## Tests

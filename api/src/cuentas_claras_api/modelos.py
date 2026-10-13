@@ -10,7 +10,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from cuentas_claras_api.db import Base
 
-__all__ = ["Base", "Cuenta", "TipoDeCuenta"]
+__all__ = [
+    "CATEGORIA_NOMBRE_UNICO",
+    "Base",
+    "Categoria",
+    "Cuenta",
+    "TipoDeCategoria",
+    "TipoDeCuenta",
+]
 
 
 class TipoDeCuenta(StrEnum):
@@ -38,6 +45,46 @@ class Cuenta(Base):
     )
     saldo_inicial: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha_saldo_inicial: Mapped[date] = mapped_column(sa.Date)
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
+
+
+# Nombre del índice único de `categoria`: la API lo reconoce para responder 409.
+CATEGORIA_NOMBRE_UNICO = "uq_categoria_usuario_tipo_nombre"
+
+
+class TipoDeCategoria(StrEnum):
+    INGRESO = "ingreso"
+    GASTO = "gasto"
+
+
+class Categoria(Base):
+    """Etiqueta con la que el `Usuario` clasifica sus `Movimiento`s."""
+
+    __tablename__ = "categoria"
+    __table_args__ = (
+        # El nombre es único por usuario y tipo, sin distinguir mayúsculas de minúsculas.
+        sa.Index(
+            CATEGORIA_NOMBRE_UNICO,
+            "usuario_id",
+            "tipo",
+            sa.text("lower(nombre)"),
+            unique=True,
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    usuario_id: Mapped[UUID] = mapped_column(index=True)
+    nombre: Mapped[str] = mapped_column(sa.String(60))
+    tipo: Mapped[TipoDeCategoria] = mapped_column(
+        sa.Enum(
+            TipoDeCategoria,
+            native_enum=False,
+            length=20,
+            values_callable=lambda e: [m.value for m in e],
+        )
+    )
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

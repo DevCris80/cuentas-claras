@@ -96,10 +96,80 @@ export interface paths {
         patch: operations["editar_cuenta_cuentas__cuenta_id__patch"];
         trace?: never;
     };
+    "/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Categorias
+         * @description Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre.
+         */
+        get: operations["listar_categorias_categorias_get"];
+        put?: never;
+        /**
+         * Crear Categoria
+         * @description Crea una `Categoría` del usuario.
+         */
+        post: operations["crear_categoria_categorias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categorias/{categoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Categoria
+         * @description Elimina una `Categoría` del usuario.
+         */
+        delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Renombrar Categoria
+         * @description Cambia el nombre de una `Categoría`. Su tipo no se puede cambiar.
+         */
+        patch: operations["renombrar_categoria_categorias__categoria_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CategoriaLeida */
+        CategoriaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            tipo: components["schemas"]["TipoDeCategoria"];
+        };
+        /** CategoriaNueva */
+        CategoriaNueva: {
+            /** Nombre */
+            nombre: string;
+            tipo: components["schemas"]["TipoDeCategoria"];
+        };
+        /** CategoriaRenombrada */
+        CategoriaRenombrada: {
+            /** Nombre */
+            nombre: string;
+        };
         /** CuentaConSaldo */
         CuentaConSaldo: {
             /**
@@ -158,6 +228,11 @@ export interface components {
              */
             estado: "ok";
         };
+        /**
+         * TipoDeCategoria
+         * @enum {string}
+         */
+        TipoDeCategoria: "ingreso" | "gasto";
         /**
          * TipoDeCuenta
          * @enum {string}
@@ -370,6 +445,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_categorias_categorias_get: {
+        parameters: {
+            query?: {
+                tipo?: components["schemas"]["TipoDeCategoria"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaLeida"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_categoria_categorias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoriaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_categoria_categorias__categoria_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoria_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renombrar_categoria_categorias__categoria_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoria_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoriaRenombrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaLeida"];
                 };
             };
             /** @description Validation Error */

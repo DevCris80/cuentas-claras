@@ -8,6 +8,7 @@ import { useSesion } from './sesion'
 const SECCIONES = [
   { ruta: '/', nombre: 'Inicio' },
   { ruta: '/cuentas', nombre: 'Cuentas' },
+  { ruta: '/categorias', nombre: 'Categorías' },
 ]
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */
