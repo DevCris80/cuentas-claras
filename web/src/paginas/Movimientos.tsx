@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -21,6 +21,9 @@ const TIPOS: { tipo: Tipo; nombre: string }[] = [
   { tipo: 'gasto', nombre: 'Gasto' },
   { tipo: 'ingreso', nombre: 'Ingreso' },
 ]
+
+/** La última fecha que acepta la API. Con este tope el navegador limita el año a cuatro dígitos. */
+const FECHA_MAXIMA = '9999-12-31'
 
 /** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
 const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
@@ -46,12 +49,39 @@ function useRefrescar() {
   const consultas = useQueryClient()
   return () =>
     Promise.all([
+      // Por prefijo: refresca la lista con cualquier combinación de filtros.
       consultas.invalidateQueries({ queryKey: CLAVE }),
       consultas.invalidateQueries({ queryKey: CLAVE_DE_CUENTAS }),
     ])
 }
 
+/** Los filtros de la lista, como los guardan sus campos: `''` es «sin filtrar por esto». */
+interface Filtros {
+  fecha_desde: string
+  fecha_hasta: string
+  categoria_id: string
+  cuenta_id: string
+}
+
+const SIN_FILTROS: Filtros = { fecha_desde: '', fecha_hasta: '', categoria_id: '', cuenta_id: '' }
+
+/** Cuántos filtros hay puestos. El rango de fechas cuenta como uno solo. */
+function filtrosActivos(filtros: Filtros): number {
+  const porFecha = filtros.fecha_desde !== '' || filtros.fecha_hasta !== ''
+  return Number(porFecha) + Number(filtros.categoria_id !== '') + Number(filtros.cuenta_id !== '')
+}
+
+/** La API rechaza un rango al revés: mejor avisar aquí que pedírselo. */
+function rangoInvertido({ fecha_desde, fecha_hasta }: Filtros): boolean {
+  // Las fechas ISO de cuatro dígitos de año se ordenan igual que su texto.
+  return fecha_desde !== '' && fecha_hasta !== '' && fecha_desde > fecha_hasta
+}
+
 export function Movimientos() {
+  const [filtros, setFiltros] = useState(SIN_FILTROS)
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  const invertido = rangoInvertido(filtros)
+
   const cuentas = useQuery({
     queryKey: CLAVE_DE_CUENTAS,
     queryFn: () => pedir(api.GET('/cuentas')),
@@ -60,9 +90,28 @@ export function Movimientos() {
     queryKey: CLAVE_DE_CATEGORIAS,
     queryFn: () => pedir(api.GET('/categorias')),
   })
-  const movimientos = useQuery({ queryKey: CLAVE, queryFn: () => pedir(api.GET('/movimientos')) })
-  const error = cuentas.error ?? categorias.error ?? movimientos.error
-  const cargando = cuentas.isPending || categorias.isPending || movimientos.isPending
+  const movimientos = useQuery({
+    queryKey: [...CLAVE, filtros],
+    queryFn: () =>
+      pedir(
+        api.GET('/movimientos', {
+          params: {
+            // Un filtro vacío no se manda: la API no acepta `fecha_desde=`.
+            query: {
+              fecha_desde: filtros.fecha_desde || undefined,
+              fecha_hasta: filtros.fecha_hasta || undefined,
+              categoria_id: filtros.categoria_id || undefined,
+              cuenta_id: filtros.cuenta_id || undefined,
+            },
+          },
+        }),
+      ),
+    enabled: !invertido,
+    // Al cambiar un filtro se sigue viendo la lista anterior hasta que llega la nueva.
+    placeholderData: keepPreviousData,
+  })
+  const error = cuentas.error ?? categorias.error
+  const activos = filtrosActivos(filtros)
 
   return (
     <section className="space-y-5">
@@ -72,8 +121,8 @@ export function Movimientos() {
           {error.message}
         </p>
       )}
-      {cargando && !error && <p className="text-slate-500">Cargando…</p>}
-      {cuentas.data && categorias.data && movimientos.data && (
+      {!(cuentas.data && categorias.data) && !error && <p className="text-slate-500">Cargando…</p>}
+      {cuentas.data && categorias.data && (
         <>
           {cuentas.data.length === 0 ? (
             <p className="tarjeta text-slate-600">
@@ -87,16 +136,30 @@ export function Movimientos() {
             <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
           )}
           <section aria-labelledby="titulo-lista">
-            <h2
-              id="titulo-lista"
-              className="mb-2 px-1 text-sm font-semibold tracking-wide text-slate-500 uppercase"
-            >
-              Registrados
-            </h2>
-            {movimientos.data.length === 0 ? (
-              <p className="tarjeta text-slate-500">Aún no has registrado movimientos.</p>
-            ) : (
-              <ul className="tarjeta divide-y divide-slate-100 p-0">
+            <BarraDeFiltros
+              filtros={filtros}
+              activos={activos}
+              invertido={invertido}
+              // Sin Movimientos y sin filtros no hay nada que acotar.
+              disponible={activos > 0 || (movimientos.data?.length ?? 0) > 0}
+              cuentas={cuentas.data}
+              categorias={categorias.data}
+              abierta={filtrosAbiertos}
+              onAlternar={() => setFiltrosAbiertos(!filtrosAbiertos)}
+              onCambiar={setFiltros}
+            />
+            {movimientos.error ? (
+              <p className="aviso-error" role="alert">
+                {movimientos.error.message}
+              </p>
+            ) : !movimientos.data ? (
+              <p className="tarjeta text-slate-500">Cargando…</p>
+            ) : movimientos.data.length > 0 ? (
+              <ul
+                className={`tarjeta divide-y divide-slate-100 p-0 ${
+                  movimientos.isPlaceholderData ? 'opacity-60' : ''
+                }`}
+              >
                 {movimientos.data.map((movimiento) => (
                   <FilaDeMovimiento
                     key={movimiento.id}
@@ -106,11 +169,178 @@ export function Movimientos() {
                   />
                 ))}
               </ul>
+            ) : activos > 0 ? (
+              <div className="tarjeta space-y-3 text-slate-500">
+                <p>Ningún movimiento coincide con los filtros.</p>
+                {/* Con la barra abierta ya hay un «Limpiar filtros» justo encima. */}
+                {!filtrosAbiertos && (
+                  <button
+                    className="boton-secundario w-full"
+                    type="button"
+                    onClick={() => setFiltros(SIN_FILTROS)}
+                  >
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="tarjeta text-slate-500">Aún no has registrado movimientos.</p>
             )}
           </section>
         </>
       )}
     </section>
+  )
+}
+
+/**
+ * El título de la lista con el botón «Filtros» y, al abrirlo, los campos para acotarla.
+ * Plegada por defecto para que en el celular la lista quede cerca del formulario; el
+ * botón dice cuántos filtros hay puestos.
+ */
+function BarraDeFiltros(props: {
+  filtros: Filtros
+  activos: number
+  invertido: boolean
+  disponible: boolean
+  cuentas: Cuenta[]
+  categorias: Categoria[]
+  abierta: boolean
+  onAlternar: () => void
+  onCambiar: (filtros: Filtros) => void
+}) {
+  const id = useId()
+  const { filtros, activos, abierta } = props
+
+  function cambiar(cambios: Partial<Filtros>) {
+    props.onCambiar({ ...filtros, ...cambios })
+  }
+
+  return (
+    <>
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">
+        <h2
+          id="titulo-lista"
+          className="text-sm font-semibold tracking-wide text-slate-500 uppercase"
+        >
+          Registrados
+        </h2>
+        {props.disponible && (
+          <button
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-100 ${
+              abierta || activos > 0 ? 'bg-teal-100' : ''
+            }`}
+            type="button"
+            aria-expanded={abierta}
+            aria-controls={`${id}-filtros`}
+            onClick={props.onAlternar}
+          >
+            Filtros
+            {activos > 0 && (
+              <span className="rounded-full bg-teal-700 px-1.5 text-xs leading-5 font-semibold text-white tabular-nums">
+                {activos}
+                <span className="sr-only"> {activos === 1 ? 'activo' : 'activos'}</span>
+              </span>
+            )}
+          </button>
+        )}
+      </div>
+      {props.disponible && abierta && (
+        <div id={`${id}-filtros`} className="tarjeta mb-3 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <label className="etiqueta" htmlFor={`${id}-desde`}>
+                Desde
+              </label>
+              <input
+                id={`${id}-desde`}
+                className="campo"
+                type="date"
+                max={filtros.fecha_hasta || FECHA_MAXIMA}
+                value={filtros.fecha_desde}
+                onChange={(e) => cambiar({ fecha_desde: e.target.value })}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className="etiqueta" htmlFor={`${id}-hasta`}>
+                Hasta
+              </label>
+              <input
+                id={`${id}-hasta`}
+                className="campo"
+                type="date"
+                min={filtros.fecha_desde || undefined}
+                max={FECHA_MAXIMA}
+                value={filtros.fecha_hasta}
+                onChange={(e) => cambiar({ fecha_hasta: e.target.value })}
+              />
+            </div>
+          </div>
+          {props.invertido && (
+            <p className="aviso-error" role="alert">
+              La fecha «desde» no puede ser posterior a la fecha «hasta».
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <label className="etiqueta" htmlFor={`${id}-categoria`}>
+                Categoría
+              </label>
+              <select
+                id={`${id}-categoria`}
+                className="campo"
+                value={filtros.categoria_id}
+                onChange={(e) => cambiar({ categoria_id: e.target.value })}
+              >
+                <option value="">Todas</option>
+                {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
+                {TIPOS.map(({ tipo, nombre }) => {
+                  const delTipo = props.categorias.filter((c) => c.tipo === tipo)
+                  return (
+                    delTipo.length > 0 && (
+                      <optgroup key={tipo} label={`${nombre}s`}>
+                        {delTipo.map((categoria) => (
+                          <option key={categoria.id} value={categoria.id}>
+                            {categoria.nombre}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  )
+                })}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label className="etiqueta" htmlFor={`${id}-cuenta`}>
+                Cuenta
+              </label>
+              <select
+                id={`${id}-cuenta`}
+                className="campo"
+                value={filtros.cuenta_id}
+                onChange={(e) => cambiar({ cuenta_id: e.target.value })}
+              >
+                <option value="">Todas</option>
+                {props.cuentas.map((cuenta) => (
+                  <option key={cuenta.id} value={cuenta.id}>
+                    {cuenta.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {activos > 0 && (
+            <button
+              className="boton-secundario w-full"
+              type="button"
+              onClick={() => props.onCambiar(SIN_FILTROS)}
+            >
+              Limpiar filtros
+            </button>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 

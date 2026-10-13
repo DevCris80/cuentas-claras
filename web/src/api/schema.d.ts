@@ -177,7 +177,9 @@ export interface paths {
          * Listar Movimientos
          * @description Los `Movimiento`s del usuario, del más reciente al más antiguo.
          *
-         *     Entre los de una misma fecha va primero el último que se registró.
+         *     Entre los de una misma fecha va primero el último que se registró. Los filtros se
+         *     combinan: sin ninguno van todos; las dos fechas del rango entran en él. Filtrar por una
+         *     `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
          */
         get: operations["listar_movimientos_movimientos_get"];
         put?: never;
@@ -974,7 +976,12 @@ export interface operations {
     };
     listar_movimientos_movimientos_get: {
         parameters: {
-            query?: never;
+            query?: {
+                fecha_desde?: string | null;
+                fecha_hasta?: string | null;
+                categoria_id?: string | null;
+                cuenta_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -988,6 +995,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovimientoLeido"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

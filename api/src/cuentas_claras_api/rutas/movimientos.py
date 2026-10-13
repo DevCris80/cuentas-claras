@@ -101,15 +101,37 @@ def registrar_movimiento(
 
 
 @router.get("", response_model=list[MovimientoLeido])
-def listar_movimientos(usuario: UsuarioActual, sesion: Sesion) -> Sequence[Movimiento]:
+def listar_movimientos(
+    usuario: UsuarioActual,
+    sesion: Sesion,
+    fecha_desde: date | None = None,
+    fecha_hasta: date | None = None,
+    categoria_id: UUID | None = None,
+    cuenta_id: UUID | None = None,
+) -> Sequence[Movimiento]:
     """Los `Movimiento`s del usuario, del más reciente al más antiguo.
 
-    Entre los de una misma fecha va primero el último que se registró.
+    Entre los de una misma fecha va primero el último que se registró. Los filtros se
+    combinan: sin ninguno van todos; las dos fechas del rango entran en él. Filtrar por una
+    `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
     """
+    if fecha_desde is not None and fecha_hasta is not None and fecha_desde > fecha_hasta:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "La fecha «desde» no puede ser posterior a la fecha «hasta»",
+        )
+    # Siempre acotada al usuario: ningún filtro puede traer Movimientos ajenos.
+    consulta = select(Movimiento).where(Movimiento.usuario_id == usuario.id)
+    if fecha_desde is not None:
+        consulta = consulta.where(Movimiento.fecha >= fecha_desde)
+    if fecha_hasta is not None:
+        consulta = consulta.where(Movimiento.fecha <= fecha_hasta)
+    if categoria_id is not None:
+        consulta = consulta.where(Movimiento.categoria_id == categoria_id)
+    if cuenta_id is not None:
+        consulta = consulta.where(Movimiento.cuenta_id == cuenta_id)
     return sesion.scalars(
-        select(Movimiento)
-        .where(Movimiento.usuario_id == usuario.id)
-        .order_by(Movimiento.fecha.desc(), Movimiento.fecha_creacion.desc(), Movimiento.id)
+        consulta.order_by(Movimiento.fecha.desc(), Movimiento.fecha_creacion.desc(), Movimiento.id)
     ).all()
 
 

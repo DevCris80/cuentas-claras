@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
 LULO = {
     "nombre": "Lulo Bank",
@@ -897,3 +898,312 @@ def test_editar_un_movimiento_hacia_la_categoria_de_otro_usuario_se_rechaza(
     assert respuesta.status_code == 422
     assert respuesta.json() == {"detail": "La categoría del movimiento no existe"}
     assert cliente.get(f"/movimientos/{mio['id']}").json() == mio
+
+
+# --- Filtros de la lista ---
+
+
+def test_filtrar_por_cuenta_devuelve_solo_los_movimientos_de_esa_cuenta(cliente: TestClient):
+    lulo = _cuenta(cliente)
+    efectivo = _cuenta(cliente, nombre="Billetera", tipo="efectivo")
+    comida = _categoria(cliente, "Comida", "gasto")
+    _registrar(cliente, lulo, comida, descripcion="Mercado")
+    empanadas = _registrar(cliente, efectivo, comida, descripcion="Empanadas", monto="8500")
+
+    respuesta = cliente.get("/movimientos", params={"cuenta_id": efectivo["id"]})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == [
+        {
+            "id": empanadas["id"],
+            "cuenta_id": efectivo["id"],
+            "categoria_id": comida["id"],
+            "tipo": "gasto",
+            "monto": "8500.00",
+            "fecha": "2026-02-01",
+            "descripcion": "Empanadas",
+        }
+    ]
+
+
+def test_filtrar_por_categoria_devuelve_solo_los_movimientos_de_esa_categoria(
+    cliente: TestClient,
+):
+    lulo = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    transporte = _categoria(cliente, "Transporte", "gasto")
+    _registrar(cliente, lulo, comida, descripcion="Almuerzo")
+    taxi = _registrar(cliente, lulo, transporte, descripcion="Taxi", monto="12000")
+
+    respuesta = cliente.get("/movimientos", params={"categoria_id": transporte["id"]})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == [
+        {
+            "id": taxi["id"],
+            "cuenta_id": lulo["id"],
+            "categoria_id": transporte["id"],
+            "tipo": "gasto",
+            "monto": "12000.00",
+            "fecha": "2026-02-01",
+            "descripcion": "Taxi",
+        }
+    ]
+
+
+def _un_movimiento_por_fecha(cliente: TestClient, *fechas: str) -> None:
+    """Registra, en el orden dado, un gasto por fecha, con la fecha como descripción."""
+    lulo = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    for fecha in fechas:
+        _registrar(cliente, lulo, comida, fecha=fecha, descripcion=fecha)
+
+
+def _descripciones(respuesta: Response) -> list[str]:
+    """Las descripciones de los Movimientos de una lista, en el orden en que llegaron."""
+    assert respuesta.status_code == 200, respuesta.text
+    return [m["descripcion"] for m in respuesta.json()]
+
+
+def test_filtrar_solo_con_fecha_desde_devuelve_los_movimientos_de_esa_fecha_en_adelante(
+    cliente: TestClient,
+):
+    _un_movimiento_por_fecha(cliente, "2026-01-31", "2026-02-01", "2026-02-02", "2026-03-15")
+
+    respuesta = cliente.get("/movimientos", params={"fecha_desde": "2026-02-01"})
+
+    assert _descripciones(respuesta) == ["2026-03-15", "2026-02-02", "2026-02-01"]
+
+
+def test_filtrar_solo_con_fecha_hasta_devuelve_los_movimientos_hasta_esa_fecha(
+    cliente: TestClient,
+):
+    _un_movimiento_por_fecha(cliente, "2026-01-15", "2026-02-27", "2026-02-28", "2026-03-01")
+
+    respuesta = cliente.get("/movimientos", params={"fecha_hasta": "2026-02-28"})
+
+    assert _descripciones(respuesta) == ["2026-02-28", "2026-02-27", "2026-01-15"]
+
+
+def test_filtrar_con_fecha_desde_posterior_a_fecha_hasta_se_rechaza(cliente: TestClient):
+    _un_movimiento_por_fecha(cliente, "2026-02-15")
+
+    respuesta = cliente.get(
+        "/movimientos", params={"fecha_desde": "2026-03-01", "fecha_hasta": "2026-02-28"}
+    )
+
+    assert respuesta.status_code == 422
+    assert respuesta.json() == {
+        "detail": "La fecha «desde» no puede ser posterior a la fecha «hasta»"
+    }
+
+
+def test_filtrar_por_rango_de_fechas_incluye_los_movimientos_de_las_dos_fechas_del_rango(
+    cliente: TestClient,
+):
+    _un_movimiento_por_fecha(
+        cliente, "2026-01-31", "2026-02-01", "2026-02-14", "2026-02-28", "2026-03-01"
+    )
+
+    respuesta = cliente.get(
+        "/movimientos", params={"fecha_desde": "2026-02-01", "fecha_hasta": "2026-02-28"}
+    )
+
+    assert _descripciones(respuesta) == ["2026-02-28", "2026-02-14", "2026-02-01"]
+
+
+def test_filtrar_con_la_misma_fecha_desde_y_hasta_devuelve_los_movimientos_de_ese_dia(
+    cliente: TestClient,
+):
+    _un_movimiento_por_fecha(cliente, "2026-02-13", "2026-02-14", "2026-02-15")
+
+    respuesta = cliente.get(
+        "/movimientos", params={"fecha_desde": "2026-02-14", "fecha_hasta": "2026-02-14"}
+    )
+
+    assert _descripciones(respuesta) == ["2026-02-14"]
+
+
+def test_filtrar_por_un_rango_sin_movimientos_devuelve_una_lista_vacia(cliente: TestClient):
+    _un_movimiento_por_fecha(cliente, "2026-01-31", "2026-03-01")
+
+    respuesta = cliente.get(
+        "/movimientos", params={"fecha_desde": "2026-02-01", "fecha_hasta": "2026-02-28"}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_los_cuatro_filtros_combinados_devuelven_solo_los_movimientos_que_cumplen_todos(
+    cliente: TestClient,
+):
+    lulo = _cuenta(cliente)
+    efectivo = _cuenta(cliente, nombre="Billetera", tipo="efectivo")
+    comida = _categoria(cliente, "Comida", "gasto")
+    transporte = _categoria(cliente, "Transporte", "gasto")
+    _registrar(cliente, lulo, comida, fecha="2026-01-31", descripcion="Antes del rango")
+    almuerzo = _registrar(cliente, lulo, comida, fecha="2026-02-10", descripcion="Almuerzo")
+    _registrar(cliente, efectivo, comida, fecha="2026-02-12", descripcion="Otra cuenta")
+    _registrar(cliente, lulo, transporte, fecha="2026-02-15", descripcion="Otra categoría")
+    cena = _registrar(cliente, lulo, comida, fecha="2026-02-20", monto="35000", descripcion="Cena")
+    _registrar(cliente, lulo, comida, fecha="2026-03-01", descripcion="Después del rango")
+
+    respuesta = cliente.get(
+        "/movimientos",
+        params={
+            "fecha_desde": "2026-02-01",
+            "fecha_hasta": "2026-02-28",
+            "categoria_id": comida["id"],
+            "cuenta_id": lulo["id"],
+        },
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == [
+        {
+            "id": cena["id"],
+            "cuenta_id": lulo["id"],
+            "categoria_id": comida["id"],
+            "tipo": "gasto",
+            "monto": "35000.00",
+            "fecha": "2026-02-20",
+            "descripcion": "Cena",
+        },
+        {
+            "id": almuerzo["id"],
+            "cuenta_id": lulo["id"],
+            "categoria_id": comida["id"],
+            "tipo": "gasto",
+            "monto": "20000.00",
+            "fecha": "2026-02-10",
+            "descripcion": "Almuerzo",
+        },
+    ]
+
+
+def test_filtrar_por_cuenta_y_categoria_a_la_vez_devuelve_solo_los_que_son_de_las_dos(
+    cliente: TestClient,
+):
+    lulo = _cuenta(cliente)
+    efectivo = _cuenta(cliente, nombre="Billetera", tipo="efectivo")
+    comida = _categoria(cliente, "Comida", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+    _registrar(cliente, lulo, comida, descripcion="Mercado")
+    _registrar(cliente, lulo, salario, descripcion="Quincena")
+    _registrar(cliente, efectivo, comida, descripcion="Empanadas")
+    _registrar(cliente, efectivo, salario, descripcion="Pago en efectivo")
+
+    respuesta = cliente.get(
+        "/movimientos", params={"cuenta_id": efectivo["id"], "categoria_id": salario["id"]}
+    )
+
+    assert _descripciones(respuesta) == ["Pago en efectivo"]
+
+
+def test_la_lista_filtrada_sigue_yendo_del_movimiento_mas_reciente_al_mas_antiguo(
+    cliente: TestClient,
+):
+    lulo = _cuenta(cliente)
+    efectivo = _cuenta(cliente, nombre="Billetera", tipo="efectivo")
+    comida = _categoria(cliente, "Comida", "gasto")
+    _registrar(cliente, efectivo, comida, fecha="2026-02-05", descripcion="Desayuno del 5")
+    _registrar(cliente, lulo, comida, fecha="2026-02-09", descripcion="De otra cuenta")
+    _registrar(cliente, efectivo, comida, fecha="2026-01-20", descripcion="Enero")
+    _registrar(cliente, efectivo, comida, fecha="2026-02-05", descripcion="Almuerzo del 5")
+    _registrar(cliente, efectivo, comida, fecha="2026-02-18", descripcion="Febrero 18")
+
+    respuesta = cliente.get("/movimientos", params={"cuenta_id": efectivo["id"]})
+
+    assert _descripciones(respuesta) == [
+        "Febrero 18",
+        "Almuerzo del 5",
+        "Desayuno del 5",
+        "Enero",
+    ]
+
+
+@pytest.mark.parametrize(
+    "filtros",
+    [
+        pytest.param({"fecha_desde": "ayer"}, id="fecha_desde que no es una fecha"),
+        pytest.param({"fecha_desde": "2026-02-30"}, id="fecha_desde que no existe"),
+        pytest.param({"fecha_hasta": "28/02/2026"}, id="fecha_hasta en otro formato"),
+        pytest.param({"fecha_hasta": ""}, id="fecha_hasta vacía"),
+        pytest.param({"categoria_id": "comida"}, id="categoria_id que no es un id"),
+        pytest.param({"cuenta_id": "123"}, id="cuenta_id que no es un id"),
+    ],
+)
+def test_filtrar_con_una_fecha_o_un_id_mal_formado_se_rechaza(cliente: TestClient, filtros: dict):
+    _un_movimiento_por_fecha(cliente, "2026-02-15")
+
+    respuesta = cliente.get("/movimientos", params=filtros)
+
+    assert respuesta.status_code == 422
+
+
+@pytest.mark.parametrize("filtro", ["cuenta_id", "categoria_id"])
+def test_filtrar_por_una_cuenta_o_categoria_que_no_existe_devuelve_una_lista_vacia(
+    cliente: TestClient, filtro: str
+):
+    _un_movimiento_por_fecha(cliente, "2026-02-15")
+
+    respuesta = cliente.get("/movimientos", params={filtro: INEXISTENTE})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_filtrar_por_la_cuenta_de_otro_usuario_devuelve_una_lista_vacia(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    _registrar(cliente, _cuenta(cliente), _categoria(cliente, "Comida", "gasto"))
+    cuenta_ajena = _cuenta(cliente_de_otro)
+    _registrar(cliente_de_otro, cuenta_ajena, _categoria(cliente_de_otro, "Comida", "gasto"))
+
+    respuesta = cliente.get("/movimientos", params={"cuenta_id": cuenta_ajena["id"]})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_filtrar_por_la_categoria_de_otro_usuario_devuelve_una_lista_vacia(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    _registrar(cliente, _cuenta(cliente), _categoria(cliente, "Comida", "gasto"))
+    categoria_ajena = _categoria(cliente_de_otro, "Comida", "gasto")
+    _registrar(cliente_de_otro, _cuenta(cliente_de_otro), categoria_ajena)
+
+    respuesta = cliente.get("/movimientos", params={"categoria_id": categoria_ajena["id"]})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_la_lista_filtrada_por_fechas_no_incluye_los_movimientos_de_otro_usuario(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    mio = _registrar(
+        cliente, _cuenta(cliente), _categoria(cliente, "Comida", "gasto"), fecha="2026-02-10"
+    )
+    _registrar(
+        cliente_de_otro,
+        _cuenta(cliente_de_otro),
+        _categoria(cliente_de_otro, "Comida", "gasto"),
+        fecha="2026-02-10",
+    )
+
+    respuesta = cliente.get(
+        "/movimientos", params={"fecha_desde": "2026-02-01", "fecha_hasta": "2026-02-28"}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == [mio]
+
+
+def test_sin_jwt_la_api_rechaza_listar_movimientos_con_filtros(anonimo: TestClient):
+    respuesta = anonimo.get(
+        "/movimientos", params={"fecha_desde": "2026-02-01", "cuenta_id": INEXISTENTE}
+    )
+
+    assert respuesta.status_code == 401
