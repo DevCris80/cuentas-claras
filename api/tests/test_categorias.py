@@ -294,3 +294,51 @@ def test_dos_usuarios_pueden_tener_cada_uno_una_categoria_con_el_mismo_nombre_y_
     assert [(c["tipo"], c["nombre"]) for c in cliente_de_otro.get("/categorias").json()] == [
         ("gasto", "Comida")
     ]
+
+
+# --- Borrado protegido: Movimientos ---
+
+
+def _registrar_un_gasto_de_20000(cliente: TestClient, categoria: dict) -> dict:
+    cuenta = cliente.post("/cuentas", json={"nombre": "Billetera", "tipo": "efectivo"}).json()
+    respuesta = cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta["id"],
+            "categoria_id": categoria["id"],
+            "tipo": "gasto",
+            "monto": "20000",
+            "fecha": "2026-02-01",
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+def test_eliminar_una_categoria_que_tiene_movimientos_se_rechaza_y_la_categoria_sigue_existiendo(
+    cliente: TestClient,
+):
+    comida = _crear(cliente, "Comida", "gasto")
+    gasto = _registrar_un_gasto_de_20000(cliente, comida)
+
+    respuesta = cliente.delete(f"/categorias/{comida['id']}")
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {
+        "detail": "No se puede eliminar una categoría que tiene movimientos"
+    }
+    assert cliente.get("/categorias").json() == [
+        {"id": comida["id"], "nombre": "Comida", "tipo": "gasto"}
+    ]
+    assert cliente.get("/movimientos").json() == [gasto]
+
+
+def test_una_categoria_se_puede_eliminar_despues_de_eliminar_sus_movimientos(cliente: TestClient):
+    comida = _crear(cliente, "Comida", "gasto")
+    gasto = _registrar_un_gasto_de_20000(cliente, comida)
+    cliente.delete(f"/movimientos/{gasto['id']}")
+
+    respuesta = cliente.delete(f"/categorias/{comida['id']}")
+
+    assert respuesta.status_code == 204
+    assert cliente.get("/categorias").json() == []

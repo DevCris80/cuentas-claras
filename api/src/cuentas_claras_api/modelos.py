@@ -15,6 +15,7 @@ __all__ = [
     "Base",
     "Categoria",
     "Cuenta",
+    "Movimiento",
     "TipoDeCategoria",
     "TipoDeCuenta",
 ]
@@ -85,6 +86,39 @@ class Categoria(Base):
             values_callable=lambda e: [m.value for m in e],
         )
     )
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
+
+
+class Movimiento(Base):
+    """Ingreso o gasto individual, de una `Cuenta` y clasificado con una `Categoría`."""
+
+    __tablename__ = "movimiento"
+    __table_args__ = (sa.CheckConstraint("monto > 0", name="ck_movimiento_monto_positivo"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    usuario_id: Mapped[UUID] = mapped_column(index=True)
+    # RESTRICT: una `Cuenta` o `Categoría` con Movimientos no se puede eliminar (409).
+    cuenta_id: Mapped[UUID] = mapped_column(
+        sa.ForeignKey(Cuenta.id, ondelete="RESTRICT"), index=True
+    )
+    categoria_id: Mapped[UUID] = mapped_column(
+        sa.ForeignKey(Categoria.id, ondelete="RESTRICT"), index=True
+    )
+    # Redundante con `Categoria.tipo` (la API exige que coincidan): evita el join en
+    # cada listado, saldo y reporte.
+    tipo: Mapped[TipoDeCategoria] = mapped_column(
+        sa.Enum(
+            TipoDeCategoria,
+            native_enum=False,
+            length=20,
+            values_callable=lambda e: [m.value for m in e],
+        )
+    )
+    monto: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+    fecha: Mapped[date] = mapped_column(sa.Date)
+    descripcion: Mapped[str] = mapped_column(sa.String(200), default="")
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

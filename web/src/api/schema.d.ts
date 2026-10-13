@@ -84,7 +84,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Cuenta
-         * @description Elimina una `Cuenta` del usuario.
+         * @description Elimina una `Cuenta` del usuario, salvo que tenga `Movimiento`s o `Transferencia`s: 409.
          */
         delete: operations["eliminar_cuenta_cuentas__cuenta_id__delete"];
         options?: never;
@@ -132,7 +132,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Categoria
-         * @description Elimina una `Categoría` del usuario.
+         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409.
          */
         delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
         options?: never;
@@ -142,6 +142,60 @@ export interface paths {
          * @description Cambia el nombre de una `Categoría`. Su tipo no se puede cambiar.
          */
         patch: operations["renombrar_categoria_categorias__categoria_id__patch"];
+        trace?: never;
+    };
+    "/movimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Movimientos
+         * @description Los `Movimiento`s del usuario, del más reciente al más antiguo.
+         *
+         *     Entre los de una misma fecha va primero el último que se registró.
+         */
+        get: operations["listar_movimientos_movimientos_get"];
+        put?: never;
+        /**
+         * Registrar Movimiento
+         * @description Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario.
+         */
+        post: operations["registrar_movimiento_movimientos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/movimientos/{movimiento_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Movimiento
+         * @description Un `Movimiento` del usuario.
+         */
+        get: operations["leer_movimiento_movimientos__movimiento_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Movimiento
+         * @description Elimina un `Movimiento` del usuario.
+         */
+        delete: operations["eliminar_movimiento_movimientos__movimiento_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Movimiento
+         * @description Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia.
+         */
+        patch: operations["editar_movimiento_movimientos__movimiento_id__patch"];
         trace?: never;
     };
 }
@@ -219,6 +273,74 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** MovimientoEditado */
+        MovimientoEditado: {
+            /** Cuenta Id */
+            cuenta_id?: string | null;
+            /** Categoria Id */
+            categoria_id?: string | null;
+            tipo?: components["schemas"]["TipoDeCategoria"] | null;
+            /** Monto */
+            monto?: number | string | null;
+            /** Fecha */
+            fecha?: string | null;
+            /** Descripcion */
+            descripcion?: string | null;
+        };
+        /** MovimientoLeido */
+        MovimientoLeido: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cuenta Id
+             * Format: uuid
+             */
+            cuenta_id: string;
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            tipo: components["schemas"]["TipoDeCategoria"];
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Descripcion */
+            descripcion: string;
+        };
+        /** MovimientoNuevo */
+        MovimientoNuevo: {
+            /**
+             * Cuenta Id
+             * Format: uuid
+             */
+            cuenta_id: string;
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            tipo: components["schemas"]["TipoDeCategoria"];
+            /** Monto */
+            monto: number | string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /**
+             * Descripcion
+             * @default
+             */
+            descripcion: string;
         };
         /** Salud */
         Salud: {
@@ -573,6 +695,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoriaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_movimientos_movimientos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimientoLeido"][];
+                };
+            };
+        };
+    };
+    registrar_movimiento_movimientos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovimientoNuevo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimientoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leer_movimiento_movimientos__movimiento_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movimiento_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimientoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_movimiento_movimientos__movimiento_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movimiento_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_movimiento_movimientos__movimiento_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movimiento_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovimientoEditado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimientoLeido"];
                 };
             };
             /** @description Validation Error */

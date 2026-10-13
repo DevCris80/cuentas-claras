@@ -288,3 +288,49 @@ def test_otro_usuario_no_puede_eliminar_mi_cuenta(cliente: TestClient, cliente_d
 
     assert respuesta.status_code == 404
     assert cliente.get(f"/cuentas/{mia['id']}").status_code == 200
+
+
+# --- Borrado protegido: Movimientos ---
+
+
+def _registrar_un_gasto_de_20000(cliente: TestClient, cuenta: dict) -> dict:
+    categoria = cliente.post("/categorias", json={"nombre": "Comida", "tipo": "gasto"}).json()
+    respuesta = cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta["id"],
+            "categoria_id": categoria["id"],
+            "tipo": "gasto",
+            "monto": "20000",
+            "fecha": "2026-02-01",
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+def test_eliminar_una_cuenta_que_tiene_movimientos_se_rechaza_y_la_cuenta_sigue_existiendo(
+    cliente: TestClient,
+):
+    lulo = cliente.post("/cuentas", json=LULO).json()
+    gasto = _registrar_un_gasto_de_20000(cliente, lulo)
+
+    respuesta = cliente.delete(f"/cuentas/{lulo['id']}")
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {
+        "detail": "No se puede eliminar una cuenta que tiene movimientos o transferencias"
+    }
+    assert cliente.get(f"/cuentas/{lulo['id']}").json()["saldo"] == "1480000.00"
+    assert cliente.get("/movimientos").json() == [gasto]
+
+
+def test_una_cuenta_se_puede_eliminar_despues_de_eliminar_sus_movimientos(cliente: TestClient):
+    lulo = cliente.post("/cuentas", json=LULO).json()
+    gasto = _registrar_un_gasto_de_20000(cliente, lulo)
+    cliente.delete(f"/movimientos/{gasto['id']}")
+
+    respuesta = cliente.delete(f"/cuentas/{lulo['id']}")
+
+    assert respuesta.status_code == 204
+    assert cliente.get("/cuentas").json() == []

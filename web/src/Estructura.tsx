@@ -9,6 +9,7 @@ const SECCIONES = [
   { ruta: '/', nombre: 'Inicio' },
   { ruta: '/cuentas', nombre: 'Cuentas' },
   { ruta: '/categorias', nombre: 'Categorías' },
+  { ruta: '/movimientos', nombre: 'Movimientos' },
 ]
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */

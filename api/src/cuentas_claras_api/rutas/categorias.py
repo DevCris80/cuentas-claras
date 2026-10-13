@@ -101,6 +101,13 @@ def renombrar_categoria(
 
 @router.delete("/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_categoria(categoria_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> None:
-    """Elimina una `Categoría` del usuario."""
+    """Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409."""
     sesion.delete(_categoria_del_usuario(sesion, usuario, categoria_id))
-    sesion.commit()
+    try:
+        sesion.commit()
+    except IntegrityError as error:
+        # Lo impide la base de datos: la clave foránea de `movimiento` es RESTRICT.
+        sesion.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "No se puede eliminar una categoría que tiene movimientos"
+        ) from error

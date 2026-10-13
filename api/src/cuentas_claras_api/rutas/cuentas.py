@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
@@ -109,6 +110,14 @@ def editar_cuenta(
 
 @router.delete("/{cuenta_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_cuenta(cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> None:
-    """Elimina una `Cuenta` del usuario."""
+    """Elimina una `Cuenta` del usuario, salvo que tenga `Movimiento`s o `Transferencia`s: 409."""
     sesion.delete(_cuenta_propia(sesion, usuario, cuenta_id))
-    sesion.commit()
+    try:
+        sesion.commit()
+    except IntegrityError as error:
+        # Lo impide la base de datos: las claves foráneas hacia `cuenta` son RESTRICT.
+        sesion.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "No se puede eliminar una cuenta que tiene movimientos o transferencias",
+        ) from error
