@@ -1,10 +1,17 @@
-"""El saldo de una `Cuenta`. Es el único lugar donde se calcula: nunca se guarda en una columna."""
+"""El saldo de una `Cuenta` y los `Renglón`es que lo explican.
+
+Es el único lugar que sabe qué cambia un saldo, con qué signo y desde qué fecha. El saldo
+nunca se guarda en una columna: se calcula al consultar.
+"""
 
 from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 import sqlalchemy as sa
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.modelos import Cuenta, Movimiento, TipoDeCategoria, Transferencia
@@ -67,3 +74,72 @@ def _neto_de_transferencias(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID
         for cuenta_id, total in totales:
             neto[cuenta_id] += signo * total
     return neto
+
+
+class Renglon(BaseModel):
+    """Una línea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`."""
+
+    clase: Literal["movimiento", "transferencia"]
+    id: UUID
+    fecha: date
+    descripcion: str
+    # Con signo, visto desde esta `Cuenta`: positivo si entra plata, negativo si sale.
+    monto: Decimal
+    # Falso si es anterior a la fecha de corte: ya está reflejado en el `Saldo inicial`.
+    afecta_saldo: bool
+    # Solo en un `Movimiento`.
+    categoria_id: UUID | None
+    # Solo en una `Transferencia`: la `Cuenta` del otro lado.
+    otra_cuenta_id: UUID | None
+
+
+def renglones_de(sesion: Session, cuenta: Cuenta) -> list[Renglon]:
+    """Los `Movimiento`s y `Transferencia`s de una `Cuenta`, mezclados, del más nuevo al más viejo.
+
+    Es el detalle de `calcular_saldos`: el `Saldo inicial` más los renglones que afectan el
+    saldo da el saldo de la `Cuenta`.
+    """
+    movimientos = sesion.scalars(sa.select(Movimiento).where(Movimiento.cuenta_id == cuenta.id))
+    transferencias = sesion.scalars(
+        sa.select(Transferencia).where(
+            sa.or_(
+                Transferencia.cuenta_origen_id == cuenta.id,
+                Transferencia.cuenta_destino_id == cuenta.id,
+            )
+        )
+    )
+    renglones = [
+        (
+            m.fecha_creacion,
+            Renglon(
+                clase="movimiento",
+                id=m.id,
+                fecha=m.fecha,
+                descripcion=m.descripcion,
+                monto=m.monto if m.tipo == TipoDeCategoria.INGRESO else -m.monto,
+                afecta_saldo=m.fecha >= cuenta.fecha_saldo_inicial,
+                categoria_id=m.categoria_id,
+                otra_cuenta_id=None,
+            ),
+        )
+        for m in movimientos
+    ] + [
+        (
+            t.fecha_creacion,
+            Renglon(
+                clase="transferencia",
+                id=t.id,
+                fecha=t.fecha,
+                descripcion=t.descripcion,
+                monto=t.monto if t.cuenta_destino_id == cuenta.id else -t.monto,
+                afecta_saldo=t.fecha >= cuenta.fecha_saldo_inicial,
+                categoria_id=None,
+                otra_cuenta_id=(
+                    t.cuenta_origen_id if t.cuenta_destino_id == cuenta.id else t.cuenta_destino_id
+                ),
+            ),
+        )
+        for t in transferencias
+    ]
+    renglones.sort(key=lambda par: (par[1].fecha, par[0], par[1].id), reverse=True)
+    return [renglon for _, renglon in renglones]

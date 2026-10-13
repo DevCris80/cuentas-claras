@@ -105,7 +105,7 @@ export interface paths {
         };
         /**
          * Listar Renglones
-         * @description Los `Movimiento`s y `Transferencia`s de una `Cuenta`, mezclados, del más nuevo al más viejo.
+         * @description Los `Renglón`es de una `Cuenta`, del más nuevo al más viejo.
          *
          *     El `Saldo inicial` más los renglones que afectan el saldo da el saldo de la `Cuenta`.
          */

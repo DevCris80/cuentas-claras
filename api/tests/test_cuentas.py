@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -179,7 +180,8 @@ def test_una_cuenta_creada_sin_saldo_inicial_arranca_en_cero_con_fecha_de_corte_
     cuenta = respuesta.json()
     assert cuenta["saldo_inicial"] == "0.00"
     assert cuenta["saldo"] == "0.00"
-    assert cuenta["fecha_saldo_inicial"] == date.today().isoformat()
+    hoy_en_colombia = datetime.now(ZoneInfo("America/Bogota")).date()
+    assert cuenta["fecha_saldo_inicial"] == hoy_en_colombia.isoformat()
 
 
 def test_el_saldo_inicial_puede_ser_negativo(cliente: TestClient):

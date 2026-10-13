@@ -54,7 +54,7 @@ def test_el_detalle_de_una_cuenta_mezcla_movimientos_y_transferencias_del_mas_re
     almuerzo = _movimiento(
         cliente, lulo, comida, monto="20000", fecha="2026-02-01", descripcion="Almuerzo"
     )
-    retiro = _transferencia(
+    transferencia = _transferencia(
         cliente, lulo, efectivo, monto="200000", fecha="2026-02-10", descripcion="Cajero"
     )
     pago = _movimiento(cliente, lulo, salario, monto="2000000", fecha="2026-02-28")
@@ -75,7 +75,7 @@ def test_el_detalle_de_una_cuenta_mezcla_movimientos_y_transferencias_del_mas_re
         },
         {
             "clase": "transferencia",
-            "id": retiro["id"],
+            "id": transferencia["id"],
             "fecha": "2026-02-10",
             "descripcion": "Cajero",
             "monto": "-200000.00",
@@ -101,14 +101,14 @@ def test_una_transferencia_recibida_aparece_en_el_detalle_del_destino_con_monto_
 ):
     lulo = _crear(cliente, "/cuentas", **LULO)
     efectivo = _crear(cliente, "/cuentas", **EFECTIVO)
-    retiro = _transferencia(cliente, lulo, efectivo, monto="200000", fecha="2026-02-10")
+    transferencia = _transferencia(cliente, lulo, efectivo, monto="200000", fecha="2026-02-10")
 
     renglones = cliente.get(f"/cuentas/{efectivo['id']}/renglones").json()
 
     assert renglones == [
         {
             "clase": "transferencia",
-            "id": retiro["id"],
+            "id": transferencia["id"],
             "fecha": "2026-02-10",
             "descripcion": "",
             "monto": "200000.00",

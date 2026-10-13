@@ -22,6 +22,10 @@ _Avoid_: transacción
 Traslado de dinero entre dos `Cuenta`s del mismo `Usuario` (ej. retiro de cajero: Lulo Bank → efectivo). No lleva `Categoría` y no es ingreso ni gasto: cambia el saldo de ambas `Cuenta`s sin afectar los totales de ningún reporte.
 _Avoid_: retiro, traspaso, movimiento entre cuentas
 
+**Renglón**:
+Una línea del detalle de una `Cuenta`: un `Movimiento` suyo o una `Transferencia` en la que participa, con el monto visto desde esa `Cuenta` (positivo si entra, negativo si sale). El `Saldo inicial` más los renglones desde la fecha de corte da el saldo.
+_Avoid_: extracto (es el archivo del banco, ver `ImportaciónExtracto`), línea, asiento
+
 **Categoría**:
 Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
 

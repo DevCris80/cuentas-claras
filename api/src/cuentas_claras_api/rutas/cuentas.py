@@ -1,23 +1,18 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import (
-    Cuenta,
-    Movimiento,
-    TipoDeCategoria,
-    TipoDeCuenta,
-    Transferencia,
-)
-from cuentas_claras_api.saldos import calcular_saldos
+from cuentas_claras_api.modelos import Cuenta, TipoDeCuenta
+from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
 
 router = APIRouter(prefix="/cuentas", tags=["cuentas"])
 
@@ -26,11 +21,20 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 Dinero = Annotated[Decimal, Field(max_digits=14, decimal_places=2)]
 
 
+def _hoy() -> date:
+    """La fecha de hoy en Colombia, no la del reloj del servidor (que suele estar en UTC).
+
+    De noche en Colombia ya es mañana en UTC: una fecha de corte un día adelantada dejaría
+    fuera del saldo los `Movimiento`s de hoy.
+    """
+    return datetime.now(ZoneInfo("America/Bogota")).date()
+
+
 class CuentaNueva(BaseModel):
     nombre: Nombre
     tipo: TipoDeCuenta
     saldo_inicial: Dinero = Decimal(0)
-    fecha_saldo_inicial: date = Field(default_factory=date.today)
+    fecha_saldo_inicial: date = Field(default_factory=lambda: _hoy())
 
 
 class CuentaEditada(BaseModel):
@@ -49,23 +53,6 @@ class CuentaConSaldo(BaseModel):
     saldo_inicial: Decimal
     fecha_saldo_inicial: date
     saldo: Decimal
-
-
-class Renglon(BaseModel):
-    """Una línea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`."""
-
-    clase: Literal["movimiento", "transferencia"]
-    id: UUID
-    fecha: date
-    descripcion: str
-    # Con signo, visto desde esta `Cuenta`: positivo si entra plata, negativo si sale.
-    monto: Decimal
-    # Falso si es anterior a la fecha de corte: ya está reflejado en el `Saldo inicial`.
-    afecta_saldo: bool
-    # Solo en un `Movimiento`.
-    categoria_id: UUID | None
-    # Solo en una `Transferencia`: la `Cuenta` del otro lado.
-    otra_cuenta_id: UUID | None
 
 
 def _con_saldo(sesion: Sesion, cuentas: list[Cuenta]) -> list[CuentaConSaldo]:
@@ -148,52 +135,8 @@ def eliminar_cuenta(cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> 
 
 @router.get("/{cuenta_id}/renglones")
 def listar_renglones(cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> list[Renglon]:
-    """Los `Movimiento`s y `Transferencia`s de una `Cuenta`, mezclados, del más nuevo al más viejo.
+    """Los `Renglón`es de una `Cuenta`, del más nuevo al más viejo.
 
     El `Saldo inicial` más los renglones que afectan el saldo da el saldo de la `Cuenta`.
     """
-    cuenta = _cuenta_propia(sesion, usuario, cuenta_id)
-    movimientos = sesion.scalars(select(Movimiento).where(Movimiento.cuenta_id == cuenta.id))
-    transferencias = sesion.scalars(
-        select(Transferencia).where(
-            or_(
-                Transferencia.cuenta_origen_id == cuenta.id,
-                Transferencia.cuenta_destino_id == cuenta.id,
-            )
-        )
-    )
-    renglones = [
-        (
-            m.fecha_creacion,
-            Renglon(
-                clase="movimiento",
-                id=m.id,
-                fecha=m.fecha,
-                descripcion=m.descripcion,
-                monto=m.monto if m.tipo == TipoDeCategoria.INGRESO else -m.monto,
-                afecta_saldo=m.fecha >= cuenta.fecha_saldo_inicial,
-                categoria_id=m.categoria_id,
-                otra_cuenta_id=None,
-            ),
-        )
-        for m in movimientos
-    ] + [
-        (
-            t.fecha_creacion,
-            Renglon(
-                clase="transferencia",
-                id=t.id,
-                fecha=t.fecha,
-                descripcion=t.descripcion,
-                monto=t.monto if t.cuenta_destino_id == cuenta.id else -t.monto,
-                afecta_saldo=t.fecha >= cuenta.fecha_saldo_inicial,
-                categoria_id=None,
-                otra_cuenta_id=(
-                    t.cuenta_origen_id if t.cuenta_destino_id == cuenta.id else t.cuenta_destino_id
-                ),
-            ),
-        )
-        for t in transferencias
-    ]
-    renglones.sort(key=lambda par: (par[1].fecha, par[0], par[1].id), reverse=True)
-    return [renglon for _, renglon in renglones]
+    return renglones_de(sesion, _cuenta_propia(sesion, usuario, cuenta_id))

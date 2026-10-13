@@ -23,8 +23,8 @@ def _dos_cuentas(cliente: TestClient) -> tuple[str, str]:
     return lulo["id"], efectivo["id"]
 
 
-def _retiro(origen: str, destino: str, **cambios: str) -> dict[str, str]:
-    """El cuerpo de un retiro de cajero de 200.000 del 10 de marzo de 2026."""
+def _transferencia_de_200000(origen: str, destino: str, **cambios: str) -> dict[str, str]:
+    """El cuerpo de una `Transferencia` de 200.000 del 10 de marzo de 2026."""
     return {
         "cuenta_origen_id": origen,
         "cuenta_destino_id": destino,
@@ -41,7 +41,7 @@ def _saldo(cliente: TestClient, cuenta_id: str) -> str:
 def test_crear_una_transferencia_devuelve_la_transferencia_creada(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo))
+    respuesta = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo))
 
     assert respuesta.status_code == 201
     transferencia = respuesta.json()
@@ -75,7 +75,8 @@ def test_la_descripcion_de_una_transferencia_se_guarda_sin_espacios_alrededor(cl
     lulo, efectivo = _dos_cuentas(cliente)
 
     respuesta = cliente.post(
-        "/transferencias", json=_retiro(lulo, efectivo, descripcion="  Retiro de cajero  ")
+        "/transferencias",
+        json=_transferencia_de_200000(lulo, efectivo, descripcion="  Retiro de cajero  "),
     )
 
     assert respuesta.status_code == 201
@@ -86,13 +87,16 @@ def test_listar_devuelve_mis_transferencias_de_la_fecha_mas_reciente_a_la_mas_an
     cliente: TestClient,
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    de_marzo = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    de_marzo = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
     de_abril = cliente.post(
         "/transferencias",
-        json=_retiro(efectivo, lulo, monto="30000.50", fecha="2026-04-02", descripcion=""),
+        json=_transferencia_de_200000(
+            efectivo, lulo, monto="30000.50", fecha="2026-04-02", descripcion=""
+        ),
     ).json()
     de_febrero = cliente.post(
-        "/transferencias", json=_retiro(lulo, efectivo, monto="15000", fecha="2026-02-20")
+        "/transferencias",
+        json=_transferencia_de_200000(lulo, efectivo, monto="15000", fecha="2026-02-20"),
     ).json()
 
     respuesta = cliente.get("/transferencias")
@@ -130,9 +134,9 @@ def test_entre_transferencias_de_la_misma_fecha_va_primero_la_ultima_que_se_regi
     cliente: TestClient,
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    primera = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
-    segunda = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
-    tercera = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    primera = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
+    segunda = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
+    tercera = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.get("/transferencias")
 
@@ -141,7 +145,7 @@ def test_entre_transferencias_de_la_misma_fecha_va_primero_la_ultima_que_se_regi
 
 def test_leer_una_transferencia_la_devuelve(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.get(f"/transferencias/{creada['id']}")
 
@@ -175,7 +179,7 @@ def test_editar_un_campo_de_una_transferencia_conserva_lo_demas(
     cliente: TestClient, cambio: dict[str, str], editado: dict[str, str]
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json=cambio)
 
@@ -195,7 +199,7 @@ def test_editar_un_campo_de_una_transferencia_conserva_lo_demas(
 def test_editar_la_cuenta_origen_de_una_transferencia_conserva_lo_demas(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
     alcancia = cliente.post("/cuentas", json=EFECTIVO | {"nombre": "Alcancía"}).json()["id"]
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(
         f"/transferencias/{creada['id']}", json={"cuenta_origen_id": alcancia}
@@ -215,7 +219,7 @@ def test_editar_la_cuenta_origen_de_una_transferencia_conserva_lo_demas(cliente:
 def test_editar_la_cuenta_destino_de_una_transferencia_conserva_lo_demas(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
     alcancia = cliente.post("/cuentas", json=EFECTIVO | {"nombre": "Alcancía"}).json()["id"]
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(
         f"/transferencias/{creada['id']}", json={"cuenta_destino_id": alcancia}
@@ -234,7 +238,7 @@ def test_editar_la_cuenta_destino_de_una_transferencia_conserva_lo_demas(cliente
 
 def test_invertir_el_sentido_de_una_transferencia_en_una_sola_edicion(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(
         f"/transferencias/{creada['id']}",
@@ -248,7 +252,7 @@ def test_invertir_el_sentido_de_una_transferencia_en_una_sola_edicion(cliente: T
 
 def test_editar_una_transferencia_con_un_campo_desconocido_se_rechaza(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json={"categoria_id": INEXISTENTE})
 
@@ -263,7 +267,7 @@ def test_editar_una_transferencia_que_no_existe_responde_404(cliente: TestClient
 
 def test_eliminar_una_transferencia_la_quita_de_la_lista(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.delete(f"/transferencias/{creada['id']}")
 
@@ -286,7 +290,7 @@ def test_una_transferencia_de_200000_de_lulo_bank_a_efectivo_baja_un_saldo_y_sub
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo))
+    cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo))
 
     assert _saldo(cliente, lulo) == "1300000.00"
     assert _saldo(cliente, efectivo) == "250000.00"
@@ -296,9 +300,11 @@ def test_la_lista_de_cuentas_muestra_los_saldos_despues_de_varias_transferencias
     cliente: TestClient,
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo))
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo, monto="100000.50"))
-    cliente.post("/transferencias", json=_retiro(efectivo, lulo, monto="20000"))
+    cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo))
+    cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, monto="100000.50")
+    )
+    cliente.post("/transferencias", json=_transferencia_de_200000(efectivo, lulo, monto="20000"))
 
     cuentas = cliente.get("/cuentas").json()
 
@@ -310,7 +316,7 @@ def test_la_lista_de_cuentas_muestra_los_saldos_despues_de_varias_transferencias
 
 def test_editar_el_monto_de_una_transferencia_se_refleja_en_ambos_saldos(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     cliente.patch(f"/transferencias/{creada['id']}", json={"monto": "500000"})
 
@@ -323,7 +329,7 @@ def test_cambiar_la_cuenta_destino_de_una_transferencia_mueve_el_dinero_a_la_nue
 ):
     lulo, efectivo = _dos_cuentas(cliente)
     alcancia = cliente.post("/cuentas", json=EFECTIVO | {"nombre": "Alcancía"}).json()["id"]
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     cliente.patch(f"/transferencias/{creada['id']}", json={"cuenta_destino_id": alcancia})
 
@@ -334,7 +340,7 @@ def test_cambiar_la_cuenta_destino_de_una_transferencia_mueve_el_dinero_a_la_nue
 
 def test_eliminar_una_transferencia_devuelve_ambos_saldos_a_como_estaban(cliente: TestClient):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     cliente.delete(f"/transferencias/{creada['id']}")
 
@@ -347,7 +353,9 @@ def test_una_transferencia_con_la_misma_fecha_que_la_fecha_de_corte_cambia_el_sa
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo, fecha="2026-01-01"))
+    cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, fecha="2026-01-01")
+    )
 
     assert _saldo(cliente, lulo) == "1300000.00"
     assert _saldo(cliente, efectivo) == "250000.00"
@@ -358,7 +366,9 @@ def test_una_transferencia_anterior_a_la_fecha_de_corte_de_ambas_cuentas_no_camb
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo, fecha="2025-12-31"))
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, fecha="2025-12-31")
+    )
 
     assert respuesta.status_code == 201
     assert _saldo(cliente, lulo) == "1500000.00"
@@ -371,7 +381,9 @@ def test_una_transferencia_anterior_solo_al_corte_del_origen_cambia_solo_el_sald
     lulo = cliente.post("/cuentas", json=LULO | {"fecha_saldo_inicial": "2026-03-01"}).json()["id"]
     efectivo = cliente.post("/cuentas", json=EFECTIVO).json()["id"]
 
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo, fecha="2026-02-10"))
+    cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, fecha="2026-02-10")
+    )
 
     assert _saldo(cliente, lulo) == "1500000.00"
     assert _saldo(cliente, efectivo) == "250000.00"
@@ -385,7 +397,9 @@ def test_una_transferencia_anterior_solo_al_corte_del_destino_cambia_solo_el_sal
         "/cuentas", json=EFECTIVO | {"fecha_saldo_inicial": "2026-03-01"}
     ).json()["id"]
 
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo, fecha="2026-02-10"))
+    cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, fecha="2026-02-10")
+    )
 
     assert _saldo(cliente, lulo) == "1300000.00"
     assert _saldo(cliente, efectivo) == "50000.00"
@@ -395,7 +409,7 @@ def test_mover_la_fecha_de_una_transferencia_antes_de_la_fecha_de_corte_la_saca_
     cliente: TestClient,
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     cliente.patch(f"/transferencias/{creada['id']}", json={"fecha": "2025-12-31"})
 
@@ -411,7 +425,7 @@ def test_crear_una_transferencia_con_la_misma_cuenta_en_origen_y_destino_se_rech
 ):
     lulo, _ = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, lulo))
+    respuesta = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, lulo))
 
     assert respuesta.status_code == 422
     assert respuesta.json() == {
@@ -425,7 +439,7 @@ def test_editar_una_transferencia_dejando_la_misma_cuenta_en_origen_y_destino_se
     cliente: TestClient, lado: str
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
     la_otra = {"cuenta_origen_id": efectivo, "cuenta_destino_id": lulo}[lado]
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json={lado: la_otra})
@@ -445,7 +459,9 @@ def test_crear_una_transferencia_con_monto_cero_o_negativo_se_rechaza(
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo, monto=monto))
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, monto=monto)
+    )
 
     assert respuesta.status_code == 422
     assert cliente.get("/transferencias").json() == []
@@ -457,7 +473,7 @@ def test_editar_una_transferencia_dejando_el_monto_en_cero_o_negativo_se_rechaza
     cliente: TestClient, monto: str
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json={"monto": monto})
 
@@ -471,7 +487,9 @@ def test_crear_una_transferencia_con_un_monto_que_no_es_un_monto_valido_se_recha
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo, monto=monto))
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, monto=monto)
+    )
 
     assert respuesta.status_code == 422
 
@@ -481,7 +499,9 @@ def test_crear_una_transferencia_con_una_descripcion_demasiado_larga_se_rechaza(
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo, descripcion="x" * 201))
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo, descripcion="x" * 201)
+    )
 
     assert respuesta.status_code == 422
 
@@ -491,7 +511,7 @@ def test_crear_una_transferencia_sin_un_campo_obligatorio_se_rechaza(
     cliente: TestClient, campo: str
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    incompleta = _retiro(lulo, efectivo)
+    incompleta = _transferencia_de_200000(lulo, efectivo)
     del incompleta[campo]
 
     respuesta = cliente.post("/transferencias", json=incompleta)
@@ -511,7 +531,9 @@ def test_crear_una_transferencia_con_una_cuenta_que_no_existe_se_rechaza(
 ):
     lulo, efectivo = _dos_cuentas(cliente)
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo) | {lado: INEXISTENTE})
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo) | {lado: INEXISTENTE}
+    )
 
     assert respuesta.status_code == 422
     assert respuesta.json() == {"detail": detalle}
@@ -529,7 +551,7 @@ def test_editar_una_transferencia_hacia_una_cuenta_que_no_existe_se_rechaza(
     cliente: TestClient, lado: str, detalle: str
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json={lado: INEXISTENTE})
 
@@ -556,7 +578,9 @@ def test_editar_una_transferencia_hacia_una_cuenta_que_no_existe_se_rechaza(
 def test_sin_jwt_la_api_rechaza_cualquier_operacion_sobre_transferencias(
     anonimo: TestClient, metodo: str, ruta: str
 ):
-    respuesta = anonimo.request(metodo, ruta, json=_retiro(INEXISTENTE, INEXISTENTE))
+    respuesta = anonimo.request(
+        metodo, ruta, json=_transferencia_de_200000(INEXISTENTE, INEXISTENTE)
+    )
 
     assert respuesta.status_code == 401
 
@@ -574,7 +598,9 @@ def test_crear_una_transferencia_con_la_cuenta_de_otro_usuario_se_rechaza(
     lulo, efectivo = _dos_cuentas(cliente)
     ajena = cliente_de_otro.post("/cuentas", json=LULO | {"nombre": "Ajena"}).json()["id"]
 
-    respuesta = cliente.post("/transferencias", json=_retiro(lulo, efectivo) | {lado: ajena})
+    respuesta = cliente.post(
+        "/transferencias", json=_transferencia_de_200000(lulo, efectivo) | {lado: ajena}
+    )
 
     assert respuesta.status_code == 422
     assert respuesta.json() == {"detail": detalle}
@@ -594,7 +620,7 @@ def test_editar_una_transferencia_hacia_la_cuenta_de_otro_usuario_se_rechaza(
 ):
     lulo, efectivo = _dos_cuentas(cliente)
     ajena = cliente_de_otro.post("/cuentas", json=LULO | {"nombre": "Ajena"}).json()["id"]
-    creada = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    creada = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente.patch(f"/transferencias/{creada['id']}", json={lado: ajena})
 
@@ -609,7 +635,7 @@ def test_otro_usuario_no_ve_mi_transferencia_en_su_lista(
     cliente: TestClient, cliente_de_otro: TestClient
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    cliente.post("/transferencias", json=_retiro(lulo, efectivo))
+    cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo))
 
     respuesta = cliente_de_otro.get("/transferencias")
 
@@ -621,7 +647,7 @@ def test_otro_usuario_no_puede_leer_mi_transferencia(
     cliente: TestClient, cliente_de_otro: TestClient
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    mia = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    mia = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente_de_otro.get(f"/transferencias/{mia['id']}")
 
@@ -632,7 +658,7 @@ def test_otro_usuario_no_puede_editar_mi_transferencia(
     cliente: TestClient, cliente_de_otro: TestClient
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    mia = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    mia = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente_de_otro.patch(f"/transferencias/{mia['id']}", json={"monto": "1"})
 
@@ -645,7 +671,7 @@ def test_otro_usuario_no_puede_eliminar_mi_transferencia(
     cliente: TestClient, cliente_de_otro: TestClient
 ):
     lulo, efectivo = _dos_cuentas(cliente)
-    mia = cliente.post("/transferencias", json=_retiro(lulo, efectivo)).json()
+    mia = cliente.post("/transferencias", json=_transferencia_de_200000(lulo, efectivo)).json()
 
     respuesta = cliente_de_otro.delete(f"/transferencias/{mia['id']}")
 
