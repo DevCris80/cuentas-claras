@@ -19,7 +19,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 RAIZ_API = Path(__file__).resolve().parent.parent
-BD_DE_PRUEBA = "cuentas_claras_test"
+# Sobrescribible para correr varias suites a la vez sin que compartan tablas.
+BD_DE_PRUEBA = os.environ.get("TEST_DATABASE", "cuentas_claras_test")
 
 _url_dev = make_url(
     os.environ.get(
