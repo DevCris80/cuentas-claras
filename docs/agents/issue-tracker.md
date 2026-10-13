@@ -2,8 +2,6 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-> **Setup note:** this repo has no git remote yet (not even `git init` has been run). Before any `gh issue` command will work, initialize git, create the GitHub repo, and add it as `origin`. Once that's done, `gh` infers the repo automatically.
-
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.

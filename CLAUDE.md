@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-GitHub Issues (via the `gh` CLI). No git remote exists yet — see the setup note in `docs/agents/issue-tracker.md`. See `docs/agents/issue-tracker.md`.
+GitHub Issues (via the `gh` CLI), on `DevCris80/cuentas-claras`. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

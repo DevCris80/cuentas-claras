@@ -2,8 +2,8 @@
 
 **Tipo:** Sistema de finanzas personales (uso individual)
 **Para:** Cristian Villamil
-**Estado:** v0.2 — decisiones de Fase 1 cerradas vía grilling, ver `CONTEXT.md` y `docs/adr/`
-**Última actualización:** 2026-08-30
+**Estado:** v0.3 — listo para implementar Fase 1; decisiones cerradas vía grilling, ver `CONTEXT.md` y `docs/adr/`
+**Última actualización:** 2026-10-13
 
 > Este documento es la fuente de verdad del proyecto. Está pensado para pasarse como contexto a Claude Code (por ejemplo, como `CLAUDE.md` o referencia inicial) y guiar la implementación fase por fase. Actualízalo a medida que se tomen decisiones nuevas.
 
@@ -22,7 +22,7 @@ El proyecto tiene doble función: ser la herramienta que Cristian usa para orden
 Cuatro módulos funcionales cubren el ciclo financiero completo, más un módulo transversal de IA que potencia a los otros cuatro.
 
 ### 2.1 Movimientos (core)
-Registro de ingresos y gastos, categorización, cuentas múltiples (Lulo Bank, efectivo, aportes de padres), búsqueda y filtros por período o categoría.
+Registro de ingresos y gastos, categorización, cuentas múltiples (Lulo Bank, efectivo) con saldo inicial, transferencias entre cuentas propias (ej. retiro de cajero), búsqueda y filtros por período o categoría.
 
 ### 2.2 Presupuesto y metas (core)
 Límites de gasto por categoría, metas de ahorro con fecha objetivo, alertas al acercarse o superar un límite mensual.
@@ -77,8 +77,9 @@ flowchart TB
     AI["Servicio de IA\ncategorización · insights\nasistente conversacional"]
 
     Client --> API
+    Client -->|"login · refresco de sesión"| Auth
     API --> DB
-    API --> Auth
+    API -->|"verifica JWT"| Auth
     API --> Import
     API --> AI
 ```
@@ -86,8 +87,8 @@ flowchart TB
 FastAPI es la única capa de API — no se expone la API autogenerada de Supabase (PostgREST) ni se usa Row Level Security como mecanismo de autorización (ver `docs/adr/0002-supabase-postgres-y-auth-gestionados.md`).
 
 Capas de soporte:
-- **Base de datos** — `SQLAlchemy` / `SQLModel`, sobre Postgres gestionado por Supabase
-- **Auth** — Supabase Auth (login + JWT), verificado en FastAPI
+- **Base de datos** — `SQLAlchemy` 2.0, sobre Postgres de Supabase (stack local en desarrollo, gestionado en producción)
+- **Auth** — Supabase Auth (login + JWT); el frontend inicia sesión directo con `supabase-js` y FastAPI verifica el JWT
 - **Importación** — `pandas` / `openpyxl`
 - **IA** — API de LLM (agente propio)
 
@@ -100,8 +101,9 @@ Entidades principales, a nivel de borrador — suficiente para arrancar el dise�
 | Entidad | Descripción | Relaciones clave |
 |---|---|---|
 | `Usuario` | Titular de las finanzas (hoy uno solo) | 1–N con todo lo demás |
-| `Cuenta` | Origen del dinero con saldo propio: Lulo Bank, efectivo | N Movimientos por cuenta |
+| `Cuenta` | Origen del dinero con saldo propio: Lulo Bank, efectivo. Tiene un saldo inicial con fecha de corte | N Movimientos por cuenta; origen o destino de N Transferencias |
 | `Movimiento` | Ingreso o gasto individual: monto (COP), fecha, descripción | Pertenece a Cuenta y Categoría |
+| `Transferencia` | Traslado de dinero entre dos Cuentas propias; sin Categoría, no es ingreso ni gasto | Cuenta origen y Cuenta destino |
 | `Categoría` | Etiqueta de clasificación (comida, transporte, aporte de los padres...), CRUD del usuario | N Movimientos, N Presupuestos |
 | `Presupuesto` | Límite mensual por categoría o meta de ahorro | Referencia una Categoría |
 | `Deuda` | Especialización de Cuenta — tarjeta de crédito o préstamo: saldo, tasa, cuota | Movimientos de compra y de pago contra la misma Deuda |
@@ -117,12 +119,12 @@ Basado en FastAPI, con las piezas mínimas para no sobre-construir en esta prime
 | Capa | Elección | Por qué |
 |---|---|---|
 | API | `FastAPI` + `Pydantic` | Stack elegido; tipado y documentación OpenAPI automática |
-| ORM / datos | `SQLModel` o `SQLAlchemy` + `Alembic` | Migraciones versionadas desde el día uno |
-| Base de datos | `PostgreSQL` gestionado por `Supabase`, desde el día uno (dev y prod) | Tipos de dato financieros (`DECIMAL`) y soporte real de fechas/consultas agregadas, sin divergencia dev/prod ni infraestructura propia que mantener |
-| Auth | `Supabase Auth` (JWT), verificado en FastAPI | Cumple "contraseña + JWT desde el inicio" sin construir login a mano para un solo usuario |
+| ORM / datos | `SQLAlchemy` 2.0 + `Alembic` | Migraciones versionadas desde el día uno; Alembic es el único dueño de las tablas de negocio |
+| Base de datos | `PostgreSQL` de `Supabase`: stack local (`supabase start`) en desarrollo y tests, proyecto gestionado en producción | Tipos de dato financieros (`DECIMAL`) y soporte real de fechas/consultas agregadas; mismo motor y mismo Auth en dev y prod, sin depender del free tier (que pausa por inactividad) para desarrollar |
+| Auth | `Supabase Auth` (JWT): login desde el frontend con `supabase-js`, verificado en FastAPI | Cumple "contraseña + JWT desde el inicio" sin construir login a mano para un solo usuario |
 | Importación | `pandas` + `openpyxl` | Lectura de extractos CSV/Excel de Lulo Bank |
 | IA | API de LLM (Claude/OpenAI) vía agente propio | Categorización, insights y el asistente conversacional |
-| Frontend | PWA ligera con `React` | Estado cliente ágil para registro rápido desde el celular (autocompletado de categoría, validación instantánea) |
+| Frontend | PWA ligera con `React` + `TypeScript` (`Vite`), tipos del cliente generados desde el OpenAPI | Estado cliente ágil para registro rápido desde el celular (autocompletado de categoría, validación instantánea). Instalable, pero sin modo offline por ahora |
 | Empaquetado | `Docker` para servicios propios (API, importación) | Supabase cubre base de datos y auth gestionados; no se monta un Postgres propio en docker-compose |
 
 ---
@@ -130,7 +132,10 @@ Basado en FastAPI, con las piezas mínimas para no sobre-construir en esta prime
 ## 8. Roadmap por fases
 
 ### Fase 1 — Núcleo de movimientos
-Modelo de datos base, API CRUD de cuentas/movimientos/categorías, registro manual desde el frontend, reportes simples por período.
+Modelo de datos base, API CRUD de cuentas/movimientos/categorías, transferencias entre cuentas, registro manual desde el frontend, reportes simples por período. Corre en local.
+
+### Fase 1.5 — Despliegue
+Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empezar a usar la app con datos reales desde el celular. Adelantado desde la Fase 5: el valor de la herramienta está en registrar el gasto en el momento.
 
 ### Fase 2 — Presupuesto, metas y deudas
 Límites por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago.
@@ -141,8 +146,8 @@ Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimi
 ### Fase 4 — Capa de IA
 Categorización automática con aprendizaje de correcciones, resumen mensual conversacional, asistente de consultas en lenguaje natural.
 
-### Fase 5 — Patrimonio y despliegue
-Inversiones, cálculo de patrimonio neto en el tiempo, y despliegue accesible desde cualquier lugar (nube con capa gratuita).
+### Fase 5 — Patrimonio
+Inversiones y cálculo de patrimonio neto en el tiempo.
 
 ---
 
@@ -159,6 +164,7 @@ Inversiones, cálculo de patrimonio neto en el tiempo, y despliegue accesible de
 ## 10. Decisiones pendientes
 
 - **Proveedor de IA**: qué modelo/API usar para el agente de categorización e insights, y su costo esperado con el volumen real de movimientos. (Fase 4, no bloquea Fase 1.)
-- **Dónde correr la API y el servicio de importación en producción**: Supabase ya resuelve base de datos y auth (capa gratuita); falta decidir el hosting del propio FastAPI (ver riesgo de pausa por inactividad en `docs/adr/0002-supabase-postgres-y-auth-gestionados.md`).
+- **Dónde correr la API y el servicio de importación en producción**: Supabase ya resuelve base de datos y auth (capa gratuita); falta decidir el hosting del propio FastAPI (ver riesgo de pausa por inactividad en `docs/adr/0002-supabase-postgres-y-auth-gestionados.md`). Se decide al cerrar Fase 1, antes de la Fase 1.5.
+- **Modo offline**: registrar sin conexión y sincronizar después. Se decide tras usar la app unas semanas.
 
-Resuelto vía grilling — ver `CONTEXT.md` y `docs/adr/`: modelo de Deuda como especialización de Cuenta, Supabase para Postgres y Auth, y React como frontend.
+Resuelto vía grilling — ver `CONTEXT.md` y `docs/adr/`: modelo de Deuda como especialización de Cuenta, Supabase para Postgres y Auth, React como frontend, y Transferencia como concepto separado de Movimiento.

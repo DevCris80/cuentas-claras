@@ -8,12 +8,19 @@ App de finanzas personales de un solo usuario, con categorización asistida por 
 Titular de las finanzas. Hoy uno solo, pero el modelo incluye `usuario_id` desde el inicio para no rehacer el esquema si se vuelve multiusuario.
 
 **Cuenta**:
-Origen o destino real del dinero, con saldo propio: digital (Lulo Bank) o efectivo. `Deuda` es una especialización de `Cuenta`.
+Origen o destino real del dinero, con saldo propio: digital (Lulo Bank) o efectivo. Su saldo parte de un `Saldo inicial` y cambia con sus `Movimiento`s y `Transferencia`s. `Deuda` es una especialización de `Cuenta`.
 _Avoid_: cliente, account holder
 
+**Saldo inicial**:
+Dinero que una `Cuenta` tenía en una fecha de corte dada. Es un atributo de la `Cuenta`, no un `Movimiento` — no cuenta como ingreso en ningún reporte. Solo los `Movimiento`s y `Transferencia`s desde esa fecha cambian el saldo; los anteriores son historial que alimenta reportes pero ya están reflejados en el `Saldo inicial`.
+
 **Movimiento**:
-Ingreso o gasto individual (monto, fecha, descripción) que pertenece a una `Cuenta` y a una `Categoría`. El monto se expresa únicamente en COP — no hay soporte multi-moneda por ahora.
+Ingreso o gasto individual (monto, fecha, descripción) que pertenece a una `Cuenta` y a una `Categoría`. El monto se expresa únicamente en COP — no hay soporte multi-moneda por ahora. Mover dinero entre `Cuenta`s propias no es un `Movimiento` — es una `Transferencia`.
 _Avoid_: transacción
+
+**Transferencia**:
+Traslado de dinero entre dos `Cuenta`s del mismo `Usuario` (ej. retiro de cajero: Lulo Bank → efectivo). No lleva `Categoría` y no es ingreso ni gasto: cambia el saldo de ambas `Cuenta`s sin afectar los totales de ningún reporte.
+_Avoid_: retiro, traspaso, movimiento entre cuentas
 
 **Categoría**:
 Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
