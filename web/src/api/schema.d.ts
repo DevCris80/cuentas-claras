@@ -198,6 +198,58 @@ export interface paths {
         patch: operations["editar_movimiento_movimientos__movimiento_id__patch"];
         trace?: never;
     };
+    "/transferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Transferencias
+         * @description Las `Transferencia`s del usuario, de la fecha más reciente a la más antigua.
+         */
+        get: operations["listar_transferencias_transferencias_get"];
+        put?: never;
+        /**
+         * Crear Transferencia
+         * @description Registra una `Transferencia` entre dos `Cuenta`s del usuario.
+         */
+        post: operations["crear_transferencia_transferencias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/transferencias/{transferencia_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Transferencia
+         * @description Una `Transferencia` del usuario.
+         */
+        get: operations["leer_transferencia_transferencias__transferencia_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Transferencia
+         * @description Elimina una `Transferencia` del usuario.
+         */
+        delete: operations["eliminar_transferencia_transferencias__transferencia_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Transferencia
+         * @description Cambia cualquier campo de una `Transferencia`; lo que no se envía no cambia.
+         */
+        patch: operations["editar_transferencia_transferencias__transferencia_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -360,6 +412,71 @@ export interface components {
          * @enum {string}
          */
         TipoDeCuenta: "digital" | "efectivo";
+        /** TransferenciaEditada */
+        TransferenciaEditada: {
+            /** Cuenta Origen Id */
+            cuenta_origen_id?: string | null;
+            /** Cuenta Destino Id */
+            cuenta_destino_id?: string | null;
+            /** Monto */
+            monto?: number | string | null;
+            /** Fecha */
+            fecha?: string | null;
+            /** Descripcion */
+            descripcion?: string | null;
+        };
+        /** TransferenciaLeida */
+        TransferenciaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cuenta Origen Id
+             * Format: uuid
+             */
+            cuenta_origen_id: string;
+            /**
+             * Cuenta Destino Id
+             * Format: uuid
+             */
+            cuenta_destino_id: string;
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Descripcion */
+            descripcion: string;
+        };
+        /** TransferenciaNueva */
+        TransferenciaNueva: {
+            /**
+             * Cuenta Origen Id
+             * Format: uuid
+             */
+            cuenta_origen_id: string;
+            /**
+             * Cuenta Destino Id
+             * Format: uuid
+             */
+            cuenta_destino_id: string;
+            /** Monto */
+            monto: number | string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /**
+             * Descripcion
+             * @default
+             */
+            descripcion: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -843,6 +960,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovimientoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_transferencias_transferencias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferenciaLeida"][];
+                };
+            };
+        };
+    };
+    crear_transferencia_transferencias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferenciaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferenciaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leer_transferencia_transferencias__transferencia_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferencia_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferenciaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_transferencia_transferencias__transferencia_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferencia_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_transferencia_transferencias__transferencia_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferencia_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferenciaEditada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferenciaLeida"];
                 };
             };
             /** @description Validation Error */

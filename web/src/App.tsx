@@ -7,6 +7,7 @@ import { Cuentas } from './paginas/Cuentas'
 import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
 import { Movimientos } from './paginas/Movimientos'
+import { Transferencias } from './paginas/Transferencias'
 import { ProveedorDeSesion } from './sesion'
 
 const consultas = new QueryClient({
@@ -25,6 +26,7 @@ export function App() {
               <Route path="cuentas" element={<Cuentas />} />
               <Route path="categorias" element={<Categorias />} />
               <Route path="movimientos" element={<Movimientos />} />
+              <Route path="transferencias" element={<Transferencias />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

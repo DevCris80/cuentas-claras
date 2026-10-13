@@ -334,3 +334,53 @@ def test_una_cuenta_se_puede_eliminar_despues_de_eliminar_sus_movimientos(client
 
     assert respuesta.status_code == 204
     assert cliente.get("/cuentas").json() == []
+
+
+# --- Borrado protegido: Transferencias ---
+
+
+@pytest.mark.parametrize("lado", ["origen", "destino"])
+def test_eliminar_una_cuenta_que_es_origen_o_destino_de_una_transferencia_responde_409(
+    cliente: TestClient, lado: str
+):
+    lulo = cliente.post("/cuentas", json=LULO).json()
+    efectivo = cliente.post("/cuentas", json=EFECTIVO).json()
+    transferencia = cliente.post(
+        "/transferencias",
+        json={
+            "cuenta_origen_id": lulo["id"],
+            "cuenta_destino_id": efectivo["id"],
+            "monto": "200000",
+            "fecha": "2026-03-10",
+        },
+    ).json()
+    cuenta = {"origen": lulo, "destino": efectivo}[lado]
+
+    respuesta = cliente.delete(f"/cuentas/{cuenta['id']}")
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {
+        "detail": "No se puede eliminar una cuenta que tiene movimientos o transferencias"
+    }
+    assert cliente.get(f"/cuentas/{cuenta['id']}").status_code == 200
+    assert cliente.get(f"/transferencias/{transferencia['id']}").status_code == 200
+
+
+def test_una_cuenta_se_puede_eliminar_despues_de_eliminar_sus_transferencias(cliente: TestClient):
+    lulo = cliente.post("/cuentas", json=LULO).json()
+    efectivo = cliente.post("/cuentas", json=EFECTIVO).json()
+    transferencia = cliente.post(
+        "/transferencias",
+        json={
+            "cuenta_origen_id": lulo["id"],
+            "cuenta_destino_id": efectivo["id"],
+            "monto": "200000",
+            "fecha": "2026-03-10",
+        },
+    ).json()
+    cliente.delete(f"/transferencias/{transferencia['id']}")
+
+    respuesta = cliente.delete(f"/cuentas/{lulo['id']}")
+
+    assert respuesta.status_code == 204
+    assert cliente.get(f"/cuentas/{lulo['id']}").status_code == 404

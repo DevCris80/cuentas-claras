@@ -10,6 +10,7 @@ const SECCIONES = [
   { ruta: '/cuentas', nombre: 'Cuentas' },
   { ruta: '/categorias', nombre: 'Categorías' },
   { ruta: '/movimientos', nombre: 'Movimientos' },
+  { ruta: '/transferencias', nombre: 'Transferencias' },
 ]
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */
@@ -39,7 +40,7 @@ export function Estructura() {
       <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-2xl">
           {SECCIONES.map((seccion) => (
-            <li key={seccion.ruta} className="flex-1">
+            <li key={seccion.ruta} className="flex-auto">
               <NavLink
                 to={seccion.ruta}
                 end
