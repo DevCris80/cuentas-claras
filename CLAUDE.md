@@ -7,3 +7,13 @@ GitHub Issues (via the `gh` CLI), on `DevCris80/cuentas-claras`. See `docs/agent
 ### Domain docs
 
 Single-context: `CONTEXT.md` at the repo root + `docs/adr/`. See `docs/agents/domain.md`.
+
+## Development
+
+Layout, setup and commands are in `README.md`. From the repo root:
+
+- `npm test` — API tests (needs the local Supabase stack: `npm run stack`). Single file: `cd api && uv run pytest tests/test_x.py`.
+- `npm run check` — lint and typecheck for `api/` and `web/`.
+- After changing the API, regenerate the frontend types: `npm --prefix web run gen:api`.
+
+Tests go at one seam only: HTTP against the real API with a real Supabase JWT (fixtures in `api/tests/conftest.py`). No ORM or database mocks. Domain identifiers in code are Spanish, as in `CONTEXT.md`.

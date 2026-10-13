@@ -1,0 +1,29 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+
+import { Estructura } from './Estructura'
+import { Inicio } from './paginas/Inicio'
+import { Login } from './paginas/Login'
+import { ProveedorDeSesion } from './sesion'
+
+const consultas = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+})
+
+export function App() {
+  return (
+    <QueryClientProvider client={consultas}>
+      <ProveedorDeSesion>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route element={<Estructura />}>
+              <Route index element={<Inicio />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ProveedorDeSesion>
+    </QueryClientProvider>
+  )
+}

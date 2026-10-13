@@ -1,0 +1,22 @@
+{
+  "name": "cuentas-claras",
+  "private": true,
+  "description": "Herramientas de desarrollo del repo: stack local de Supabase y arranque de api/ y web/.",
+  "scripts": {
+    "setup": "npm --prefix web install && uv sync --project api && npm run stack && npm run env && npm run migrar",
+    "stack": "supabase start",
+    "stack:stop": "supabase stop",
+    "env": "node scripts/env-local.mjs",
+    "migrar": "cd api && uv run alembic upgrade head",
+    "usuario": "node scripts/crear-usuario.mjs",
+    "dev": "concurrently -n api,web -c blue,green \"npm run api\" \"npm run web\"",
+    "api": "cd api && uv run uvicorn cuentas_claras_api.main:app --reload --port 8000",
+    "web": "npm --prefix web run dev",
+    "test": "cd api && uv run pytest",
+    "check": "cd api && uv run ruff check . && uv run ruff format --check . && uv run pyright && cd ../web && npm run lint && npm run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6",
+    "supabase": "^2.120.0"
+  }
+}

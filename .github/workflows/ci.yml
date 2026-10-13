@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API (lint, tipos y tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --project api --locked
+      - name: Lint
+        working-directory: api
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Tipos
+        working-directory: api
+        run: uv run pyright
+      # Los tests corren contra el Postgres y el Auth reales del stack local (ver issue #1).
+      - name: Levantar Supabase local
+        run: npx supabase start
+      - name: Tests
+        working-directory: api
+        run: uv run pytest
+
+  web:
+    name: Web (lint, tipos y build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: npm ci
+        working-directory: web
+      - name: Los tipos generados desde el OpenAPI están al día
+        working-directory: web
+        run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - run: npm run lint
+        working-directory: web
+      - run: npm run build
+        working-directory: web
