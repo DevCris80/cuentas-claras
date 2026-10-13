@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Estructura } from './Estructura'
 import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
-import { Inicio } from './paginas/Inicio'
+import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
 import { Login } from './paginas/Login'
 import { Movimientos } from './paginas/Movimientos'
 import { Transferencias } from './paginas/Transferencias'
@@ -22,8 +22,9 @@ export function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route element={<Estructura />}>
-              <Route index element={<Inicio />} />
+              <Route index element={<Navigate to="/movimientos" replace />} />
               <Route path="cuentas" element={<Cuentas />} />
+              <Route path="cuentas/:cuentaId" element={<DetalleDeCuenta />} />
               <Route path="categorias" element={<Categorias />} />
               <Route path="movimientos" element={<Movimientos />} />
               <Route path="transferencias" element={<Transferencias />} />

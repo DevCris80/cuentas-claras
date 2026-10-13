@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
+import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
 import { api, pedir } from '../lib/api'
@@ -157,6 +158,9 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
           <button className="boton-peligro" onClick={() => setModo('eliminar')}>
             Eliminar
           </button>
+          <Link className="boton-secundario px-3 py-2 text-sm" to={`/cuentas/${cuenta.id}`}>
+            Ver detalle
+          </Link>
           <button className="boton-secundario px-3 py-2 text-sm" onClick={() => setModo('editar')}>
             Editar
           </button>

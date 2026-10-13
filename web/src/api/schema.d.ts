@@ -96,6 +96,28 @@ export interface paths {
         patch: operations["editar_cuenta_cuentas__cuenta_id__patch"];
         trace?: never;
     };
+    "/cuentas/{cuenta_id}/renglones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Renglones
+         * @description Los `Movimiento`s y `Transferencia`s de una `Cuenta`, mezclados, del más nuevo al más viejo.
+         *
+         *     El `Saldo inicial` más los renglones que afectan el saldo da el saldo de la `Cuenta`.
+         */
+        get: operations["listar_renglones_cuentas__cuenta_id__renglones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categorias": {
         parameters: {
             query?: never;
@@ -394,6 +416,37 @@ export interface components {
              */
             descripcion: string;
         };
+        /**
+         * Renglon
+         * @description Una línea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`.
+         */
+        Renglon: {
+            /**
+             * Clase
+             * @enum {string}
+             */
+            clase: "movimiento" | "transferencia";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Descripcion */
+            descripcion: string;
+            /** Monto */
+            monto: string;
+            /** Afecta Saldo */
+            afecta_saldo: boolean;
+            /** Categoria Id */
+            categoria_id: string | null;
+            /** Otra Cuenta Id */
+            otra_cuenta_id: string | null;
+        };
         /** Salud */
         Salud: {
             /**
@@ -684,6 +737,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_renglones_cuentas__cuenta_id__renglones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Renglon"][];
                 };
             };
             /** @description Validation Error */

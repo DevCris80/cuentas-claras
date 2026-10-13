@@ -6,11 +6,10 @@ import { useSesion } from './sesion'
 
 /** Secciones de la barra de navegación. Cada pantalla nueva agrega aquí su entrada. */
 const SECCIONES = [
-  { ruta: '/', nombre: 'Inicio' },
-  { ruta: '/cuentas', nombre: 'Cuentas' },
-  { ruta: '/categorias', nombre: 'Categorías' },
   { ruta: '/movimientos', nombre: 'Movimientos' },
-  { ruta: '/transferencias', nombre: 'Transferencias' },
+  { ruta: '/cuentas', nombre: 'Cuentas' },
+  { ruta: '/transferencias', nombre: 'Transferir' },
+  { ruta: '/categorias', nombre: 'Categorías' },
 ]
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */
@@ -40,12 +39,11 @@ export function Estructura() {
       <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-2xl">
           {SECCIONES.map((seccion) => (
-            <li key={seccion.ruta} className="flex-auto">
+            <li key={seccion.ruta} className="flex-1">
               <NavLink
                 to={seccion.ruta}
-                end
                 className={({ isActive }) =>
-                  `block py-3 text-center text-sm font-medium ${
+                  `block py-3 text-center text-xs font-medium ${
                     isActive ? 'text-teal-700' : 'text-slate-500'
                   }`
                 }
