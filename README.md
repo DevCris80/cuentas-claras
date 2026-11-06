@@ -79,3 +79,83 @@ Solo se permiten `GET`, `POST`, `PATCH` y `DELETE` con las cabeceras `Authorizat
 
 Y en `web/.env.local`: `VITE_SUPABASE_ANON_KEY` (lo escribe `npm run env`), y opcionalmente
 `VITE_SUPABASE_URL` y `VITE_API_URL` cuando no se usa el proxy de Vite.
+
+## Despliegue de la API (manual)
+
+La API corre en Google Cloud Run contra el proyecto de Supabase de producción (ADR-0005). Este
+despliegue es manual; la automatización desde `main` llega en otro ticket.
+
+**Primera vez:** `npm run desplegar` (`scripts/desplegar-api.sh`) es un asistente interactivo que
+guía lo que solo puede hacer el dueño de las cuentas: proyecto de Supabase de producción sin
+registro público, `DATABASE_URL` en Secret Manager, proyecto de Google Cloud con facturación,
+el único usuario, las migraciones por el pooler y el despliegue. No escribe secretos en el repo
+(los valores no secretos que recuerda quedan en `~/.local/state/cuentas-claras/despliegue.env`).
+
+**Imagen:** `api/Dockerfile` (Python 3.14 + `uv` con `uv.lock`, usuario no root, escucha en
+`$PORT`). No lleva secretos: toda la configuración entra por variables de entorno. Para probarla
+localmente contra el stack local: `docker build -t cuentas-claras-api api/` y luego
+`docker run --rm --network host -e PORT=8080 cuentas-claras-api`.
+
+**Región: `us-east4` (Virginia del Norte).** La capa gratuita de Cloud Run se aplica como un
+descuento en dinero con precios del nivel 1 y se reparte entre todas las regiones; las regiones de
+nivel 2 (como `southamerica-east1`, São Paulo) la consumen más rápido, y las de nivel 1 no. Entre
+las de nivel 1, `us-east4` queda en el mismo lugar que la región `East US (North Virginia)` de
+Supabase (AWS `us-east-1`), que es la más cercana a Colombia que ofrece Supabase gratis; como cada
+request de la API hace varias consultas a la base, la latencia API↔base pesa más que la del
+celular↔API. No se midió la latencia desde Colombia. Fuente: [Cloud Run pricing](https://cloud.google.com/run/pricing).
+
+**Redespliegue** (mismo comando que ejecuta el asistente; requiere `gcloud` con sesión iniciada):
+
+```sh
+gcloud run deploy cuentas-claras-api --source api/ \
+  --project <ID_PROYECTO> --region us-east4 \
+  --min-instances 0 --max-instances 2 --memory 512Mi --allow-unauthenticated \
+  --set-env-vars SUPABASE_URL=https://<REF>.supabase.co \
+  --set-secrets DATABASE_URL=database-url:latest
+```
+
+`--allow-unauthenticated` es a propósito: Cloud Run no autentica, lo hace la API con el JWT de
+Supabase (todo endpoint de negocio devuelve 401 sin sesión). `--max-instances 2` acota el gasto
+ante un error o abuso.
+
+**Variables de entorno en producción** (las mismas de [Configuración](#configuración)):
+
+| Variable | Valor en producción |
+|---|---|
+| `DATABASE_URL` | Secreto `database-url` de Secret Manager (nunca en el repo ni en la imagen) |
+| `SUPABASE_URL` | `https://<REF>.supabase.co` del proyecto de producción |
+| `CORS_ORIGINS` | La URL del frontend desplegado, cuando exista. Con comas hay que cambiar el separador: `--update-env-vars "^@^CORS_ORIGINS=https://a.pages.dev,http://localhost:5173"` |
+
+### Pooler de conexiones de Supabase
+
+La conexión directa (`db.<REF>.supabase.co`) es solo IPv6 en el plan gratuito y Cloud Run (y los
+runners de GitHub Actions) salen por IPv4, así que la API y Alembic usan el pooler compartido,
+que es IPv4. Se usa el **modo sesión (puerto 5432)** y la misma URL para ambos:
+
+```
+postgresql+psycopg://postgres.<REF>:<CONTRASEÑA_CODIFICADA>@aws-0-<región>.pooler.supabase.com:5432/postgres
+```
+
+- El usuario es `postgres.<REF>`, no `postgres`. El host `aws-<N>-<región>.pooler.supabase.com`
+  no se puede deducir de la región: se copia del diálogo *Connect* del proyecto.
+- La contraseña va codificada como URL si tiene caracteres reservados (`@`, `/`, `:`, `#`).
+- El modo sesión se comporta como una conexión directa, así que psycopg 3, SQLAlchemy y Alembic
+  funcionan sin cambios de código. En modo sesión cada conexión del pool de SQLAlchemy ocupa un
+  cupo del pooler (por defecto 5 + 10 de desborde por instancia); con un solo usuario solo se
+  abren una o dos, pero si apareciera el error de máximo de clientes, bájalo con `pool_size`.
+- **No uses el modo transacción (6543) sin cambiar `create_engine`.** Supabase advierte que ese
+  modo no soporta sentencias preparadas, y psycopg 3 las crea solas tras 5 ejecuciones de la
+  misma consulta (`prepare_threshold`). Si algún día se pasa a 6543, hay que desactivarlas con
+  `create_engine(..., connect_args={"prepare_threshold": None})`; ojo, `prepare_threshold=0`
+  las activa en la primera ejecución, y poner el valor en la URL lo pasa como texto. Eso no se
+  puede probar por el seam de la API (el stack local no tiene pooler), por eso no se adelantó.
+
+Fuentes: [Connecting to your database](https://supabase.com/docs/guides/database/connecting-to-postgres)
+(modos, IPv4/IPv6, formato de usuario y host, advertencia de sentencias preparadas) y
+[Prepared statements](https://www.psycopg.org/psycopg3/docs/advanced/prepare.html) de psycopg 3.
+
+### Arranque en frío
+
+Pendiente de medir en producción (criterio del issue #11): tiempo del primer request tras ~15 min
+sin tráfico. El asistente lo mide al final del despliegue; el resultado se anota aquí. Si molesta,
+el plan B es Fly.io (ADR-0005).

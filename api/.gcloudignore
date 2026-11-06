@@ -1,0 +1,12 @@
+# Lo que `gcloud run deploy --source` NO sube a Cloud Build (sobre todo secretos).
+.gcloudignore
+.git
+.gitignore
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/

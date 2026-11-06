@@ -1,0 +1,11 @@
+# Nada de esto debe entrar a la imagen (sobre todo los secretos).
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/
+Dockerfile
+.dockerignore
