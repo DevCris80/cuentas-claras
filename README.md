@@ -156,6 +156,5 @@ Fuentes: [Connecting to your database](https://supabase.com/docs/guides/database
 
 ### Arranque en frío
 
-Pendiente de medir en producción (criterio del issue #11): tiempo del primer request tras ~15 min
-sin tráfico. El asistente lo mide al final del despliegue; el resultado se anota aquí. Si molesta,
-el plan B es Fly.io (ADR-0005).
+Medido el 2026-11-06 desde Colombia contra `us-east4`: el primer request tras ~16 min sin tráfico
+tardó 3,6 s (`/salud`); los siguientes, ~0,2 s. Si en el uso real molesta, el plan B es Fly.io (ADR-0005).
