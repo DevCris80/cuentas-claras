@@ -2,8 +2,8 @@
 
 **Tipo:** Sistema de finanzas personales (uso individual)
 **Para:** Cristian Villamil
-**Estado:** v0.3 — listo para implementar Fase 1; decisiones cerradas vía grilling, ver `CONTEXT.md` y `docs/adr/`
-**Última actualización:** 2026-10-13
+**Estado:** v0.4 — Fase 1 completa; Fase 1.5 (despliegue) especificada; decisiones cerradas vía grilling, ver `CONTEXT.md` y `docs/adr/`
+**Última actualización:** 2026-11-06
 
 > Este documento es la fuente de verdad del proyecto. Está pensado para pasarse como contexto a Claude Code (por ejemplo, como `CLAUDE.md` o referencia inicial) y guiar la implementación fase por fase. Actualízalo a medida que se tomen decisiones nuevas.
 
@@ -135,7 +135,7 @@ Basado en FastAPI, con las piezas mínimas para no sobre-construir en esta prime
 Modelo de datos base, API CRUD de cuentas/movimientos/categorías, transferencias entre cuentas, registro manual desde el frontend, reportes simples por período. Corre en local.
 
 ### Fase 1.5 — Despliegue
-Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empezar a usar la app con datos reales desde el celular. Adelantado desde la Fase 5: el valor de la herramienta está en registrar el gasto en el momento.
+Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empezar a usar la app con datos reales desde el celular. Adelantado desde la Fase 5: el valor de la herramienta está en registrar el gasto en el momento. API en Cloud Run, frontend en Cloudflare Pages, Supabase gestionado, despliegue automático desde `main` e instalación como PWA (ver `docs/adr/0005-despliegue-cloud-run-y-cloudflare-pages.md`).
 
 ### Fase 2 — Presupuesto, metas y deudas
 Límites por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago.
@@ -157,14 +157,15 @@ Inversiones y cálculo de patrimonio neto en el tiempo.
 - Variables sensibles (claves de API de IA, credenciales de base de datos) fuera del código, en variables de entorno.
 - Los extractos bancarios cargados se procesan y se descartan (o se cifran en reposo) — no quedan archivos originales sueltos en el servidor.
 - Las llamadas al servicio de IA deben poder desactivarse por completo si en algún momento no se quiere que ningún movimiento salga del sistema.
-- Backups periódicos de la base de datos, incluso si el despliegue inicial es local.
+- Backups periódicos de la base de datos. **Pendiente:** no se hacen en la Fase 1.5 (riesgo aceptado, ver ADR-0005).
 
 ---
 
 ## 10. Decisiones pendientes
 
 - **Proveedor de IA**: qué modelo/API usar para el agente de categorización e insights, y su costo esperado con el volumen real de movimientos. (Fase 4, no bloquea Fase 1.)
-- **Dónde correr la API y el servicio de importación en producción**: Supabase ya resuelve base de datos y auth (capa gratuita); falta decidir el hosting del propio FastAPI (ver riesgo de pausa por inactividad en `docs/adr/0002-supabase-postgres-y-auth-gestionados.md`). Se decide al cerrar Fase 1, antes de la Fase 1.5.
+- **Dónde correr el servicio de importación en producción**: la API ya tiene destino (Cloud Run, ver `docs/adr/0005-despliegue-cloud-run-y-cloudflare-pages.md`); falta decidir si la importación vive en el mismo servicio o aparte. Se decide al llegar a la Fase 3.
+- **Backups de la base de datos**: no se hacen por ahora (riesgo aceptado, ver ADR-0005). Revisar cuando haya meses de historial cargado.
 - **Modo offline**: registrar sin conexión y sincronizar después. Se decide tras usar la app unas semanas.
 
 Resuelto vía grilling — ver `CONTEXT.md` y `docs/adr/`: modelo de Deuda como especialización de Cuenta, Supabase para Postgres y Auth, React como frontend, y Transferencia como concepto separado de Movimiento.
