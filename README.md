@@ -70,6 +70,12 @@ Sin configurar nada, la API apunta al stack local. Para otro entorno, define en 
 |---|---|
 | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `CORS_ORIGINS` | vacío (ningún origen de navegador; en local el proxy de Vite hace todo mismo origen) |
+
+`CORS_ORIGINS` es la lista de orígenes del frontend que pueden llamar a la API, separados por
+comas y sin barra final (por ejemplo `https://cuentas-claras.pages.dev,http://localhost:5173`).
+Solo se permiten `GET`, `POST`, `PATCH` y `DELETE` con las cabeceras `Authorization` y
+`Content-Type`, y no se habilitan credenciales: la sesión va en el JWT, no en cookies.
 
 Y en `web/.env.local`: `VITE_SUPABASE_ANON_KEY` (lo escribe `npm run env`), y opcionalmente
 `VITE_SUPABASE_URL` y `VITE_API_URL` cuando no se usa el proxy de Vite.
