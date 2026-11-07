@@ -4,7 +4,7 @@
 # Guía los pasos que solo puede hacer el dueño de las cuentas: Supabase de producción, Google
 # Cloud con facturación, el usuario único, las migraciones por el pooler y el despliegue en
 # Cloud Run. Uso: `bash scripts/desplegar-api.sh` (o `npm run desplegar`).
-# No escribe secretos en el repo: solo valores no secretos, en ~/.local/state/cuentas-claras/.
+# No escribe secretos: solo valores no secretos, en el `.env` de la raíz (ignorado por git).
 #
 # Todo lo que está antes de "STAGES" es la biblioteca del asistente (comparte UX con
 # cualquier otro asistente): no se edita a mano. Las etapas van debajo.
@@ -205,13 +205,10 @@ run_wizard() {
 
 TOTAL_STAGES=9
 
-# Valores no secretos que el asistente recuerda entre ejecuciones. Viven FUERA del repo y los
-# secretos (contraseñas, claves, DATABASE_URL) nunca se escriben a disco: se piden de nuevo.
-ENV_FILE="${ENV_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/cuentas-claras/despliegue.env}"
-mkdir -p "$(dirname "$ENV_FILE")"
-chmod 700 "$(dirname "$ENV_FILE")"
-
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Valores no secretos que el asistente recuerda entre ejecuciones, en el `.env` de la raíz (ignorado
+# por git). Los secretos (contraseñas, claves, DATABASE_URL) nunca se escriben a disco: se piden de nuevo.
+ENV_FILE="$RAIZ/.env"
 SERVICIO="cuentas-claras-api"
 SECRETO="database-url"
 # Región de Cloud Run: us-east4 (Virginia del Norte), de nivel de precios 1, que es la base de

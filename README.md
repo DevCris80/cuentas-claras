@@ -89,7 +89,7 @@ despliegue es manual; la automatización desde `main` llega en otro ticket.
 guía lo que solo puede hacer el dueño de las cuentas: proyecto de Supabase de producción sin
 registro público, `DATABASE_URL` en Secret Manager, proyecto de Google Cloud con facturación,
 el único usuario, las migraciones por el pooler y el despliegue. No escribe secretos en el repo
-(los valores no secretos que recuerda quedan en `~/.local/state/cuentas-claras/despliegue.env`).
+(los valores no secretos que recuerda quedan en el `.env` de la raíz, ignorado por git).
 
 **Imagen:** `api/Dockerfile` (Python 3.14 + `uv` con `uv.lock`, usuario no root, escucha en
 `$PORT`). No lleva secretos: toda la configuración entra por variables de entorno. Para probarla
@@ -159,14 +159,15 @@ Fuentes: [Connecting to your database](https://supabase.com/docs/guides/database
 Medido el 2026-11-06 desde Colombia contra `us-east4`: el primer request tras ~16 min sin tráfico
 tardó 3,6 s (`/salud`); los siguientes, ~0,2 s. Si en el uso real molesta, el plan B es Fly.io (ADR-0005).
 
-## Despliegue del frontend (Cloudflare Pages)
+## Despliegue del frontend (manual, Cloudflare Pages)
 
 El frontend es el build estático de `web/`, publicado en Cloudflare Pages (proyecto
 `cuentas-claras`, URL de producción <https://cuentas-claras-677.pages.dev>). Pages sirve
 `index.html` para cualquier ruta que no sea un archivo, así que recargar o abrir directamente una
 ruta interna (por ejemplo el detalle de una Cuenta) carga la app.
 
-Primera vez: `npx wrangler login` (abre el navegador; hay que estar en el mismo computador). Si
+Primera vez: `npx wrangler login` (wrangler ya es dependencia del repo; abre el navegador y hay que
+estar en el mismo computador). Si
 `wrangler pages project create` falla con «workers.dev subdomain», el proyecto se crea igual por la
 API de Cloudflare. Después, para publicar:
 

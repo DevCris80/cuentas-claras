@@ -15,9 +15,7 @@
     "api": "cd api && uv run uvicorn cuentas_claras_api.main:app --reload --port 8000",
     "web": "npm --prefix web run dev",
     "test": "cd api && uv run pytest",
-    "check": "cd api && uv run ruff check . && uv run ruff format --check . && uv run pyright && cd ../web && npm run lint && npm run typecheck",
-    "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
+    "check": "cd api && uv run ruff check . && uv run ruff format --check . && uv run pyright && cd ../web && npm run lint && npm run typecheck"
   },
   "devDependencies": {
     "concurrently": "^10.0.6",
