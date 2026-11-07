@@ -158,3 +158,40 @@ Fuentes: [Connecting to your database](https://supabase.com/docs/guides/database
 
 Medido el 2026-11-06 desde Colombia contra `us-east4`: el primer request tras ~16 min sin tráfico
 tardó 3,6 s (`/salud`); los siguientes, ~0,2 s. Si en el uso real molesta, el plan B es Fly.io (ADR-0005).
+
+## Despliegue del frontend (Cloudflare Pages)
+
+El frontend es el build estático de `web/`, publicado en Cloudflare Pages (proyecto
+`cuentas-claras`, URL de producción <https://cuentas-claras-677.pages.dev>). Pages sirve
+`index.html` para cualquier ruta que no sea un archivo, así que recargar o abrir directamente una
+ruta interna (por ejemplo el detalle de una Cuenta) carga la app.
+
+Primera vez: `npx wrangler login` (abre el navegador; hay que estar en el mismo computador). Si
+`wrangler pages project create` falla con «workers.dev subdomain», el proyecto se crea igual por la
+API de Cloudflare. Después, para publicar:
+
+```sh
+npm run desplegar:web
+```
+
+El script toma de `.env` (en la raíz, lo escribe `npm run desplegar`) `URL_API`, `SUPABASE_URL` y
+`SUPABASE_PUBLISHABLE_KEY`, y construye con las variables de build:
+
+| Variable de build | Valor en producción |
+|---|---|
+| `VITE_API_URL` | URL de Cloud Run (`URL_API`) |
+| `VITE_SUPABASE_URL` | URL del proyecto de Supabase de producción (`SUPABASE_URL`) |
+| `VITE_SUPABASE_ANON_KEY` | la *publishable key* de Supabase (es pública por diseño) |
+
+El origen de Pages debe estar en `CORS_ORIGINS` de la API:
+
+```sh
+gcloud run services update cuentas-claras-api --region us-east4 --project <proyecto> \
+  --update-env-vars "CORS_ORIGINS=https://cuentas-claras-677.pages.dev"
+```
+
+### Instalar como app (PWA)
+
+Hay manifest e íconos (192 y 512 px, uno de ellos *maskable*, y el de iOS), sin service worker ni
+modo offline. En Android: menú del navegador → «Instalar aplicación». En iOS (Safari): Compartir →
+«Añadir a pantalla de inicio».
