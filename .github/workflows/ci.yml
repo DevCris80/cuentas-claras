@@ -55,3 +55,74 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+
+  # Solo en push a main y solo si api y web pasaron: migra, publica la API, publica el frontend
+  # y verifica el despliegue (ADR-0005). Cada paso depende del anterior: si uno falla, los demás
+  # no corren y Cloud Run sigue sirviendo la revisión anterior.
+  desplegar:
+    name: Desplegar (migraciones, API, frontend y verificación)
+    needs: [api, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: desplegar
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGION: us-east4
+      SERVICIO: cuentas-claras-api
+      IMAGEN: us-east4-docker.pkg.dev/${{ vars.GCP_PROJECT }}/cloud-run-source-deploy/cuentas-claras-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      # Sin llaves de servicio: GitHub presenta su token OIDC y Google lo cambia por
+      # credenciales de corta duración (Workload Identity Federation).
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: uv sync --project api --locked
+      # Las migraciones deben ser compatibles hacia atrás con la revisión anterior de la API
+      # (aditivas primero): entre migrar y publicar, la API vieja sigue atendiendo.
+      - name: Migraciones contra producción
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv run alembic upgrade head
+      - name: Construir y subir la imagen de la API
+        run: |
+          gcloud auth configure-docker us-east4-docker.pkg.dev --quiet
+          docker build -t "$IMAGEN:$GITHUB_SHA" api
+          docker push "$IMAGEN:$GITHUB_SHA"
+      - name: Publicar la API en Cloud Run
+        run: gcloud run deploy "$SERVICIO" --image "$IMAGEN:$GITHUB_SHA" --region "$REGION" --project "${{ vars.GCP_PROJECT }}"
+      - name: Publicar el frontend en Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_API_URL: ${{ vars.URL_API }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci
+          npm ci --prefix web
+          npm --prefix web run build
+          npx wrangler pages deploy web/dist --project-name cuentas-claras --branch main
+      # Mismo contrato que la suite, contra la URL pública y sin credenciales de usuario real.
+      - name: Verificar el despliegue
+        env:
+          URL_API: ${{ vars.URL_API }}
+        run: |
+          curl -fsS "$URL_API/salud" | grep -q '"estado":"ok"'
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' "$URL_API/cuentas")
+          [ "$codigo" = "401" ] || { echo "Se esperaba 401 sin sesión y fue $codigo"; exit 1; }
