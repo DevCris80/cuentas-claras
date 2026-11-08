@@ -1,0 +1,23 @@
+name: Mantener Supabase despierto
+
+# El plan gratuito de Supabase pausa el proyecto tras ~1 semana sin actividad (ADR-0002).
+# `/salud` ejecuta una consulta real a la base, así que cuenta como actividad. Si no responde 200
+# con `estado: ok`, el workflow falla y GitHub avisa por correo.
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "URL base de la API (por defecto, la de producción)"
+        required: false
+
+jobs:
+  ping:
+    name: Llamar a /salud
+    runs-on: ubuntu-latest
+    env:
+      URL_API: ${{ inputs.url || vars.URL_API }}
+    steps:
+      - name: /salud responde ok
+        run: curl -fsS --max-time 60 --retry 2 "$URL_API/salud" | grep -q '"estado":"ok"'
