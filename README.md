@@ -196,3 +196,27 @@ gcloud run services update cuentas-claras-api --region us-east4 --project <proye
 Hay manifest e íconos (192 y 512 px, uno de ellos *maskable*, y el de iOS), sin service worker ni
 modo offline. En Android: menú del navegador → «Instalar aplicación». En iOS (Safari): Compartir →
 «Añadir a pantalla de inicio».
+
+## Despliegue automático
+
+Cada push a `main` ejecuta el CI (`.github/workflows/ci.yml`) y, solo si `api` y `web` pasan,
+el trabajo `desplegar`, en este orden: migraciones de Alembic contra producción → imagen de la API
+a Artifact Registry y nueva revisión de Cloud Run → frontend en Cloudflare Pages → verificación
+(`/salud` responde `ok` y `/cuentas` sin sesión responde 401). Si un paso falla, los siguientes no
+corren y Cloud Run sigue sirviendo la revisión anterior.
+
+GitHub se autentica en Google Cloud con Workload Identity Federation: sin llaves de servicio. El
+proveedor solo acepta tokens del repo `DevCris80/cuentas-claras` y de la rama `main`, y la cuenta
+`github-deploy` solo puede publicar en Cloud Run y subir imágenes.
+
+| Dónde | Nombre | Qué es |
+|---|---|---|
+| Secreto de GitHub | `DATABASE_URL` | URL de la base de producción por el pooler (la misma de Secret Manager) |
+| Secreto de GitHub | `CLOUDFLARE_API_TOKEN` | Token con permiso *Cloudflare Pages: Edit* sobre la cuenta |
+| Variable de GitHub | `GCP_PROJECT`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA` | Proyecto de Google Cloud, proveedor de identidad y cuenta de servicio de despliegue |
+| Variable de GitHub | `URL_API`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Valores públicos del build del frontend y de la verificación |
+| Variable de GitHub | `CLOUDFLARE_ACCOUNT_ID` | Cuenta de Cloudflare |
+
+**Regla de migraciones:** entre migrar y publicar la nueva revisión, la API anterior sigue
+atendiendo contra el esquema nuevo. Cada migración debe ser compatible hacia atrás: primero lo
+aditivo (columnas nuevas opcionales, tablas nuevas); borrar o renombrar se hace en dos despliegues.
