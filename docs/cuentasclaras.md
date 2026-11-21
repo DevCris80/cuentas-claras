@@ -137,6 +137,9 @@ Modelo de datos base, API CRUD de cuentas/movimientos/categorías, transferencia
 ### Fase 1.5 — Despliegue
 Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empezar a usar la app con datos reales desde el celular. Adelantado desde la Fase 5: el valor de la herramienta está en registrar el gasto en el momento. API en Cloud Run, frontend en Cloudflare Pages, Supabase gestionado, despliegue automático desde `main` e instalación como PWA (ver `docs/adr/0005-despliegue-cloud-run-y-cloudflare-pages.md`).
 
+### Fase 1.6 — Identidad visual
+Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (paleta pizarra y malva en claro y oscuro, estilo "Softly"), campo de monto con separador de miles, navegación móvil y de escritorio, pantalla de inicio, color e ícono por categoría y cuenta, y pulido. Ver `docs/diseno.md` y `docs/adr/0006-identidad-visual-softly.md`.
+
 ### Fase 2 — Presupuesto, metas y deudas
 Límites por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago.
 
@@ -148,6 +151,9 @@ Categorización automática con aprendizaje de correcciones, resumen mensual con
 
 ### Fase 5 — Patrimonio
 Inversiones y cálculo de patrimonio neto en el tiempo.
+
+### Fase 6 — Landing page
+Página pública de presentación de la app, con el estilo de `docs/diseno.md`. Se hace al final: por ahora solo importa poder usar la app.
 
 ---
 

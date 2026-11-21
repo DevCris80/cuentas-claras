@@ -8,6 +8,10 @@ GitHub Issues (via the `gh` CLI), on `DevCris80/cuentas-claras`. See `docs/agent
 
 Single-context: `CONTEXT.md` at the repo root + `docs/adr/`. See `docs/agents/domain.md`.
 
+### Diseño
+
+Colores, tipografía, formato de montos y reglas visuales: `docs/diseno.md`. Los colores solo existen como variables de tema en `web/src/index.css`, sin hex sueltos. Todo monto que se escribe usa `CampoMonto`, no `type="number"`.
+
 ## Development
 
 Layout, setup and commands are in `README.md`. From the repo root:
