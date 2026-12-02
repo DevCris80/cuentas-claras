@@ -24,8 +24,8 @@ Cuatro módulos funcionales cubren el ciclo financiero completo, más un módulo
 ### 2.1 Movimientos (core)
 Registro de ingresos y gastos, categorización, cuentas múltiples (Lulo Bank, efectivo) con saldo inicial, transferencias entre cuentas propias (ej. retiro de cajero), búsqueda y filtros por período o categoría.
 
-### 2.2 Presupuesto y metas (core)
-Límites de gasto por categoría, metas de ahorro con fecha objetivo, alertas al acercarse o superar un límite mensual.
+### 2.2 Presupuesto, bolsillos y metas (core)
+Bolsillos recargables con ciclos flexibles por categoría (y cuentas configurables), límites mensuales de gasto por categoría, metas de ahorro con fecha objetivo, y alertas informativas al acercarse o superar un cupo.
 
 ### 2.3 Deudas y créditos (core)
 Tarjetas de crédito, préstamos y cuotas; fechas de pago, tasas, saldo pendiente y proyección de cuándo quedan saldadas.
@@ -105,7 +105,9 @@ Entidades principales, a nivel de borrador — suficiente para arrancar el dise�
 | `Movimiento` | Ingreso o gasto individual: monto (COP), fecha, descripción | Pertenece a Cuenta y Categoría |
 | `Transferencia` | Traslado de dinero entre dos Cuentas propias; sin Categoría, no es ingreso ni gasto | Cuenta origen y Cuenta destino |
 | `Categoría` | Etiqueta de clasificación (comida, transporte, aporte de los padres...), CRUD del usuario | N Movimientos, N Presupuestos |
-| `Presupuesto` | Límite mensual por categoría o meta de ahorro | Referencia una Categoría |
+| `Presupuesto` | Límite mensual fijo por categoría | Referencia una Categoría |
+| `Bolsillo` | Cupo recargable con ciclos flexibles por categoría y cuentas configurables | Referencia una Categoría, N Cuentas opcionales, N recargas vinculadas a Movimientos |
+| `Meta de ahorro` | Objetivo de ahorro con monto y fecha objetivo | Independiente de categoría de gasto |
 | `Deuda` | Especialización de Cuenta — tarjeta de crédito o préstamo: saldo, tasa, cuota | Movimientos de compra y de pago contra la misma Deuda |
 | `Inversión` | Activo o inversión: tipo, valor actual, histórico | N Valorizaciones en el tiempo |
 | `ImportaciónExtracto` | Registro de cada carga de extracto y su resultado | Genera N Movimientos |
@@ -140,8 +142,8 @@ Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empeza
 ### Fase 1.6 — Identidad visual
 Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (paleta pizarra y malva en claro y oscuro, estilo "Softly"), campo de monto con separador de miles, navegación móvil y de escritorio, pantalla de inicio, color e ícono por categoría y cuenta, y pulido. Ver `docs/diseno.md` y `docs/adr/0006-identidad-visual-softly.md`.
 
-### Fase 2 — Presupuesto, metas y deudas
-Límites por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago.
+### Fase 2 — Presupuesto, bolsillos, metas y deudas
+Bolsillos recargables por categoría con ciclos flexibles, límites mensuales por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago. Ver `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md`.
 
 ### Fase 3 — Importación de extractos
 Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimientos ya registrados manualmente.

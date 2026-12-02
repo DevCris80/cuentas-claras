@@ -33,7 +33,13 @@ Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los
 Una `Categoría` de ingreso, no un tipo de `Cuenta`. El dinero entra a una `Cuenta` real ya existente (efectivo o Lulo Bank) y se etiqueta con esta categoría para diferenciarlo de ingresos propios.
 
 **Presupuesto**:
-Límite de gasto mensual por `Categoría`, o meta de ahorro con fecha objetivo. Dispara alertas al acercarse o superar el límite.
+Límite de gasto mensual fijo por `Categoría`. Dispara alertas al acercarse o superar el límite, sin bloquear el registro de `Movimiento`s reales.
+
+**Bolsillo**:
+Cupo de gasto recargable con ciclos flexibles para una `Categoría` (opcionalmente filtrado a una o varias `Cuenta`s específicas), sin apartar ni bloquear el saldo real de las `Cuenta`s. Su consumo se calcula sobre los `Movimiento`s de gasto de esa `Categoría` desde el inicio del ciclo actual; puede recargarse manualmente o vincularse a un `Movimiento` de ingreso, conserva historial de ciclos cerrados con opción de arrastrar sobrantes, y emite alertas preventivas e informativas sin bloquear gastos.
+
+**Meta de ahorro**:
+Objetivo de ahorro con monto y fecha objetivo, separado de `Presupuesto` y `Bolsillo`.
 
 **Deuda**:
 Especialización de `Cuenta` — tarjeta de crédito o préstamo, con saldo, tasa, cuota y fecha de pago. Una compra con tarjeta genera un `Movimiento` directamente contra la `Deuda`, porque es simultáneamente un gasto y un aumento del saldo pendiente; no hay doble registro contra otra cuenta.
