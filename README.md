@@ -238,10 +238,11 @@ pg_dump "postgresql://postgres.<REF>:<CONTRASEÑA>@aws-0-<región>.pooler.supaba
 
 El archivo queda en el computador donde se ejecuta: hay que guardarlo fuera del repo.
 
-### Ping semanal
+### Ping diario
 
-`.github/workflows/mantener-supabase.yml` llama a `/salud` cada lunes (y a mano con
-`workflow_dispatch`) para que el proyecto gratuito de Supabase no se pause por inactividad. Si el
-workflow falla, GitHub avisa por correo: no es ruido, significa que la API o la base de producción
-no están respondiendo.
+`.github/workflows/mantener-supabase.yml` llama a `/salud` todos los días (y a mano con
+`workflow_dispatch`) para que el proyecto gratuito de Supabase no se pause por inactividad. Es
+diario y no semanal porque un ping cada 7 días llega justo al umbral de pausa y el retraso normal
+de los cron de GitHub alcanza para perder la carrera. Si el workflow falla, GitHub avisa por
+correo: no es ruido, significa que la API o la base de producción no están respondiendo.
 

@@ -3,9 +3,14 @@ name: Mantener Supabase despierto
 # El plan gratuito de Supabase pausa el proyecto tras ~1 semana sin actividad (ADR-0002).
 # `/salud` ejecuta una consulta real a la base, así que cuenta como actividad. Si no responde 200
 # con `estado: ok`, el workflow falla y GitHub avisa por correo.
+#
+# Diario y no semanal: con un ping cada 7 días se llega justo al umbral de pausa y alcanza con el
+# retraso normal de los cron de GitHub (minutos u horas) para que Supabase pause antes del ping
+# siguiente. Pasó en noviembre: el ping del 9 llegó a tiempo y el del 16 ya encontró el proyecto
+# pausado. Un ping diario cuesta una invocación de Cloud Run, dentro de la capa gratuita.
 on:
   schedule:
-    - cron: "0 14 * * 1"
+    - cron: "17 13 * * *"
   workflow_dispatch:
     inputs:
       url:
