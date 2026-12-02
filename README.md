@@ -82,8 +82,9 @@ Y en `web/.env.local`: `VITE_SUPABASE_ANON_KEY` (lo escribe `npm run env`), y op
 
 ## Despliegue de la API (manual)
 
-La API corre en Google Cloud Run contra el proyecto de Supabase de producción (ADR-0005). Este
-despliegue es manual; la automatización desde `main` llega en otro ticket.
+La API corre en Google Cloud Run contra el proyecto de Supabase de producción (ADR-0005). Esto
+documenta el despliegue a mano; el automático desde `main` está en
+[Despliegue automático](#despliegue-automático).
 
 **Primera vez:** `npm run desplegar` (`scripts/desplegar-api.sh`) es un asistente interactivo que
 guía lo que solo puede hacer el dueño de las cuentas: proyecto de Supabase de producción sin
@@ -220,3 +221,27 @@ proveedor solo acepta tokens del repo `DevCris80/cuentas-claras` y de la rama `m
 **Regla de migraciones:** entre migrar y publicar la nueva revisión, la API anterior sigue
 atendiendo contra el esquema nuevo. Cada migración debe ser compatible hacia atrás: primero lo
 aditivo (columnas nuevas opcionales, tablas nuevas); borrar o renombrar se hace en dos despliegues.
+
+### Sin backups
+
+**No hay backups de la base de producción.** No se automatiza `pg_dump` en esta fase: es un riesgo
+aceptado en ADR-0005. Las Cuentas con Saldo inicial se cargaron a mano en producción, así que no
+existe una copia en desarrollo: si la base se pierde, se pierde todo lo registrado.
+
+Para respaldar a mano, con la cadena de conexión del pooler del diálogo *Connect* de Supabase
+(esquema `postgresql://`, sin `+psycopg`):
+
+```sh
+pg_dump "postgresql://postgres.<REF>:<CONTRASEÑA>@aws-0-<región>.pooler.supabase.com:5432/postgres" \
+  --format=custom --file="cuentas-claras-$(date +%F).dump"
+```
+
+El archivo queda en el computador donde se ejecuta: hay que guardarlo fuera del repo.
+
+### Ping semanal
+
+`.github/workflows/mantener-supabase.yml` llama a `/salud` cada lunes (y a mano con
+`workflow_dispatch`) para que el proyecto gratuito de Supabase no se pause por inactividad. Si el
+workflow falla, GitHub avisa por correo: no es ruido, significa que la API o la base de producción
+no están respondiendo.
+

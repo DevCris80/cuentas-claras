@@ -20,4 +20,14 @@ jobs:
       URL_API: ${{ inputs.url || vars.URL_API }}
     steps:
       - name: /salud responde ok
-        run: curl -fsS --max-time 60 --retry 2 "$URL_API/salud" | grep -q '"estado":"ok"'
+        run: |
+          set -uo pipefail
+          # Sin `--fail`: interesa ver el cuerpo del error en el log, no solo el código.
+          rm -f salud.json
+          codigo=$(curl -sS --max-time 60 --retry 2 -o salud.json -w '%{http_code}' "$URL_API/salud" || true)
+          echo "HTTP $codigo"
+          cat salud.json 2>/dev/null || true
+          echo
+          test "$codigo" = "200"
+          grep -q '"estado":"ok"' salud.json
+
