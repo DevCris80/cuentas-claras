@@ -71,3 +71,24 @@ Claro y oscuro. Sigue el del dispositivo, con un interruptor manual en ajustes.
 
 - Los logos e íconos de la app se hacen en **SVG** (a mano, vectoriales), incluidos favicon e íconos de la PWA.
 - Las imágenes que de verdad lo necesiten se generan con Gemini desde el cliente `agy` (`gemini-3.8-flash`).
+
+## Librerías de UI
+
+Para evitar el aspecto genérico de componentes hechos a mano y cuidar accesibilidad y micro-interacciones:
+
+- **Foundation**: `shadcn/ui` (sobre Radix UI) estilizado con los tokens de este documento (radios grandes, píldoras, sombras suaves, sin usar estilos por defecto genéricos).
+- **Specialists**:
+  - **Sonner** para toasts de confirmación y error (reemplaza avisos inline).
+  - **Vaul** para drawers táctiles en móvil (ej. botón `+` de registrar movimiento y filtros). En PC los flujos equivalentes usan `Dialog` de `shadcn/ui`.
+  - **NumberFlow** para animar cambios en saldos y totales, desactivado si `prefers-reduced-motion` está activo.
+- **Sin librerías flashy**: no se instalan librerías de efectos pesados (Aceternity, Magic UI); la atmósfera visual viene del grano sutil y las manchas suaves en inicio.
+
+## Restricciones anti-slop
+
+Reglas negativas obligatorias al diseñar o construir pantallas:
+
+- **Sin grids uniformes de tarjetas**: nunca poner 4 tarjetas KPI idénticas en fila; variar jerarquía visual, pesos tipográficos y contenedores según la importancia del dato.
+- **Sin copy de relleno**: prohibidos saludos genéricos (*"¡Buenos días!"*), subtítulos vacíos o badges/pills decorativos sin dato real.
+- **Sin controles ad-hoc**: botones, inputs, selects, modales y menús salen de `shadcn/ui` / `Vaul` / `Sonner`, nunca `div`s clickeables ni clases sueltas improvisadas.
+- **Sin depender solo del color**: todo estado o signo financiero lleva indicador textual, signo (`+`/`−`) o ícono además del color.
+- **Sin gradientes ni glows genéricos**: mantener la paleta pizarra y malva plana y sobria.

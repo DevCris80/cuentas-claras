@@ -10,7 +10,7 @@ Single-context: `CONTEXT.md` at the repo root + `docs/adr/`. See `docs/agents/do
 
 ### Diseño
 
-Colores, tipografía, formato de montos y reglas visuales: `docs/diseno.md`. Los colores solo existen como variables de tema en `web/src/index.css`, sin hex sueltos. Todo monto que se escribe usa `CampoMonto`, no `type="number"`.
+Colores, tipografía, formato de montos, librerías de UI (`shadcn/ui`, `Sonner`, `Vaul`, `NumberFlow`) y restricciones anti-slop: `docs/diseno.md`. Los colores solo existen como variables de tema en `web/src/index.css`, sin hex sueltos. Todo monto que se escribe usa `CampoMonto`, no `type="number"`. Toda pantalla nueva o modificada debe respetar las restricciones anti-slop de `docs/diseno.md`.
 
 ## Development
 
