@@ -7,6 +7,8 @@ import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { PuntoDeColor, SelectorDeColor } from '../componentes/Paleta'
+import { type Color, colorLibre } from '../lib/paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -65,7 +67,13 @@ export function Cuentas() {
         <Card className="p-5">
           <h2 className="mb-4 font-semibold">Nueva cuenta</h2>
           <FormularioDeCuenta
-            inicial={{ nombre: '', tipo: 'digital', saldo_inicial: '', fecha_saldo_inicial: hoy() }}
+            inicial={{
+              nombre: '',
+              tipo: 'digital',
+              saldo_inicial: '',
+              fecha_saldo_inicial: hoy(),
+              color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
+            }}
             conTipo
             textoDeGuardar="Crear cuenta"
             enviando={crear.isPending}
@@ -104,11 +112,11 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
   const [modo, setModo] = useState<'ver' | 'editar' | 'eliminar'>('ver')
 
   const editar = useMutation({
-    mutationFn: ({ nombre, saldo_inicial, fecha_saldo_inicial }: ValoresDeCuenta) =>
+    mutationFn: ({ nombre, saldo_inicial, fecha_saldo_inicial, color }: ValoresDeCuenta) =>
       pedir(
         api.PATCH('/cuentas/{cuenta_id}', {
           params: { path: { cuenta_id: cuenta.id } },
-          body: { nombre, saldo_inicial, fecha_saldo_inicial },
+          body: { nombre, saldo_inicial, fecha_saldo_inicial, color },
         }),
       ),
     onSuccess: async () => {
@@ -145,6 +153,7 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
             tipo: cuenta.tipo,
             saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
             fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
+            color: cuenta.color,
           }}
           textoDeGuardar="Guardar"
           enviando={editar.isPending}
@@ -159,7 +168,10 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
     <Card className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-semibold break-words">{cuenta.nombre}</h2>
+          <h2 className="flex items-center gap-2 font-semibold break-words">
+            <PuntoDeColor color={cuenta.color} className="size-3" />
+            {cuenta.nombre}
+          </h2>
           <p className="text-sm text-secundario">{TIPOS[cuenta.tipo]}</p>
         </div>
         <MontoAnimado
@@ -221,6 +233,7 @@ interface ValoresDeCuenta {
   tipo: TipoDeCuenta
   saldo_inicial: string
   fecha_saldo_inicial: string
+  color: Color
 }
 
 /** Formulario compartido por crear y editar. El `tipo` solo se elige al crear. */
@@ -260,6 +273,10 @@ function FormularioDeCuenta(props: {
           value={valores.nombre}
           onChange={(e) => cambiar({ nombre: e.target.value })}
         />
+      </div>
+      <div>
+        <p className="mb-1 text-sm font-medium text-secundario">Color</p>
+        <SelectorDeColor valor={valores.color} onCambiar={(color) => cambiar({ color })} />
       </div>
       {props.conTipo && (
         <div>

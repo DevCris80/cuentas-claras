@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import type { components } from '../api/schema'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -35,8 +36,8 @@ export function DetalleDeCuenta() {
   const error = cuenta.error ?? renglones.error
   const nombreDeCuenta = (id: string | null) =>
     cuentas.data?.find((c) => c.id === id)?.nombre ?? 'otra cuenta'
-  const nombreDeCategoria = (id: string | null) =>
-    categorias.data?.find((c) => c.id === id)?.nombre ?? ''
+  const categoriaDe = (id: string | null) => categorias.data?.find((c) => c.id === id)
+  const nombreDeCategoria = (id: string | null) => categoriaDe(id)?.nombre ?? ''
 
   function titulo(renglon: Renglon): string {
     if (renglon.clase === 'transferencia') {
@@ -76,7 +77,10 @@ export function DetalleDeCuenta() {
       {cuenta.data && (
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="min-w-0 text-xl font-semibold break-words">{cuenta.data.nombre}</h1>
+            <h1 className="flex min-w-0 items-center gap-2 text-xl font-semibold break-words">
+              <PuntoDeColor color={cuenta.data.color} className="size-3" />
+              {cuenta.data.nombre}
+            </h1>
             <MontoAnimado
               valor={cuenta.data.saldo}
               className={`shrink-0 text-xl font-semibold ${
@@ -102,11 +106,23 @@ export function DetalleDeCuenta() {
           <ul className="divide-y divide-borde">
             {renglones.data.map((renglon) => {
               const entra = !esNegativo(renglon.monto)
+              const categoria = categoriaDe(renglon.categoria_id)
               return (
                 <li
                   key={`${renglon.clase}-${renglon.id}`}
-                  className="px-4 py-3"
+                  className="flex gap-3 px-4 py-3"
                 >
+                  {categoria ? (
+                    <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-tarjeta-elevada text-secundario"
+                    >
+                      <ArrowLeftRight className="size-[1.125rem]" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
                     <p
@@ -126,6 +142,7 @@ export function DetalleDeCuenta() {
                       Anterior a la fecha de corte: no cambia el saldo.
                     </p>
                   )}
+                  </div>
                 </li>
               )
             })}

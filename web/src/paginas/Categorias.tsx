@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { IconoDeCategoria, SelectorDeColor, SelectorDeIcono } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -11,6 +12,7 @@ import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
+import { type Color, colorLibre, type Icono } from '../lib/paleta'
 
 type Categoria = components['schemas']['CategoriaLeida']
 type Tipo = components['schemas']['TipoDeCategoria']
@@ -33,7 +35,7 @@ export function Categorias() {
   return (
     <section className="space-y-5">
       <h1 className="text-xl font-semibold">Categorías</h1>
-      <FormularioDeCategoria />
+      <FormularioDeCategoria usados={categorias.data?.map((c) => c.color) ?? []} />
       {categorias.isPending && <p className="text-secundario">Cargando…</p>}
       {categorias.isError && (
         <Alert variant="destructivo">
@@ -69,16 +71,22 @@ export function Categorias() {
   )
 }
 
-function FormularioDeCategoria() {
+function FormularioDeCategoria({ usados }: { usados: Color[] }) {
   const consultas = useQueryClient()
   const [nombre, setNombre] = useState('')
   const [tipo, setTipo] = useState<Tipo>('gasto')
+  // Sin elegir, la categoría nueva toma el primer color que nadie usa.
+  const [color, setColor] = useState<Color | null>(null)
+  const [icono, setIcono] = useState<Icono>('etiqueta')
+  const colorElegido = color ?? colorLibre(usados)
 
   const crear = useMutation({
-    mutationFn: (nueva: { nombre: string; tipo: Tipo }) =>
+    mutationFn: (nueva: { nombre: string; tipo: Tipo; color: Color; icono: Icono }) =>
       pedir(api.POST('/categorias', { body: nueva })),
     onSuccess: async () => {
       setNombre('')
+      setColor(null)
+      setIcono('etiqueta')
       toast.success('Categoría creada.')
       await consultas.invalidateQueries({ queryKey: CLAVE })
     },
@@ -87,7 +95,7 @@ function FormularioDeCategoria() {
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    crear.mutate({ nombre: nombre.trim(), tipo })
+    crear.mutate({ nombre: nombre.trim(), tipo, color: colorElegido, icono })
   }
 
   return (
@@ -127,6 +135,14 @@ function FormularioDeCategoria() {
             ))}
           </ToggleGroup>
         </div>
+        <div>
+          <p className="mb-1 text-sm font-medium text-secundario">Color</p>
+          <SelectorDeColor valor={colorElegido} onCambiar={setColor} />
+        </div>
+        <div>
+          <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
+          <SelectorDeIcono valor={icono} color={colorElegido} onCambiar={setIcono} />
+        </div>
         <Button className="w-full" type="submit" disabled={crear.isPending || nombre.trim() === ''}>
           {crear.isPending ? 'Creando…' : 'Crear categoría'}
         </Button>
@@ -137,15 +153,17 @@ function FormularioDeCategoria() {
 
 function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
   const consultas = useQueryClient()
-  const [modo, setModo] = useState<'ver' | 'renombrar' | 'eliminar'>('ver')
+  const [modo, setModo] = useState<'ver' | 'editar' | 'eliminar'>('ver')
   const [nombre, setNombre] = useState(categoria.nombre)
+  const [color, setColor] = useState(categoria.color)
+  const [icono, setIcono] = useState(categoria.icono)
   const ruta = { params: { path: { categoria_id: categoria.id } } }
 
-  const renombrar = useMutation({
-    mutationFn: (nuevo: string) =>
-      pedir(api.PATCH('/categorias/{categoria_id}', { ...ruta, body: { nombre: nuevo } })),
+  const editar = useMutation({
+    mutationFn: (cambios: { nombre: string; color: Color; icono: Icono }) =>
+      pedir(api.PATCH('/categorias/{categoria_id}', { ...ruta, body: cambios })),
     onSuccess: async () => {
-      toast.success('Categoría renombrada.')
+      toast.success('Categoría actualizada.')
       await consultas.invalidateQueries({ queryKey: CLAVE })
       setModo('ver')
     },
@@ -162,18 +180,20 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
 
   function volver() {
     setModo('ver')
-    renombrar.reset()
+    editar.reset()
     eliminar.reset()
   }
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
     const nuevo = nombre.trim()
-    if (nuevo === categoria.nombre) volver()
-    else renombrar.mutate(nuevo)
+    const sinCambios =
+      nuevo === categoria.nombre && color === categoria.color && icono === categoria.icono
+    if (sinCambios) volver()
+    else editar.mutate({ nombre: nuevo, color, icono })
   }
 
-  if (modo === 'renombrar') {
+  if (modo === 'editar') {
     return (
       <li className="p-4">
         <form onSubmit={guardar} className="space-y-3">
@@ -188,19 +208,25 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
             value={nombre}
             onChange={(e) => {
               setNombre(e.target.value)
-              renombrar.reset()
+              editar.reset()
             }}
             onKeyDown={(e) => e.key === 'Escape' && volver()}
           />
+          <SelectorDeColor
+            valor={color}
+            onCambiar={setColor}
+            etiqueta={`Color de ${categoria.nombre}`}
+          />
+          <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" type="button" onClick={volver}>
               Cancelar
             </Button>
             <Button
               type="submit"
-              disabled={renombrar.isPending || nombre.trim() === ''}
+              disabled={editar.isPending || nombre.trim() === ''}
             >
-              {renombrar.isPending ? 'Guardando…' : 'Guardar'}
+              {editar.isPending ? 'Guardando…' : 'Guardar'}
             </Button>
           </div>
         </form>
@@ -232,20 +258,23 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
   }
 
   return (
-    <li className="flex items-center gap-1 py-2 pr-2 pl-4">
+    <li className="flex items-center gap-3 py-2 pr-2 pl-3">
+      <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
       <span className="min-w-0 flex-1 break-words">{categoria.nombre}</span>
       <Button
         variant="ghost"
         size="sm"
         className="shrink-0"
         type="button"
-        aria-label={`Renombrar ${categoria.nombre}`}
+        aria-label={`Editar ${categoria.nombre}`}
         onClick={() => {
           setNombre(categoria.nombre)
-          setModo('renombrar')
+          setColor(categoria.color)
+          setIcono(categoria.icono)
+          setModo('editar')
         }}
       >
-        Renombrar
+        Editar
       </Button>
       <Button
         variant="ghost-destructive"

@@ -79,6 +79,23 @@
   --seleccion-fondo: #c5bac4;
   --seleccion-texto: #191d23;
 
+  /*
+   * Paleta fija de Categorías y Cuentas (el color que guarda la API es el nombre).
+   * En claro, tonos oscuros; en oscuro, claros: todos pasan 4,5:1 sobre fondo y tarjeta.
+   */
+  --paleta-pizarra: #4a626b;
+  --paleta-malva: #7a5c77;
+  --paleta-salvia: #4b7258;
+  --paleta-terracota: #9c5145;
+  --paleta-ocre: #80642a;
+  --paleta-lavanda: #5d5c94;
+  --paleta-ciruela: #7d4460;
+  --paleta-musgo: #5f6a2c;
+  --paleta-cielo: #386a8a;
+  --paleta-durazno: #995a33;
+  --paleta-petroleo: #2d6b6b;
+  --paleta-grafito: #5a606b;
+
   /* La marca no cambia con el tema. */
   --marca-fondo: #57707a;
   --marca-tinta: #eeeded;
@@ -108,6 +125,19 @@
   --hover: color-mix(in srgb, var(--texto) 8%, var(--tarjeta));
   --seleccion-fondo: #c5bac4;
   --seleccion-texto: #191d23;
+
+  --paleta-pizarra: #8fa3b0;
+  --paleta-malva: #c9b3c6;
+  --paleta-salvia: #9cc4a8;
+  --paleta-terracota: #e39f91;
+  --paleta-ocre: #d6b773;
+  --paleta-lavanda: #adacdd;
+  --paleta-ciruela: #d9a0bd;
+  --paleta-musgo: #b9c27c;
+  --paleta-cielo: #93c1de;
+  --paleta-durazno: #e8ad87;
+  --paleta-petroleo: #88c5c1;
+  --paleta-grafito: #aab0bb;
 }
 
 @layer base {
