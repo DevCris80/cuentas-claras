@@ -181,14 +181,7 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
       )}
 
       <div className="flex justify-end gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            editar.reset()
-            setEditando(true)
-          }}
-        >
+        <Button variant="ghost" size="sm" onClick={() => setEditando(true)}>
           Editar
         </Button>
         <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>

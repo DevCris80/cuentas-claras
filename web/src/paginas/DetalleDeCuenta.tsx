@@ -6,13 +6,13 @@ import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
-import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
+import { IconoDeCategoria, NombreDeCuenta } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { Skeleton } from '../componentes/ui/skeleton'
 import { api, pedir } from '../lib/api'
-import { useCategorias, useCuentas } from '../lib/consultas'
+import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 
@@ -23,11 +23,11 @@ export function DetalleDeCuenta() {
   const { cuentaId = '' } = useParams()
   const ruta = { params: { path: { cuenta_id: cuentaId } } }
   const cuenta = useQuery({
-    queryKey: ['cuentas', cuentaId],
+    queryKey: [...CLAVES.cuentas, cuentaId],
     queryFn: () => pedir(api.GET('/cuentas/{cuenta_id}', ruta)),
   })
   const renglones = useQuery({
-    queryKey: ['cuentas', cuentaId, 'renglones'],
+    queryKey: [...CLAVES.cuentas, cuentaId, 'renglones'],
     queryFn: () => pedir(api.GET('/cuentas/{cuenta_id}/renglones', ruta)),
   })
   const cuentas = useCuentas()
@@ -87,9 +87,8 @@ export function DetalleDeCuenta() {
       {cuenta.data && (
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="flex min-w-0 items-center gap-2 text-xl font-semibold break-words">
-              <PuntoDeColor color={cuenta.data.color} className="size-3" />
-              {cuenta.data.nombre}
+            <h1 className="min-w-0 text-xl font-semibold">
+              <NombreDeCuenta cuenta={cuenta.data} className="gap-2" punto="size-3" />
             </h1>
             <MontoAnimado
               valor={cuenta.data.saldo}

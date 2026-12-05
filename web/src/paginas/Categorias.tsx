@@ -111,10 +111,7 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
             maxLength={60}
             required
             value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value)
-              crear.reset()
-            }}
+            onChange={(e) => setNombre(e.target.value)}
           />
         </div>
         <div>
@@ -127,7 +124,6 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
             onValueChange={(valor) => {
               if (!valor) return
               setTipo(valor as Tipo)
-              crear.reset()
             }}
           >
             {GRUPOS.map((grupo) => (
@@ -208,7 +204,6 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
           setNombre(categoria.nombre)
           setColor(categoria.color)
           setIcono(categoria.icono)
-          editar.reset()
           setEditando(true)
         }}
       >
@@ -238,10 +233,7 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
               maxLength={60}
               required
               value={nombre}
-              onChange={(e) => {
-                setNombre(e.target.value)
-                editar.reset()
-              }}
+              onChange={(e) => setNombre(e.target.value)}
             />
           </div>
           <div>
@@ -257,7 +249,12 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
             <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" type="button" onClick={() => setEditando(false)}>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={editar.isPending}
+              onClick={() => setEditando(false)}
+            >
               Cancelar
             </Button>
             <Button type="submit" disabled={editar.isPending || nombre.trim() === ''}>

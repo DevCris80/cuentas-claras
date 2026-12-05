@@ -9,7 +9,7 @@ import { Cargando } from '../componentes/Cargando'
 import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
-import { PuntoDeColor, SelectorDeColor } from '../componentes/Paleta'
+import { NombreDeCuenta, SelectorDeColor } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
@@ -53,13 +53,7 @@ export function Cuentas() {
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Cuentas</h1>
-        <Button
-          size="sm"
-          onClick={() => {
-            crear.reset()
-            setCreando(true)
-          }}
-        >
+        <Button size="sm" onClick={() => setCreando(true)}>
           Nueva cuenta
         </Button>
       </div>
@@ -92,18 +86,7 @@ export function Cuentas() {
         </Alert>
       )}
       {cuentas.data?.length === 0 && (
-        <EstadoVacio
-          accion={
-            <Button
-              onClick={() => {
-                crear.reset()
-                setCreando(true)
-              }}
-            >
-              Crear mi primera cuenta
-            </Button>
-          }
-        >
+        <EstadoVacio accion={<Button onClick={() => setCreando(true)}>Crear mi primera cuenta</Button>}>
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
         </EstadoVacio>
       )}
@@ -156,9 +139,8 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
     <Card className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-semibold break-words">
-            <PuntoDeColor color={cuenta.color} className="size-3" />
-            {cuenta.nombre}
+          <h2 className="font-semibold">
+            <NombreDeCuenta cuenta={cuenta} className="gap-2" punto="size-3" />
           </h2>
           <p className="text-sm text-secundario">{TIPOS[cuenta.tipo]}</p>
         </div>
@@ -178,14 +160,7 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            editar.reset()
-            setEditando(true)
-          }}
-        >
+        <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
           Editar
         </Button>
         <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>

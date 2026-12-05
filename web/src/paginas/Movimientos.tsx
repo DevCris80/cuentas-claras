@@ -404,12 +404,7 @@ function FilaDeMovimiento(props: {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() => {
-                editar.reset()
-                setEditando(true)
-              }}
-            >
+            <DropdownMenuItem onSelect={() => setEditando(true)}>
               <Pencil className="size-4 text-secundario" />
               Editar
             </DropdownMenuItem>
