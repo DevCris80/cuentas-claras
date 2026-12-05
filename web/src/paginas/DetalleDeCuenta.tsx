@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import type { components } from '../api/schema'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { MontoAnimado } from '../componentes/MontoAnimado'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { esNegativo, formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
@@ -54,69 +60,76 @@ export function DetalleDeCuenta() {
 
   return (
     <section className="space-y-4">
-      <Link className="text-sm font-medium text-teal-700" to="/cuentas">
-        ← Cuentas
-      </Link>
+      <Button asChild variant="ghost" size="sm" className="-ml-3">
+        <Link to="/cuentas">
+          <ArrowLeft />
+          Cuentas
+        </Link>
+      </Button>
 
       {error && (
-        <p className="aviso-error" role="alert">
-          {error.message}
-        </p>
+        <Alert variant="destructivo">
+          <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
       )}
 
       {cuenta.data && (
-        <div className="tarjeta">
+        <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="min-w-0 text-xl font-bold break-words">{cuenta.data.nombre}</h1>
-            <p
-              className={`shrink-0 text-xl font-bold tabular-nums ${
-                esNegativo(cuenta.data.saldo) ? 'text-red-700' : 'text-slate-900'
+            <h1 className="min-w-0 text-xl font-semibold break-words">{cuenta.data.nombre}</h1>
+            <MontoAnimado
+              valor={cuenta.data.saldo}
+              className={`shrink-0 text-xl font-semibold ${
+                esNegativo(cuenta.data.saldo) ? 'text-gasto' : ''
               }`}
-            >
-              {formatearCOP(cuenta.data.saldo)}
-            </p>
+            />
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-secundario">
             Saldo inicial de {formatearCOP(cuenta.data.saldo_inicial)} al{' '}
             {formatearFecha(cuenta.data.fecha_saldo_inicial)}
           </p>
-        </div>
+        </Card>
       )}
 
-      {renglones.isPending && !error && <p className="text-slate-500">Cargando…</p>}
+      {renglones.isPending && !error && <p className="text-secundario">Cargando…</p>}
 
       {renglones.data?.length === 0 && (
-        <p className="tarjeta text-slate-600">
-          Esta cuenta aún no tiene movimientos ni transferencias.
-        </p>
+        <EstadoVacio>Esta cuenta aún no tiene movimientos ni transferencias.</EstadoVacio>
       )}
 
       {renglones.data && renglones.data.length > 0 && (
-        <ul className="tarjeta divide-y divide-slate-100 p-0">
-          {renglones.data.map((renglon) => (
-            <li
-              key={`${renglon.clase}-${renglon.id}`}
-              className={`px-4 py-3 ${renglon.afecta_saldo ? '' : 'opacity-60'}`}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
-                <p
-                  className={`shrink-0 font-semibold tabular-nums ${
-                    esNegativo(renglon.monto) ? '' : 'text-emerald-700'
-                  }`}
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-borde">
+            {renglones.data.map((renglon) => {
+              const entra = !esNegativo(renglon.monto)
+              return (
+                <li
+                  key={`${renglon.clase}-${renglon.id}`}
+                  className={`px-4 py-3 ${renglon.afecta_saldo ? '' : 'opacity-60'}`}
                 >
-                  {formatearCOP(renglon.monto)}
-                </p>
-              </div>
-              <p className="text-sm break-words text-slate-500">{detalle(renglon)}</p>
-              {!renglon.afecta_saldo && (
-                <p className="text-sm text-slate-500">
-                  Anterior a la fecha de corte: no cambia el saldo.
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
+                    <p
+                      className={`shrink-0 font-semibold ${
+                        entra ? 'text-ingreso' : 'text-gasto'
+                      }`}
+                    >
+                      <span aria-hidden="true">{entra ? '+ ' : '− '}</span>
+                      <span className="sr-only">{entra ? 'Entra' : 'Sale'}</span>
+                      <MontoAnimado valor={Math.abs(Number(renglon.monto))} />
+                    </p>
+                  </div>
+                  <p className="text-sm break-words text-secundario">{detalle(renglon)}</p>
+                  {!renglon.afecta_saldo && (
+                    <p className="text-sm text-secundario">
+                      Anterior a la fecha de corte: no cambia el saldo.
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
     </section>
   )

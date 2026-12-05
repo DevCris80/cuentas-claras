@@ -6,8 +6,31 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#EEEDED" />
+    <meta
+      name="description"
+      content="Cuentas Claras: lo que entra, lo que sale y dónde está."
+    />
     <title>Cuentas Claras</title>
+    <script>
+      // Aplica el tema guardado antes del primer pintado para no destellar blanco.
+      (() => {
+        try {
+          const guardado = localStorage.getItem('cuentas-claras:tema')
+          const oscuro =
+            guardado === 'oscuro' ||
+            (guardado !== 'claro' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', oscuro)
+          document.documentElement.style.colorScheme = oscuro ? 'dark' : 'light'
+          document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute('content', oscuro ? '#14171C' : '#EEEDED')
+        } catch {
+          // Sin almacenamiento se queda con el tema del dispositivo.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

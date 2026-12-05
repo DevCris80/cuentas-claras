@@ -1,9 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { MontoAnimado } from '../componentes/MontoAnimado'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
+import { Input } from '../componentes/ui/input'
+import { Label } from '../componentes/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
 import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
@@ -23,9 +38,11 @@ export function Cuentas() {
   const crear = useMutation({
     mutationFn: (valores: ValoresDeCuenta) => pedir(api.POST('/cuentas', { body: valores })),
     onSuccess: async () => {
+      toast.success('Cuenta creada.')
       await consultas.invalidateQueries({ queryKey: CLAVE })
       setCreando(false)
     },
+    onError: (error) => toast.error(error.message),
   })
 
   function alternarFormulario() {
@@ -36,39 +53,38 @@ export function Cuentas() {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">Cuentas</h1>
+        <h1 className="text-xl font-semibold">Cuentas</h1>
         {!creando && (
-          <button className="boton px-3 py-2 text-sm" onClick={alternarFormulario}>
+          <Button size="sm" onClick={alternarFormulario}>
             Nueva cuenta
-          </button>
+          </Button>
         )}
       </div>
 
       {creando && (
-        <div className="tarjeta">
-          <h2 className="mb-3 font-semibold">Nueva cuenta</h2>
+        <Card className="p-5">
+          <h2 className="mb-4 font-semibold">Nueva cuenta</h2>
           <FormularioDeCuenta
             inicial={{ nombre: '', tipo: 'digital', saldo_inicial: '', fecha_saldo_inicial: hoy() }}
             conTipo
             textoDeGuardar="Crear cuenta"
             enviando={crear.isPending}
-            error={crear.error?.message}
             onGuardar={crear.mutate}
             onCancelar={alternarFormulario}
           />
-        </div>
+        </Card>
       )}
 
-      {cuentas.isPending && <p className="text-slate-500">Cargando…</p>}
+      {cuentas.isPending && <p className="text-secundario">Cargando…</p>}
       {cuentas.isError && (
-        <p className="aviso-error" role="alert">
-          {cuentas.error.message}
-        </p>
+        <Alert variant="destructivo">
+          <AlertDescription>{cuentas.error.message}</AlertDescription>
+        </Alert>
       )}
       {cuentas.data?.length === 0 && !creando && (
-        <p className="tarjeta text-slate-600">
+        <EstadoVacio>
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
-        </p>
+        </EstadoVacio>
       )}
       {cuentas.data && cuentas.data.length > 0 && (
         <ul className="space-y-3">
@@ -96,15 +112,21 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
         }),
       ),
     onSuccess: async () => {
+      toast.success('Cuenta actualizada.')
       await consultas.invalidateQueries({ queryKey: CLAVE })
       setModo('ver')
     },
+    onError: (error) => toast.error(error.message),
   })
 
   const eliminar = useMutation({
     mutationFn: () =>
       pedir(api.DELETE('/cuentas/{cuenta_id}', { params: { path: { cuenta_id: cuenta.id } } })),
-    onSuccess: () => consultas.invalidateQueries({ queryKey: CLAVE }),
+    onSuccess: async () => {
+      toast.success('Cuenta eliminada.')
+      await consultas.invalidateQueries({ queryKey: CLAVE })
+    },
+    onError: (error) => toast.error(error.message),
   })
 
   function volver() {
@@ -115,8 +137,8 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
 
   if (modo === 'editar') {
     return (
-      <div className="tarjeta">
-        <h2 className="mb-3 font-semibold">Editar cuenta</h2>
+      <Card className="p-5">
+        <h2 className="mb-4 font-semibold">Editar cuenta</h2>
         <FormularioDeCuenta
           inicial={{
             nombre: cuenta.nombre,
@@ -126,77 +148,71 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
           }}
           textoDeGuardar="Guardar"
           enviando={editar.isPending}
-          error={editar.error?.message}
           onGuardar={editar.mutate}
           onCancelar={volver}
         />
-      </div>
+      </Card>
     )
   }
 
   return (
-    <article className="tarjeta space-y-3">
+    <Card className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-semibold break-words">{cuenta.nombre}</h2>
-          <p className="text-sm text-slate-500">{TIPOS[cuenta.tipo]}</p>
+          <p className="text-sm text-secundario">{TIPOS[cuenta.tipo]}</p>
         </div>
-        <p
-          className={`shrink-0 text-lg font-bold tabular-nums ${
-            esNegativo(cuenta.saldo) ? 'text-red-700' : 'text-slate-900'
+        <MontoAnimado
+          valor={cuenta.saldo}
+          className={`shrink-0 text-lg font-semibold ${
+            esNegativo(cuenta.saldo) ? 'text-gasto' : ''
           }`}
-        >
-          {formatearCOP(cuenta.saldo)}
-        </p>
+        />
       </div>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-secundario">
         Saldo inicial de {formatearCOP(cuenta.saldo_inicial)} al{' '}
         {formatearFecha(cuenta.fecha_saldo_inicial)}
       </p>
 
       {modo === 'ver' && (
-        <div className="flex justify-end gap-2">
-          <button className="boton-peligro" onClick={() => setModo('eliminar')}>
-            Eliminar
-          </button>
-          <Link className="boton-secundario px-3 py-2 text-sm" to={`/cuentas/${cuenta.id}`}>
-            Ver detalle
-          </Link>
-          <button className="boton-secundario px-3 py-2 text-sm" onClick={() => setModo('editar')}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setModo('editar')}>
             Editar
-          </button>
+          </Button>
+          <Button
+            variant="ghost-destructive"
+            size="sm"
+            onClick={() => setModo('eliminar')}
+          >
+            Eliminar
+          </Button>
         </div>
       )}
 
       {modo === 'eliminar' && (
-        <div className="space-y-3 border-t border-slate-200 pt-3">
+        <div className="space-y-3 border-t border-borde pt-3">
           <p className="text-sm">
             ¿Eliminar la cuenta <strong>{cuenta.nombre}</strong>? No se puede deshacer.
           </p>
-          {eliminar.isError && (
-            <p className="aviso-error" role="alert">
-              {eliminar.error.message}
-            </p>
-          )}
           <div className="flex justify-end gap-2">
-            <button
-              className="boton-secundario px-3 py-2 text-sm"
-              onClick={volver}
-              disabled={eliminar.isPending}
-            >
+            <Button variant="secondary" size="sm" onClick={volver} disabled={eliminar.isPending}>
               Cancelar
-            </button>
-            <button
-              className="boton-peligro bg-red-50"
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
               onClick={() => eliminar.mutate()}
               disabled={eliminar.isPending}
             >
               {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </article>
+    </Card>
   )
 }
 
@@ -213,7 +229,6 @@ function FormularioDeCuenta(props: {
   conTipo?: boolean
   textoDeGuardar: string
   enviando: boolean
-  error?: string
   onGuardar: (valores: ValoresDeCuenta) => void
   onCancelar: () => void
 }) {
@@ -235,12 +250,9 @@ function FormularioDeCuenta(props: {
   return (
     <form onSubmit={guardar} className="space-y-4">
       <div>
-        <label className="etiqueta" htmlFor={`${id}-nombre`}>
-          Nombre
-        </label>
-        <input
+        <Label htmlFor={`${id}-nombre`}>Nombre</Label>
+        <Input
           id={`${id}-nombre`}
-          className="campo"
           type="text"
           placeholder="Lulo Bank, Billetera…"
           required
@@ -251,28 +263,27 @@ function FormularioDeCuenta(props: {
       </div>
       {props.conTipo && (
         <div>
-          <label className="etiqueta" htmlFor={`${id}-tipo`}>
-            Tipo
-          </label>
-          <select
-            id={`${id}-tipo`}
-            className="campo"
+          <Label htmlFor={`${id}-tipo`}>Tipo</Label>
+          <Select
             value={valores.tipo}
-            onChange={(e) => cambiar({ tipo: e.target.value as TipoDeCuenta })}
+            onValueChange={(valor) => cambiar({ tipo: valor as TipoDeCuenta })}
           >
-            {Object.entries(TIPOS).map(([tipo, nombre]) => (
-              <option key={tipo} value={tipo}>
-                {nombre}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={`${id}-tipo`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(TIPOS).map(([tipo, nombre]) => (
+                <SelectItem key={tipo} value={tipo}>
+                  {nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="etiqueta" htmlFor={`${id}-saldo`}>
-            Saldo inicial (COP)
-          </label>
+          <Label htmlFor={`${id}-saldo`}>Saldo inicial (COP)</Label>
           <CampoMonto
             id={`${id}-saldo`}
             valor={valores.saldo_inicial}
@@ -281,12 +292,9 @@ function FormularioDeCuenta(props: {
           />
         </div>
         <div>
-          <label className="etiqueta" htmlFor={`${id}-fecha`}>
-            Fecha de corte
-          </label>
-          <input
+          <Label htmlFor={`${id}-fecha`}>Fecha de corte</Label>
+          <Input
             id={`${id}-fecha`}
-            className="campo"
             type="date"
             required
             value={valores.fecha_saldo_inicial}
@@ -294,27 +302,22 @@ function FormularioDeCuenta(props: {
           />
         </div>
       </div>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-secundario">
         El saldo inicial es la plata que la cuenta tenía en la fecha de corte. Solo lo que registres
         desde esa fecha cambia el saldo.
       </p>
-      {props.error && (
-        <p className="aviso-error" role="alert">
-          {props.error}
-        </p>
-      )}
       <div className="flex justify-end gap-2">
-        <button
-          className="boton-secundario"
+        <Button
+          variant="secondary"
           type="button"
           onClick={props.onCancelar}
           disabled={props.enviando}
         >
           Cancelar
-        </button>
-        <button className="boton" type="submit" disabled={props.enviando}>
+        </Button>
+        <Button type="submit" disabled={props.enviando}>
           {props.enviando ? 'Guardando…' : props.textoDeGuardar}
-        </button>
+        </Button>
       </div>
     </form>
   )

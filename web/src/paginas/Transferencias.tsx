@@ -1,9 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
+import { Input } from '../componentes/ui/input'
+import { Label } from '../componentes/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
 import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
@@ -41,40 +55,42 @@ export function Transferencias() {
     mutationFn: (valores: ValoresDeTransferencia) =>
       pedir(api.POST('/transferencias', { body: valores })),
     onSuccess: async () => {
+      toast.success('Transferencia registrada.')
       await refrescar()
       setAltas((n) => n + 1)
     },
+    onError: (error) => toast.error(error.message),
   })
 
   const error = cuentas.error ?? transferencias.error
 
   return (
     <section className="space-y-5">
-      <h1 className="text-xl font-bold">Transferencias</h1>
+      <h1 className="text-xl font-semibold">Transferencias</h1>
 
       {(cuentas.isPending || transferencias.isPending) && !error && (
-        <p className="text-slate-500">Cargando…</p>
+        <p className="text-secundario">Cargando…</p>
       )}
       {error && (
-        <p className="aviso-error" role="alert">
-          {error.message}
-        </p>
+        <Alert variant="destructivo">
+          <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
       )}
 
       {cuentas.data && cuentas.data.length < 2 && (
-        <p className="tarjeta text-slate-600">
+        <Card className="p-5 text-secundario">
           Una transferencia mueve plata entre dos de tus cuentas, y{' '}
           {cuentas.data.length === 0 ? 'aún no tienes ninguna' : 'solo tienes una'}.{' '}
-          <Link className="font-medium text-teal-700 underline" to="/cuentas">
+          <Link className="font-medium text-acento-texto underline" to="/cuentas">
             Crea tus cuentas
           </Link>{' '}
           para poder registrar la primera.
-        </p>
+        </Card>
       )}
 
       {cuentas.data && cuentas.data.length >= 2 && (
-        <div className="tarjeta">
-          <h2 className="mb-3 font-semibold">Nueva transferencia</h2>
+        <Card className="p-5">
+          <h2 className="mb-4 font-semibold">Nueva transferencia</h2>
           <FormularioDeTransferencia
             key={altas}
             cuentas={cuentas.data}
@@ -88,25 +104,26 @@ export function Transferencias() {
             conAyuda
             textoDeGuardar="Registrar transferencia"
             enviando={crear.isPending}
-            error={crear.error?.message}
             onGuardar={crear.mutate}
           />
-        </div>
+        </Card>
       )}
 
       {cuentas.data && cuentas.data.length >= 2 && transferencias.data?.length === 0 && (
-        <p className="tarjeta text-slate-500">Aún no has registrado transferencias.</p>
+        <EstadoVacio>Aún no has registrado transferencias.</EstadoVacio>
       )}
       {cuentas.data && transferencias.data && transferencias.data.length > 0 && (
-        <ul className="tarjeta divide-y divide-slate-100 p-0">
-          {transferencias.data.map((transferencia) => (
-            <FilaDeTransferencia
-              key={transferencia.id}
-              transferencia={transferencia}
-              cuentas={cuentas.data}
-            />
-          ))}
-        </ul>
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-borde">
+            {transferencias.data.map((transferencia) => (
+              <FilaDeTransferencia
+                key={transferencia.id}
+                transferencia={transferencia}
+                cuentas={cuentas.data}
+              />
+            ))}
+          </ul>
+        </Card>
       )}
     </section>
   )
@@ -122,13 +139,19 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
     mutationFn: (valores: ValoresDeTransferencia) =>
       pedir(api.PATCH('/transferencias/{transferencia_id}', { ...ruta, body: valores })),
     onSuccess: async () => {
+      toast.success('Transferencia actualizada.')
       await refrescar()
       setModo('ver')
     },
+    onError: (error) => toast.error(error.message),
   })
   const eliminar = useMutation({
     mutationFn: () => pedir(api.DELETE('/transferencias/{transferencia_id}', ruta)),
-    onSuccess: refrescar,
+    onSuccess: async () => {
+      toast.success('Transferencia eliminada.')
+      await refrescar()
+    },
+    onError: (error) => toast.error(error.message),
   })
 
   function volver() {
@@ -143,8 +166,8 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
 
   if (modo === 'editar') {
     return (
-      <li className="p-4">
-        <h2 className="mb-3 font-semibold">Editar transferencia</h2>
+      <li className="p-5">
+        <h2 className="mb-4 font-semibold">Editar transferencia</h2>
         <FormularioDeTransferencia
           cuentas={cuentas}
           inicial={{
@@ -156,7 +179,6 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
           }}
           textoDeGuardar="Guardar"
           enviando={editar.isPending}
-          error={editar.error?.message}
           onGuardar={editar.mutate}
           onCancelar={volver}
         />
@@ -172,51 +194,47 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
             {origen} <span aria-hidden="true">→</span>
             <span className="sr-only">a</span> {destino}
           </p>
-          <p className="text-sm text-slate-500">{formatearFecha(transferencia.fecha)}</p>
+          <p className="text-sm text-secundario">{formatearFecha(transferencia.fecha)}</p>
         </div>
         <p className="shrink-0 font-semibold tabular-nums">{formatearCOP(transferencia.monto)}</p>
       </div>
       {transferencia.descripcion && (
-        <p className="text-sm break-words text-slate-600">{transferencia.descripcion}</p>
+        <p className="text-sm break-words text-secundario">{transferencia.descripcion}</p>
       )}
 
       {modo === 'ver' && (
         <div className="flex justify-end gap-2">
-          <button className="boton-peligro" onClick={() => setModo('eliminar')}>
-            Eliminar
-          </button>
-          <button className="boton-secundario px-3 py-2 text-sm" onClick={() => setModo('editar')}>
+          <Button variant="secondary" size="sm" onClick={() => setModo('editar')}>
             Editar
-          </button>
+          </Button>
+          <Button
+            variant="ghost-destructive"
+            size="sm"
+            onClick={() => setModo('eliminar')}
+          >
+            Eliminar
+          </Button>
         </div>
       )}
 
       {modo === 'eliminar' && (
-        <div className="space-y-3 border-t border-slate-200 pt-3">
+        <div className="space-y-3 border-t border-borde pt-3">
           <p className="text-sm">
             ¿Eliminar esta transferencia de <strong>{formatearCOP(transferencia.monto)}</strong> de{' '}
             {origen} a {destino}? No se puede deshacer.
           </p>
-          {eliminar.isError && (
-            <p className="aviso-error" role="alert">
-              {eliminar.error.message}
-            </p>
-          )}
           <div className="flex justify-end gap-2">
-            <button
-              className="boton-secundario px-3 py-2 text-sm"
-              onClick={volver}
-              disabled={eliminar.isPending}
-            >
+            <Button variant="secondary" size="sm" onClick={volver} disabled={eliminar.isPending}>
               Cancelar
-            </button>
-            <button
-              className="boton-peligro bg-red-50"
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
               onClick={() => eliminar.mutate()}
               disabled={eliminar.isPending}
             >
               {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -239,7 +257,6 @@ function FormularioDeTransferencia(props: {
   conAyuda?: boolean
   textoDeGuardar: string
   enviando: boolean
-  error?: string
   onGuardar: (valores: ValoresDeTransferencia) => void
   onCancelar?: () => void
 }) {
@@ -277,47 +294,44 @@ function FormularioDeTransferencia(props: {
     <form onSubmit={guardar} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="etiqueta" htmlFor={`${id}-origen`}>
-            Cuenta origen
-          </label>
-          <select
-            id={`${id}-origen`}
-            className="campo"
-            value={valores.cuenta_origen_id}
-            onChange={(e) => cambiarOrigen(e.target.value)}
-          >
-            {props.cuentas.map((cuenta) => (
-              <option key={cuenta.id} value={cuenta.id}>
-                {cuenta.nombre}
-              </option>
-            ))}
-          </select>
+          <Label htmlFor={`${id}-origen`}>Cuenta origen</Label>
+          <Select value={valores.cuenta_origen_id} onValueChange={cambiarOrigen}>
+            <SelectTrigger id={`${id}-origen`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.cuentas.map((cuenta) => (
+                <SelectItem key={cuenta.id} value={cuenta.id}>
+                  {cuenta.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
-          <label className="etiqueta" htmlFor={`${id}-destino`}>
-            Cuenta destino
-          </label>
-          <select
-            id={`${id}-destino`}
-            className="campo"
+          <Label htmlFor={`${id}-destino`}>Cuenta destino</Label>
+          <Select
             value={valores.cuenta_destino_id}
-            onChange={(e) => cambiar({ cuenta_destino_id: e.target.value })}
+            onValueChange={(valor) => cambiar({ cuenta_destino_id: valor })}
           >
-            {props.cuentas
-              .filter((cuenta) => cuenta.id !== valores.cuenta_origen_id)
-              .map((cuenta) => (
-                <option key={cuenta.id} value={cuenta.id}>
-                  {cuenta.nombre}
-                </option>
-              ))}
-          </select>
+            <SelectTrigger id={`${id}-destino`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.cuentas
+                .filter((cuenta) => cuenta.id !== valores.cuenta_origen_id)
+                .map((cuenta) => (
+                  <SelectItem key={cuenta.id} value={cuenta.id}>
+                    {cuenta.nombre}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="etiqueta" htmlFor={`${id}-monto`}>
-            Monto (COP)
-          </label>
+          <Label htmlFor={`${id}-monto`}>Monto (COP)</Label>
           <CampoMonto
             id={`${id}-monto`}
             valor={valores.monto}
@@ -329,18 +343,15 @@ function FormularioDeTransferencia(props: {
             required
           />
           {faltaMonto && (
-            <p className="mt-2 text-sm text-red-700" role="alert">
+            <p className="mt-2 text-sm text-gasto" role="alert">
               Escribe un monto mayor que cero.
             </p>
           )}
         </div>
         <div>
-          <label className="etiqueta" htmlFor={`${id}-fecha`}>
-            Fecha
-          </label>
-          <input
+          <Label htmlFor={`${id}-fecha`}>Fecha</Label>
+          <Input
             id={`${id}-fecha`}
-            className="campo"
             type="date"
             required
             value={valores.fecha}
@@ -349,12 +360,11 @@ function FormularioDeTransferencia(props: {
         </div>
       </div>
       <div>
-        <label className="etiqueta" htmlFor={`${id}-descripcion`}>
-          Descripción <span className="font-normal text-slate-500">(opcional)</span>
-        </label>
-        <input
+        <Label htmlFor={`${id}-descripcion`}>
+          Descripción <span className="font-normal text-secundario">(opcional)</span>
+        </Label>
+        <Input
           id={`${id}-descripcion`}
-          className="campo"
           type="text"
           placeholder="Retiro de cajero"
           maxLength={200}
@@ -363,30 +373,25 @@ function FormularioDeTransferencia(props: {
         />
       </div>
       {props.conAyuda && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-secundario">
           Una transferencia mueve plata entre dos de tus cuentas sin contar como ingreso ni como
           gasto. Por ejemplo, un retiro de cajero: Lulo Bank → efectivo.
         </p>
       )}
-      {props.error && (
-        <p className="aviso-error" role="alert">
-          {props.error}
-        </p>
-      )}
       <div className="flex justify-end gap-2">
         {props.onCancelar && (
-          <button
-            className="boton-secundario"
+          <Button
+            variant="secondary"
             type="button"
             onClick={props.onCancelar}
             disabled={props.enviando}
           >
             Cancelar
-          </button>
+          </Button>
         )}
-        <button className="boton" type="submit" disabled={props.enviando}>
+        <Button type="submit" disabled={props.enviando}>
           {props.enviando ? 'Guardando…' : props.textoDeGuardar}
-        </button>
+        </Button>
       </div>
     </form>
   )

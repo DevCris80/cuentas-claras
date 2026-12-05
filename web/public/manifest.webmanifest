@@ -5,8 +5,8 @@
   "lang": "es",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f766e",
+  "background_color": "#EEEDED",
+  "theme_color": "#57707A",
   "icons": [
     {
       "src": "/icono-192.png",
@@ -21,7 +21,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icono-512.png",
+      "src": "/icono-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -5,6 +5,7 @@ import {
   formatearMontoAlEscribir,
   montoExcedeMaximo,
 } from '../lib/dinero'
+import { Input } from './ui/input'
 
 /**
  * Campo de texto para escribir montos en COP: pone el punto de miles mientras se escribe,
@@ -48,9 +49,9 @@ export function CampoMonto(props: {
   }
 
   return (
-    <input
+    <Input
       id={props.id}
-      className={['campo tabular-nums', props.className].filter(Boolean).join(' ')}
+      className={['tabular-nums', props.className].filter(Boolean).join(' ')}
       type="text"
       inputMode="decimal"
       autoComplete="off"

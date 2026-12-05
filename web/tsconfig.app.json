@@ -6,6 +6,8 @@
     "module": "esnext",
     "types": ["vite/client", "node"],
     "allowArbitraryExtensions": true,
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
     "skipLibCheck": true,
 
     /* Bundler mode */

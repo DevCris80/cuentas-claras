@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
+import { Toaster } from './componentes/ui/sonner'
 import { Estructura } from './Estructura'
+import { ProveedorDeTema } from './lib/tema'
 import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
 import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
@@ -18,23 +20,26 @@ const consultas = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={consultas}>
-      <ProveedorDeSesion>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route element={<Estructura />}>
-              <Route index element={<Navigate to="/movimientos" replace />} />
-              <Route path="cuentas" element={<Cuentas />} />
-              <Route path="cuentas/:cuentaId" element={<DetalleDeCuenta />} />
-              <Route path="categorias" element={<Categorias />} />
-              <Route path="movimientos" element={<Movimientos />} />
-              <Route path="transferencias" element={<Transferencias />} />
-              <Route path="reportes" element={<Reportes />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </ProveedorDeSesion>
+      <ProveedorDeTema>
+        <ProveedorDeSesion>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route element={<Estructura />}>
+                <Route index element={<Navigate to="/movimientos" replace />} />
+                <Route path="cuentas" element={<Cuentas />} />
+                <Route path="cuentas/:cuentaId" element={<DetalleDeCuenta />} />
+                <Route path="categorias" element={<Categorias />} />
+                <Route path="movimientos" element={<Movimientos />} />
+                <Route path="transferencias" element={<Transferencias />} />
+                <Route path="reportes" element={<Reportes />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+          <Toaster />
+        </ProveedorDeSesion>
+      </ProveedorDeTema>
     </QueryClientProvider>
   )
 }

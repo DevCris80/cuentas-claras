@@ -1,36 +1,164 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* El tema se elige con la clase `dark` en <html>. Ver `lib/tema.tsx`. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-acento: 'Reenie Beanie', 'Outfit', cursive;
+
+  /* Radios grandes, al estilo Softly: los contenedores van de 2 a 4 rem. */
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-2xl: 2.5rem;
+  --radius-3xl: 3rem;
+  --radius-4xl: 3.5rem;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-tarjeta: var(--tarjeta);
+  --color-tarjeta-elevada: var(--tarjeta-elevada);
+  --color-texto: var(--texto);
+  --color-secundario: var(--texto-secundario);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-resalte: var(--resalte);
+  --color-borde: var(--borde);
+  --color-ingreso: var(--ingreso);
+  --color-gasto: var(--gasto);
+  --color-peligro: var(--peligro);
+  --color-hover: var(--hover);
+  --color-seleccion-fondo: var(--seleccion-fondo);
+  --color-seleccion-texto: var(--seleccion-texto);
+
+  --color-marca-fondo: var(--marca-fondo);
+  --color-marca-tinta: var(--marca-tinta);
+  --color-marca-punto: var(--marca-punto);
+
+  --shadow-suave: var(--sombra);
+  --shadow-flotante: var(--sombra-flotante);
+}
+
+/*
+ * Paleta base y semánticos de `docs/diseno.md`. Son los únicos colores de la app:
+ * los componentes usan los tokens de Tailwind (`bg-tarjeta`, `text-gasto`...).
+ */
+:root {
+  color-scheme: light;
+
+  --fondo: #eeeded;
+  --tarjeta: #ffffff;
+  --tarjeta-elevada: #dedcdc;
+  --texto: #191d23;
+  --texto-secundario: #4a626b;
+  --acento: #57707a;
+  --sobre-acento: #ffffff;
+  --acento-texto: #4a626b;
+  --acento-suave: #7e919f;
+  --resalte: #c5bac4;
+  --borde: #979dab4d;
+  --ingreso: #38714f;
+  --gasto: #a4504a;
+  --peligro: #a4504a;
+  --sombra: 0 4px 20px -2px rgb(25 29 35 / 0.06);
+  --sombra-flotante: 0 12px 40px -8px rgb(25 29 35 / 0.18);
+  --hover: color-mix(in srgb, var(--resalte) 45%, var(--tarjeta));
+  --seleccion-fondo: #c5bac4;
+  --seleccion-texto: #191d23;
+
+  /* La marca no cambia con el tema. */
+  --marca-fondo: #57707a;
+  --marca-tinta: #eeeded;
+  --marca-punto: #c5bac4;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --fondo: #14171c;
+  --tarjeta: #191d23;
+  --tarjeta-elevada: #232a32;
+  --texto: #dedcdc;
+  --texto-secundario: #979dab;
+  --acento: #57707a;
+  --sobre-acento: #ffffff;
+  --acento-texto: #7e919f;
+  --acento-suave: #7e919f;
+  --resalte: #c5bac4;
+  --borde: #7e919f33;
+  --ingreso: #8dc2a0;
+  --gasto: #e0948c;
+  --peligro: #a4504a;
+  --sombra: 0 4px 20px -2px rgb(0 0 0 / 0.35);
+  --sombra-flotante: 0 12px 40px -8px rgb(0 0 0 / 0.55);
+  --hover: color-mix(in srgb, var(--texto) 8%, var(--tarjeta));
+  --seleccion-fondo: #c5bac4;
+  --seleccion-texto: #191d23;
+}
 
 @layer base {
+  * {
+    @apply border-borde;
+  }
+
+  html {
+    @apply bg-fondo;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply min-h-dvh bg-fondo font-sans text-texto antialiased;
+  }
+
+  /* Capa de grano: estática, sutil y sin capturar el puntero. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.12;
+    mix-blend-mode: overlay;
+    background-size: 180px 180px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grano'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grano)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-seleccion-fondo text-seleccion-texto;
   }
 }
 
-/* Piezas de formulario compartidas por todas las pantallas. */
-@layer components {
-  .campo {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base
-      outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20;
-  }
-  .etiqueta {
-    @apply mb-1 block text-sm font-medium text-slate-700;
-  }
-  .boton {
-    @apply inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-base
-      font-semibold text-white hover:bg-teal-800 disabled:opacity-50;
-  }
-  .boton-secundario {
-    @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4
-      py-2.5 text-base font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50;
-  }
-  .boton-peligro {
-    @apply inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-medium
-      text-red-700 hover:bg-red-50 disabled:opacity-50;
-  }
-  .tarjeta {
-    @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
-  }
-  .aviso-error {
-    @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800;
+/* Toasts de Sonner con los tokens de la app. */
+[data-sonner-toaster] {
+  --normal-bg: var(--tarjeta);
+  --normal-text: var(--texto);
+  --normal-border: var(--borde);
+  --success-bg: var(--tarjeta);
+  --success-text: var(--ingreso);
+  --success-border: color-mix(in srgb, var(--ingreso) 30%, transparent);
+  --error-bg: var(--tarjeta);
+  --error-text: var(--gasto);
+  --error-border: color-mix(in srgb, var(--gasto) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

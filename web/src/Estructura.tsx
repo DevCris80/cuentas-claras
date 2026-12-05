@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, NavLink, Outlet } from 'react-router'
 
+import { Marca } from './componentes/Marca'
+import { SelectorDeTema } from './componentes/SelectorDeTema'
+import { Button } from './componentes/ui/button'
 import { supabase } from './lib/supabase'
 import { useSesion } from './sesion'
 
@@ -28,24 +31,35 @@ export function Estructura() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="flex items-center justify-between px-4 py-3">
-        <span className="text-lg font-bold text-teal-800">Cuentas Claras</span>
-        <button className="boton-secundario px-3 py-1.5 text-sm" onClick={cerrarSesion}>
-          Cerrar sesión
-        </button>
+      <header className="flex items-center justify-between gap-3 px-4 py-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Marca className="size-9 shrink-0" />
+          <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <SelectorDeTema />
+          <Button variant="ghost" size="sm" onClick={cerrarSesion}>
+            Cerrar sesión
+          </Button>
+        </div>
       </header>
-      <main className="flex-1 px-4 pb-24">
+
+      <main className="flex-1 px-4 pb-28">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+
+      <nav
+        aria-label="Secciones"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-tarjeta/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      >
         <ul className="mx-auto flex max-w-2xl">
           {SECCIONES.map((seccion) => (
             <li key={seccion.ruta} className="flex-1">
               <NavLink
                 to={seccion.ruta}
                 className={({ isActive }) =>
-                  `block py-3 text-center text-xs font-medium ${
-                    isActive ? 'text-teal-700' : 'text-slate-500'
+                  `block py-3 text-center text-xs font-medium transition-colors ${
+                    isActive ? 'text-acento-texto' : 'text-secundario'
                   }`
                 }
               >

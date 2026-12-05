@@ -1,6 +1,13 @@
 import { type FormEvent, useState } from 'react'
 import { Navigate } from 'react-router'
 
+import { Marca } from '../componentes/Marca'
+import { SelectorDeTema } from '../componentes/SelectorDeTema'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
+import { Input } from '../componentes/ui/input'
+import { Label } from '../componentes/ui/label'
 import { supabase } from '../lib/supabase'
 import { useSesion } from '../sesion'
 
@@ -27,47 +34,55 @@ export function Login() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
-      <h1 className="mb-1 text-2xl font-bold text-teal-800">Cuentas Claras</h1>
-      <p className="mb-6 text-slate-600">Inicia sesión para ver tus finanzas.</p>
-      <form onSubmit={iniciarSesion} className="tarjeta space-y-4">
-        <div>
-          <label className="etiqueta" htmlFor="email">
-            Correo
-          </label>
-          <input
-            id="email"
-            className="campo"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+    <main className="relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-12">
+      <div className="absolute top-4 right-4">
+        <SelectorDeTema />
+      </div>
+
+      <div className="mb-7 flex items-center gap-3">
+        <Marca className="size-12 shrink-0" />
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">Cuentas Claras</h1>
+          <p className="text-secundario">Inicia sesión para ver tus finanzas.</p>
         </div>
-        <div>
-          <label className="etiqueta" htmlFor="password">
-            Contraseña
-          </label>
-          <input
-            id="password"
-            className="campo"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-        {error && (
-          <p className="aviso-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="boton w-full" type="submit" disabled={enviando}>
-          {enviando ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
+      </div>
+
+      <Card className="p-5">
+        <form onSubmit={iniciarSesion} className="space-y-4">
+          <div>
+            <Label htmlFor="email">Correo</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="password">Contraseña</Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && (
+            <Alert variant="destructivo">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <Button className="w-full" type="submit" disabled={enviando}>
+            {enviando ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+      </Card>
     </main>
   )
 }

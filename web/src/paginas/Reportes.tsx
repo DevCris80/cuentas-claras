@@ -2,6 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
 import type { components } from '../api/schema'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { MontoAnimado } from '../componentes/MontoAnimado'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Card } from '../componentes/ui/card'
+import { Input } from '../componentes/ui/input'
+import { Label } from '../componentes/ui/label'
+import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
@@ -31,6 +38,7 @@ export function Reportes() {
   const id = useId()
   const [periodo, setPeriodo] = useState<Periodo>(esteMes)
   const problema = problemaDe(periodo)
+  const atajoElegido = ATAJOS.find((atajo) => esElMismoPeriodo(periodo, atajo.periodo()))
 
   const resumen = useQuery({
     queryKey: ['reportes', periodo.desde, periodo.hasta],
@@ -44,49 +52,39 @@ export function Reportes() {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-xl font-bold">Reportes</h1>
+      <h1 className="text-xl font-semibold">Reportes</h1>
 
-      <div className="tarjeta space-y-3">
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Período">
-          {ATAJOS.map((atajo) => {
-            const elegido = esElMismoPeriodo(periodo, atajo.periodo())
-            return (
-              <button
-                key={atajo.nombre}
-                type="button"
-                aria-pressed={elegido}
-                className={`rounded-lg border px-2 py-2.5 text-sm font-medium ${
-                  elegido
-                    ? 'border-teal-700 bg-teal-50 text-teal-800'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                }`}
-                onClick={() => setPeriodo(atajo.periodo())}
-              >
-                {atajo.nombre}
-              </button>
-            )
-          })}
-        </div>
+      <Card className="space-y-4 p-5">
+        <ToggleGroup
+          type="single"
+          value={atajoElegido?.nombre}
+          aria-label="Período"
+          className="grid w-full grid-cols-3"
+          onValueChange={(nombre) => {
+            const atajo = ATAJOS.find((opcion) => opcion.nombre === nombre)
+            if (atajo) setPeriodo(atajo.periodo())
+          }}
+        >
+          {ATAJOS.map((atajo) => (
+            <ToggleGroupItem key={atajo.nombre} value={atajo.nombre} className="px-2">
+              {atajo.nombre}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <div className="grid grid-cols-2 gap-3">
           <div className="min-w-0">
-            <label className="etiqueta" htmlFor={`${id}-desde`}>
-              Desde
-            </label>
-            <input
+            <Label htmlFor={`${id}-desde`}>Desde</Label>
+            <Input
               id={`${id}-desde`}
-              className="campo"
               type="date"
               value={periodo.desde}
               onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })}
             />
           </div>
           <div className="min-w-0">
-            <label className="etiqueta" htmlFor={`${id}-hasta`}>
-              Hasta
-            </label>
-            <input
+            <Label htmlFor={`${id}-hasta`}>Hasta</Label>
+            <Input
               id={`${id}-hasta`}
-              className="campo"
               type="date"
               value={periodo.hasta}
               onChange={(e) => setPeriodo({ ...periodo, hasta: e.target.value })}
@@ -94,18 +92,18 @@ export function Reportes() {
           </div>
         </div>
         {problema && (
-          <p className="aviso-error" role="alert">
-            {problema}
-          </p>
+          <Alert variant="destructivo">
+            <AlertDescription>{problema}</AlertDescription>
+          </Alert>
         )}
-      </div>
+      </Card>
 
       {resumen.isError && (
-        <p className="aviso-error" role="alert">
-          {resumen.error.message}
-        </p>
+        <Alert variant="destructivo">
+          <AlertDescription>{resumen.error.message}</AlertDescription>
+        </Alert>
       )}
-      {!problema && resumen.isPending && <p className="text-slate-500">Cargando…</p>}
+      {!problema && resumen.isPending && <p className="text-secundario">Cargando…</p>}
       {!problema && resumen.data && <ResumenDelPeriodo resumen={resumen.data} />}
     </section>
   )
@@ -118,24 +116,24 @@ function ResumenDelPeriodo({ resumen }: { resumen: Resumen }) {
 
   return (
     <>
-      <div className="tarjeta space-y-4">
-        <p className="text-sm text-slate-500">
+      <Card className="space-y-4 p-5">
+        <p className="text-sm text-secundario">
           {resumen.desde === resumen.hasta
             ? formatearFecha(resumen.desde)
             : `${formatearFecha(resumen.desde)} – ${formatearFecha(resumen.hasta)}`}
         </p>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-4">
           <div className="col-span-2">
-            <dt className="text-sm font-medium text-slate-600">Balance</dt>
+            <dt className="text-sm font-medium text-secundario">Balance</dt>
             <dd
-              className={`text-3xl font-bold break-words tabular-nums ${
-                balance < 0 ? 'text-red-700' : balance > 0 ? 'text-emerald-700' : 'text-slate-900'
+              className={`text-3xl font-semibold break-words ${
+                balance < 0 ? 'text-gasto' : balance > 0 ? 'text-ingreso' : 'text-texto'
               }`}
             >
-              {formatearCOP(resumen.balance)}
+              <MontoAnimado valor={resumen.balance} />
             </dd>
             {!sinMovimientos && (
-              <dd className="text-sm text-slate-500">
+              <dd className="text-sm text-secundario">
                 {balance < 0
                   ? 'Gastaste más de lo que entró.'
                   : balance > 0
@@ -145,32 +143,38 @@ function ResumenDelPeriodo({ resumen }: { resumen: Resumen }) {
             )}
           </div>
           <div className="min-w-0">
-            <dt className="text-sm font-medium text-slate-600">Ingresos</dt>
-            <dd className="text-lg font-semibold break-words text-emerald-700 tabular-nums">
-              {formatearCOP(resumen.total_ingresos)}
+            <dt className="text-sm font-medium text-secundario">Ingresos</dt>
+            <dd className="text-lg font-semibold break-words text-ingreso">
+              <span aria-hidden="true">+ </span>
+              <span className="sr-only">Ingresos: </span>
+              <MontoAnimado valor={resumen.total_ingresos} />
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-sm font-medium text-slate-600">Gastos</dt>
-            <dd className="text-lg font-semibold break-words tabular-nums">
-              {formatearCOP(resumen.total_gastos)}
+            <dt className="text-sm font-medium text-secundario">Gastos</dt>
+            <dd className="text-lg font-semibold break-words text-gasto">
+              <span aria-hidden="true">− </span>
+              <span className="sr-only">Gastos: </span>
+              <MontoAnimado valor={resumen.total_gastos} />
             </dd>
           </div>
         </dl>
-      </div>
+      </Card>
 
       {sinMovimientos ? (
-        <p className="tarjeta text-slate-600">No hay movimientos en este período.</p>
+        <EstadoVacio>No hay movimientos en este período.</EstadoVacio>
       ) : (
         <>
           <Desglose
             titulo="Gastos por categoría"
+            tipo="gasto"
             filas={resumen.gastos_por_categoria}
             total={resumen.total_gastos}
             vacio="No hay gastos en este período."
           />
           <Desglose
             titulo="Ingresos por categoría"
+            tipo="ingreso"
             filas={resumen.ingresos_por_categoria}
             total={resumen.total_ingresos}
             vacio="No hay ingresos en este período."
@@ -191,6 +195,7 @@ function porcentaje(monto: string, total: string): string {
 /** Las `Categoría`s de un tipo, de la que más suma a la que menos (así las manda la API). */
 function Desglose(props: {
   titulo: string
+  tipo: 'gasto' | 'ingreso'
   filas: TotalDeCategoria[]
   total: string
   vacio: string
@@ -198,39 +203,45 @@ function Desglose(props: {
   const id = useId()
   // La barra de cada fila es proporcional a la de la fila más grande.
   const mayor = Math.max(...props.filas.map((fila) => Number(fila.total)))
+  const colorDeMonto = props.tipo === 'gasto' ? 'text-gasto' : 'text-ingreso'
+  const colorDeBarra = props.tipo === 'gasto' ? 'bg-gasto' : 'bg-ingreso'
 
   return (
     <section aria-labelledby={id}>
       <h2
         id={id}
-        className="mb-2 px-1 text-sm font-semibold tracking-wide text-slate-500 uppercase"
+        className="mb-2 px-1 text-sm font-semibold text-secundario"
       >
         {props.titulo}
       </h2>
       {props.filas.length === 0 ? (
-        <p className="tarjeta text-slate-500">{props.vacio}</p>
+        <EstadoVacio>{props.vacio}</EstadoVacio>
       ) : (
-        <ul className="tarjeta divide-y divide-slate-100 p-0">
-          {props.filas.map((fila) => (
-            <li key={fila.categoria_id} className="space-y-1.5 px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 font-medium break-words">{fila.nombre}</p>
-                <p className="shrink-0 font-semibold tabular-nums">{formatearCOP(fila.total)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-2 min-w-0 flex-1 rounded-full bg-slate-100" aria-hidden="true">
-                  <div
-                    className="h-2 min-w-1 rounded-full bg-teal-600"
-                    style={{ width: `${(Number(fila.total) / mayor) * 100}%` }}
-                  />
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-borde">
+            {props.filas.map((fila) => (
+              <li key={fila.categoria_id} className="space-y-1.5 px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 font-medium break-words">{fila.nombre}</p>
+                  <p className={`shrink-0 font-semibold tabular-nums ${colorDeMonto}`}>
+                    {formatearCOP(fila.total)}
+                  </p>
                 </div>
-                <p className="w-11 shrink-0 text-right text-sm text-slate-500 tabular-nums">
-                  {porcentaje(fila.total, props.total)}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="flex items-center gap-3">
+                  <div className="h-2 min-w-0 flex-1 rounded-full bg-tarjeta-elevada" aria-hidden="true">
+                    <div
+                      className={`h-2 min-w-1 rounded-full ${colorDeBarra}`}
+                      style={{ width: `${(Number(fila.total) / mayor) * 100}%` }}
+                    />
+                  </div>
+                  <p className="w-11 shrink-0 text-right text-sm text-secundario tabular-nums">
+                    {porcentaje(fila.total, props.total)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </section>
   )

@@ -1,9 +1,27 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Badge } from '../componentes/ui/badge'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
+import { Input } from '../componentes/ui/input'
+import { Label } from '../componentes/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '../componentes/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
@@ -25,6 +43,9 @@ const TIPOS: { tipo: Tipo; nombre: string }[] = [
 
 /** La última fecha que acepta la API. Con este tope el navegador limita el año a cuatro dígitos. */
 const FECHA_MAXIMA = '9999-12-31'
+
+/** Valor de los `Select` de filtros para «sin filtrar». Radix no acepta un valor vacío. */
+const TODAS = '__todas__'
 
 /** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
 const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
@@ -116,23 +137,25 @@ export function Movimientos() {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-xl font-bold">Movimientos</h1>
+      <h1 className="text-xl font-semibold">Movimientos</h1>
       {error && (
-        <p className="aviso-error" role="alert">
-          {error.message}
-        </p>
+        <Alert variant="destructivo">
+          <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
       )}
-      {!(cuentas.data && categorias.data) && !error && <p className="text-slate-500">Cargando…</p>}
+      {!(cuentas.data && categorias.data) && !error && (
+        <p className="text-secundario">Cargando…</p>
+      )}
       {cuentas.data && categorias.data && (
         <>
           {cuentas.data.length === 0 ? (
-            <p className="tarjeta text-slate-600">
+            <Card className="p-5 text-secundario">
               Para registrar un movimiento primero necesitas una cuenta.{' '}
-              <Link className="font-medium text-teal-700 underline" to="/cuentas">
+              <Link className="font-medium text-acento-texto underline" to="/cuentas">
                 Crea tu primera cuenta
               </Link>
               .
-            </p>
+            </Card>
           ) : (
             <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
           )}
@@ -150,42 +173,38 @@ export function Movimientos() {
               onCambiar={setFiltros}
             />
             {movimientos.error ? (
-              <p className="aviso-error" role="alert">
-                {movimientos.error.message}
-              </p>
+              <Alert variant="destructivo">
+                <AlertDescription>{movimientos.error.message}</AlertDescription>
+              </Alert>
             ) : !movimientos.data ? (
-              <p className="tarjeta text-slate-500">Cargando…</p>
+              <p className="text-secundario">Cargando…</p>
             ) : movimientos.data.length > 0 ? (
-              <ul
-                className={`tarjeta divide-y divide-slate-100 p-0 ${
-                  movimientos.isPlaceholderData ? 'opacity-60' : ''
-                }`}
+              <Card
+                className={`overflow-hidden p-0 ${movimientos.isPlaceholderData ? 'opacity-60' : ''}`}
               >
-                {movimientos.data.map((movimiento) => (
-                  <FilaDeMovimiento
-                    key={movimiento.id}
-                    movimiento={movimiento}
-                    cuentas={cuentas.data}
-                    categorias={categorias.data}
-                  />
-                ))}
-              </ul>
+                <ul className="divide-y divide-borde">
+                  {movimientos.data.map((movimiento) => (
+                    <FilaDeMovimiento
+                      key={movimiento.id}
+                      movimiento={movimiento}
+                      cuentas={cuentas.data}
+                      categorias={categorias.data}
+                    />
+                  ))}
+                </ul>
+              </Card>
             ) : activos > 0 ? (
-              <div className="tarjeta space-y-3 text-slate-500">
+              <Card className="space-y-3 p-5 text-secundario">
                 <p>Ningún movimiento coincide con los filtros.</p>
                 {/* Con la barra abierta ya hay un «Limpiar filtros» justo encima. */}
                 {!filtrosAbiertos && (
-                  <button
-                    className="boton-secundario w-full"
-                    type="button"
-                    onClick={() => setFiltros(SIN_FILTROS)}
-                  >
+                  <Button variant="secondary" className="w-full" onClick={() => setFiltros(SIN_FILTROS)}>
                     Limpiar filtros
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Card>
             ) : (
-              <p className="tarjeta text-slate-500">Aún no has registrado movimientos.</p>
+              <EstadoVacio>Aún no has registrado movimientos.</EstadoVacio>
             )}
           </section>
         </>
@@ -222,15 +241,15 @@ function BarraDeFiltros(props: {
       <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">
         <h2
           id="titulo-lista"
-          className="text-sm font-semibold tracking-wide text-slate-500 uppercase"
+          className="text-sm font-semibold text-secundario"
         >
           Registrados
         </h2>
         {props.disponible && (
-          <button
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-100 ${
-              abierta || activos > 0 ? 'bg-teal-100' : ''
-            }`}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={abierta || activos > 0 ? 'bg-hover text-texto' : ''}
             type="button"
             aria-expanded={abierta}
             aria-controls={`${id}-filtros`}
@@ -238,24 +257,21 @@ function BarraDeFiltros(props: {
           >
             Filtros
             {activos > 0 && (
-              <span className="rounded-full bg-teal-700 px-1.5 text-xs leading-5 font-semibold text-white tabular-nums">
+              <Badge variant="acento">
                 {activos}
                 <span className="sr-only"> {activos === 1 ? 'activo' : 'activos'}</span>
-              </span>
+              </Badge>
             )}
-          </button>
+          </Button>
         )}
       </div>
       {props.disponible && abierta && (
-        <div id={`${id}-filtros`} className="tarjeta mb-3 space-y-3">
+        <Card id={`${id}-filtros`} className="mb-3 space-y-3 p-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
-              <label className="etiqueta" htmlFor={`${id}-desde`}>
-                Desde
-              </label>
-              <input
+              <Label htmlFor={`${id}-desde`}>Desde</Label>
+              <Input
                 id={`${id}-desde`}
-                className="campo"
                 type="date"
                 max={filtros.fecha_hasta || FECHA_MAXIMA}
                 value={filtros.fecha_desde}
@@ -263,12 +279,9 @@ function BarraDeFiltros(props: {
               />
             </div>
             <div className="min-w-0">
-              <label className="etiqueta" htmlFor={`${id}-hasta`}>
-                Hasta
-              </label>
-              <input
+              <Label htmlFor={`${id}-hasta`}>Hasta</Label>
+              <Input
                 id={`${id}-hasta`}
-                className="campo"
                 type="date"
                 min={filtros.fecha_desde || undefined}
                 max={FECHA_MAXIMA}
@@ -278,68 +291,76 @@ function BarraDeFiltros(props: {
             </div>
           </div>
           {props.invertido && (
-            <p className="aviso-error" role="alert">
-              La fecha «desde» no puede ser posterior a la fecha «hasta».
-            </p>
+            <Alert variant="destructivo">
+              <AlertDescription>
+                La fecha «desde» no puede ser posterior a la fecha «hasta».
+              </AlertDescription>
+            </Alert>
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
-              <label className="etiqueta" htmlFor={`${id}-categoria`}>
-                Categoría
-              </label>
-              <select
-                id={`${id}-categoria`}
-                className="campo"
-                value={filtros.categoria_id}
-                onChange={(e) => cambiar({ categoria_id: e.target.value })}
+              <Label htmlFor={`${id}-categoria`}>Categoría</Label>
+              <Select
+                value={filtros.categoria_id || TODAS}
+                onValueChange={(valor) =>
+                  cambiar({ categoria_id: valor === TODAS ? '' : valor })
+                }
               >
-                <option value="">Todas</option>
-                {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
-                {TIPOS.map(({ tipo, nombre }) => {
-                  const delTipo = props.categorias.filter((c) => c.tipo === tipo)
-                  return (
-                    delTipo.length > 0 && (
-                      <optgroup key={tipo} label={`${nombre}s`}>
-                        {delTipo.map((categoria) => (
-                          <option key={categoria.id} value={categoria.id}>
-                            {categoria.nombre}
-                          </option>
-                        ))}
-                      </optgroup>
+                <SelectTrigger id={`${id}-categoria`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODAS}>Todas</SelectItem>
+                  {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
+                  {TIPOS.map(({ tipo, nombre }) => {
+                    const delTipo = props.categorias.filter((c) => c.tipo === tipo)
+                    return (
+                      delTipo.length > 0 && (
+                        <SelectGroup key={tipo}>
+                          <SelectLabel>{`${nombre}s`}</SelectLabel>
+                          {delTipo.map((categoria) => (
+                            <SelectItem key={categoria.id} value={categoria.id}>
+                              {categoria.nombre}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      )
                     )
-                  )
-                })}
-              </select>
+                  })}
+                </SelectContent>
+              </Select>
             </div>
             <div className="min-w-0">
-              <label className="etiqueta" htmlFor={`${id}-cuenta`}>
-                Cuenta
-              </label>
-              <select
-                id={`${id}-cuenta`}
-                className="campo"
-                value={filtros.cuenta_id}
-                onChange={(e) => cambiar({ cuenta_id: e.target.value })}
+              <Label htmlFor={`${id}-cuenta`}>Cuenta</Label>
+              <Select
+                value={filtros.cuenta_id || TODAS}
+                onValueChange={(valor) => cambiar({ cuenta_id: valor === TODAS ? '' : valor })}
               >
-                <option value="">Todas</option>
-                {props.cuentas.map((cuenta) => (
-                  <option key={cuenta.id} value={cuenta.id}>
-                    {cuenta.nombre}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id={`${id}-cuenta`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODAS}>Todas</SelectItem>
+                  {props.cuentas.map((cuenta) => (
+                    <SelectItem key={cuenta.id} value={cuenta.id}>
+                      {cuenta.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           {activos > 0 && (
-            <button
-              className="boton-secundario w-full"
+            <Button
+              variant="secondary"
+              className="w-full"
               type="button"
               onClick={() => props.onCambiar(SIN_FILTROS)}
             >
               Limpiar filtros
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       )}
     </>
   )
@@ -362,33 +383,30 @@ function RegistroRapido({ cuentas, categorias }: { cuentas: Cuenta[]; categorias
   const registrar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
       pedir(api.POST('/movimientos', { body: valores })),
-    onSuccess: async (_, valores) => {
+    onSuccess: async (data, valores) => {
       recordarCuenta(valores.cuenta_id)
+      toast.success(
+        `${data.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de ${formatearCOP(data.monto)} registrado.`,
+      )
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
       setInicial({ ...valores, monto: '', descripcion: '' })
       setRegistrados((n) => n + 1)
       await refrescar()
     },
+    onError: (error) => toast.error(error.message),
   })
 
   return (
-    <div className="tarjeta space-y-3">
+    <Card className="p-5">
       <FormularioDeMovimiento
         key={registrados}
         inicial={inicial}
         cuentas={cuentas}
         categorias={categorias}
         enviando={registrar.isPending}
-        error={registrar.error?.message}
         onGuardar={registrar.mutate}
       />
-      {registrar.isSuccess && (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">
-          {registrar.data.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de{' '}
-          {formatearCOP(registrar.data.monto)} registrado.
-        </p>
-      )}
-    </div>
+    </Card>
   )
 }
 
@@ -406,13 +424,19 @@ function FilaDeMovimiento(props: {
     mutationFn: (valores: ValoresDeMovimiento) =>
       pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
     onSuccess: async () => {
+      toast.success('Movimiento actualizado.')
       await refrescar()
       setModo('ver')
     },
+    onError: (error) => toast.error(error.message),
   })
   const eliminar = useMutation({
     mutationFn: () => pedir(api.DELETE('/movimientos/{movimiento_id}', ruta)),
-    onSuccess: refrescar,
+    onSuccess: async () => {
+      toast.success('Movimiento eliminado.')
+      await refrescar()
+    },
+    onError: (error) => toast.error(error.message),
   })
 
   function volver() {
@@ -425,11 +449,10 @@ function FilaDeMovimiento(props: {
   const cuenta = props.cuentas.find((c) => c.id === movimiento.cuenta_id)?.nombre ?? ''
   const categoria = props.categorias.find((c) => c.id === movimiento.categoria_id)?.nombre ?? ''
   const titulo = movimiento.descripcion || categoria
-  const monto = formatearCOP(esIngreso ? movimiento.monto : `-${movimiento.monto}`)
 
   if (modo === 'editar') {
     return (
-      <li className="p-4">
+      <li className="p-5">
         <h3 className="mb-3 font-semibold">Editar movimiento</h3>
         <FormularioDeMovimiento
           inicial={{
@@ -443,7 +466,6 @@ function FilaDeMovimiento(props: {
           cuentas={props.cuentas}
           categorias={props.categorias}
           enviando={editar.isPending}
-          error={editar.error?.message}
           onGuardar={editar.mutate}
           onCancelar={volver}
         />
@@ -452,68 +474,71 @@ function FilaDeMovimiento(props: {
   }
 
   return (
-    <li className="py-2 pr-1.5 pl-4">
-      <div className="flex items-baseline justify-between gap-3 pt-1 pr-2.5">
+    <li className="py-2 pr-2 pl-4">
+      <div className="flex items-baseline justify-between gap-3 pt-1 pr-2">
         <p className="min-w-0 font-medium break-words">{titulo}</p>
-        <p className={`shrink-0 font-semibold tabular-nums ${esIngreso ? 'text-emerald-700' : ''}`}>
-          {monto}
+        <p
+          className={`shrink-0 font-semibold tabular-nums ${
+            esIngreso ? 'text-ingreso' : 'text-gasto'
+          }`}
+        >
+          <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
+          <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
+          {formatearCOP(movimiento.monto)}
         </p>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-sm break-words text-slate-500">
+        <p className="min-w-0 text-sm break-words text-secundario">
           {formatearFecha(movimiento.fecha)}
           {movimiento.descripcion && ` · ${categoria}`} · {cuenta}
         </p>
         {modo === 'ver' && (
           <div className="flex shrink-0">
-            <button
-              className="rounded-lg px-3 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50"
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               aria-label={`Editar ${titulo}`}
               onClick={() => setModo('editar')}
             >
               Editar
-            </button>
-            <button
-              className="boton-peligro"
-              type="button"
+            </Button>
+            <Button
+              variant="ghost-destructive"
+              size="sm"
               aria-label={`Eliminar ${titulo}`}
               onClick={() => setModo('eliminar')}
             >
               Eliminar
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       {modo === 'eliminar' && (
-        <div className="mt-2 space-y-2 border-t border-slate-100 pt-3 pr-2.5 pb-1">
+        <div className="mt-2 space-y-2 border-t border-borde pt-3 pr-2 pb-1">
           <p className="text-sm break-words">
             ¿Eliminar este {esIngreso ? 'ingreso' : 'gasto'} de{' '}
             <strong>{formatearCOP(movimiento.monto)}</strong>? No se puede deshacer.
           </p>
-          {eliminar.isError && (
-            <p className="aviso-error" role="alert">
-              {eliminar.error.message}
-            </p>
-          )}
           <div className="grid grid-cols-2 gap-2">
-            <button
-              className="boton-secundario"
+            <Button
+              variant="secondary"
+              size="sm"
               type="button"
               onClick={volver}
               disabled={eliminar.isPending}
             >
               Cancelar
-            </button>
-            <button
-              className="boton-peligro border border-red-200 py-2.5 text-base"
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
               type="button"
               disabled={eliminar.isPending}
               onClick={() => eliminar.mutate()}
             >
               {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -530,11 +555,6 @@ interface ValoresDeMovimiento {
   descripcion: string
 }
 
-const OPCION =
-  'block border border-slate-300 bg-white text-center font-medium text-slate-700 ' +
-  'peer-checked:border-teal-700 peer-checked:bg-teal-50 peer-checked:text-teal-800 ' +
-  'peer-focus-visible:ring-2 peer-focus-visible:ring-teal-600/40'
-
 /**
  * Formulario compartido por registrar y editar. Con `onCancelar` es el de editar
  * (Cancelar / Guardar); sin él, el de registro rápido, con un solo botón ancho.
@@ -545,7 +565,6 @@ function FormularioDeMovimiento(props: {
   cuentas: Cuenta[]
   categorias: Categoria[]
   enviando: boolean
-  error?: string
   onGuardar: (valores: ValoresDeMovimiento) => void
   onCancelar?: () => void
 }) {
@@ -586,30 +605,29 @@ function FormularioDeMovimiento(props: {
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <fieldset>
-        <legend className="sr-only">Tipo de movimiento</legend>
-        <div className="grid grid-cols-2 gap-2">
+      <div>
+        <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
+        <ToggleGroup
+          type="single"
+          value={valores.tipo}
+          aria-label="Tipo de movimiento"
+          className="grid w-full grid-cols-2"
+          onValueChange={(valor) => {
+            if (!valor) return
+            // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
+            cambiar({ tipo: valor as Tipo, categoria_id: '' })
+          }}
+        >
           {TIPOS.map(({ tipo, nombre }) => (
-            <label key={tipo} className="cursor-pointer">
-              <input
-                className="peer sr-only"
-                type="radio"
-                name={`${id}-tipo`}
-                value={tipo}
-                checked={valores.tipo === tipo}
-                // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
-                onChange={() => cambiar({ tipo, categoria_id: '' })}
-              />
-              <span className={`${OPCION} rounded-lg px-3 py-2.5`}>{nombre}</span>
-            </label>
+            <ToggleGroupItem key={tipo} value={tipo}>
+              {nombre}
+            </ToggleGroupItem>
           ))}
-        </div>
-      </fieldset>
+        </ToggleGroup>
+      </div>
 
       <div>
-        <label className="etiqueta" htmlFor={`${id}-monto`}>
-          Monto (COP)
-        </label>
+        <Label htmlFor={`${id}-monto`}>Monto (COP)</Label>
         <CampoMonto
           id={`${id}-monto`}
           className="text-xl font-semibold"
@@ -621,76 +639,72 @@ function FormularioDeMovimiento(props: {
           required
         />
         {faltaMonto && (
-          <p className="mt-2 text-sm text-red-700" role="alert">
+          <p className="mt-2 text-sm text-gasto" role="alert">
             Escribe un monto mayor que cero.
           </p>
         )}
       </div>
 
       {delTipo.length === 0 ? (
-        <p className="rounded-lg bg-slate-100 px-3 py-2.5 text-sm text-slate-700">
+        <Card className="p-4 text-sm text-secundario">
           Aún no tienes categorías de {valores.tipo}.{' '}
-          <Link className="font-medium text-teal-700 underline" to="/categorias">
+          <Link className="font-medium text-acento-texto underline" to="/categorias">
             Crea una en Categorías
           </Link>
           .
-        </p>
+        </Card>
       ) : (
-        <fieldset>
-          <legend className="etiqueta">Categoría</legend>
-          <div className="flex flex-wrap gap-2">
+        <div>
+          <p className="mb-1 text-sm font-medium text-secundario">Categoría</p>
+          <ToggleGroup
+            type="single"
+            value={categoriaElegida ? valores.categoria_id : undefined}
+            aria-label="Categoría"
+            className="flex w-full flex-wrap"
+            onValueChange={(valor) => {
+              if (!valor) return
+              cambiar({ categoria_id: valor })
+              setFaltaCategoria(false)
+            }}
+          >
             {delTipo.map((categoria) => (
-              <label key={categoria.id} className="max-w-full cursor-pointer">
-                <input
-                  className="peer sr-only"
-                  type="radio"
-                  name={`${id}-categoria`}
-                  value={categoria.id}
-                  checked={valores.categoria_id === categoria.id}
-                  onChange={() => {
-                    cambiar({ categoria_id: categoria.id })
-                    setFaltaCategoria(false)
-                  }}
-                />
-                <span className={`${OPCION} rounded-full px-3.5 py-2 text-sm break-words`}>
-                  {categoria.nombre}
-                </span>
-              </label>
+              <ToggleGroupItem
+                key={categoria.id}
+                value={categoria.id}
+                className="max-w-full px-3.5 py-2 text-sm break-words"
+              >
+                {categoria.nombre}
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
           {faltaCategoria && !categoriaElegida && (
-            <p className="mt-2 text-sm text-red-700" role="alert">
+            <p className="mt-2 text-sm text-gasto" role="alert">
               Elige una categoría.
             </p>
           )}
-        </fieldset>
+        </div>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
-          <label className="etiqueta" htmlFor={`${id}-cuenta`}>
-            Cuenta
-          </label>
-          <select
-            id={`${id}-cuenta`}
-            className="campo"
-            value={cuentaId}
-            onChange={(e) => cambiar({ cuenta_id: e.target.value })}
-          >
-            {props.cuentas.map((cuenta) => (
-              <option key={cuenta.id} value={cuenta.id}>
-                {cuenta.nombre}
-              </option>
-            ))}
-          </select>
+          <Label htmlFor={`${id}-cuenta`}>Cuenta</Label>
+          <Select value={cuentaId} onValueChange={(valor) => cambiar({ cuenta_id: valor })}>
+            <SelectTrigger id={`${id}-cuenta`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.cuentas.map((cuenta) => (
+                <SelectItem key={cuenta.id} value={cuenta.id}>
+                  {cuenta.nombre}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="min-w-0">
-          <label className="etiqueta" htmlFor={`${id}-fecha`}>
-            Fecha
-          </label>
-          <input
+          <Label htmlFor={`${id}-fecha`}>Fecha</Label>
+          <Input
             id={`${id}-fecha`}
-            className="campo"
             type="date"
             required
             value={valores.fecha}
@@ -700,12 +714,11 @@ function FormularioDeMovimiento(props: {
       </div>
 
       <div>
-        <label className="etiqueta" htmlFor={`${id}-descripcion`}>
-          Descripción <span className="font-normal text-slate-500">(opcional)</span>
-        </label>
-        <input
+        <Label htmlFor={`${id}-descripcion`}>
+          Descripción <span className="font-normal text-secundario">(opcional)</span>
+        </Label>
+        <Input
           id={`${id}-descripcion`}
-          className="campo"
           type="text"
           placeholder="Almuerzo, taxi…"
           maxLength={200}
@@ -714,34 +727,24 @@ function FormularioDeMovimiento(props: {
         />
       </div>
 
-      {props.error && (
-        <p className="aviso-error" role="alert">
-          {props.error}
-        </p>
-      )}
-
       {props.onCancelar ? (
         <div className="grid grid-cols-2 gap-2">
-          <button
-            className="boton-secundario"
+          <Button
+            variant="secondary"
             type="button"
             onClick={props.onCancelar}
             disabled={props.enviando}
           >
             Cancelar
-          </button>
-          <button className="boton" type="submit" disabled={props.enviando}>
+          </Button>
+          <Button type="submit" disabled={props.enviando}>
             {props.enviando ? 'Guardando…' : 'Guardar'}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
-          className="boton w-full"
-          type="submit"
-          disabled={props.enviando || delTipo.length === 0}
-        >
+        <Button className="w-full" type="submit" disabled={props.enviando || delTipo.length === 0}>
           {props.enviando ? 'Guardando…' : `Registrar ${valores.tipo}`}
-        </button>
+        </Button>
       )}
     </form>
   )
