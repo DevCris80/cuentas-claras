@@ -157,7 +157,9 @@ export function Movimientos() {
               .
             </Card>
           ) : (
-            <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
+            <Card className="p-5">
+              <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
+            </Card>
           )}
           <section aria-labelledby="titulo-lista">
             <BarraDeFiltros
@@ -366,8 +368,19 @@ function BarraDeFiltros(props: {
   )
 }
 
-/** El formulario de arriba: pensado para anotar un gasto en efectivo con pocos toques. */
-function RegistroRapido({ cuentas, categorias }: { cuentas: Cuenta[]; categorias: Categoria[] }) {
+/**
+ * El registro rápido: pensado para anotar un gasto en efectivo con pocos toques. Lo usan
+ * esta pantalla y el botón «+» de la navegación (`componentes/RegistroDeMovimiento`).
+ */
+export function RegistroRapido({
+  cuentas,
+  categorias,
+  onRegistrado,
+}: {
+  cuentas: Cuenta[]
+  categorias: Categoria[]
+  onRegistrado?: () => void
+}) {
   const refrescar = useRefrescar()
   const [inicial, setInicial] = useState<ValoresDeMovimiento>(() => ({
     tipo: 'gasto',
@@ -391,22 +404,21 @@ function RegistroRapido({ cuentas, categorias }: { cuentas: Cuenta[]; categorias
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
       setInicial({ ...valores, monto: '', descripcion: '' })
       setRegistrados((n) => n + 1)
+      onRegistrado?.()
       await refrescar()
     },
     onError: (error) => toast.error(error.message),
   })
 
   return (
-    <Card className="p-5">
-      <FormularioDeMovimiento
-        key={registrados}
-        inicial={inicial}
-        cuentas={cuentas}
-        categorias={categorias}
-        enviando={registrar.isPending}
-        onGuardar={registrar.mutate}
-      />
-    </Card>
+    <FormularioDeMovimiento
+      key={registrados}
+      inicial={inicial}
+      cuentas={cuentas}
+      categorias={categorias}
+      enviando={registrar.isPending}
+      onGuardar={registrar.mutate}
+    />
   )
 }
 
