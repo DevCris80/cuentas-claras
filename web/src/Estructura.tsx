@@ -13,6 +13,7 @@ import {
 import { useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 
+import { Aparicion } from './componentes/Aparicion'
 import { Marca } from './componentes/Marca'
 import { RegistroDeMovimiento } from './componentes/RegistroDeMovimiento'
 import { SelectorDeTema } from './componentes/SelectorDeTema'
@@ -23,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './componentes/ui/dropdown-menu'
+import { pantallaDe } from './lib/aparicion'
 import type { ContextoDeEstructura } from './lib/estructura'
 import { supabase } from './lib/supabase'
 import { cn } from './lib/utilidades'
@@ -86,11 +88,13 @@ export function Estructura() {
 
           {/* Abajo deja libre el alto de la barra flotante más el área segura de iOS. */}
           <main className="flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
-            <Outlet
-              context={
-                { abrirRegistro: () => setRegistroAbierto(true) } satisfies ContextoDeEstructura
-              }
-            />
+            <Aparicion key={pantallaDe(pathname)} pantalla={pantallaDe(pathname)}>
+              <Outlet
+                context={
+                  { abrirRegistro: () => setRegistroAbierto(true) } satisfies ContextoDeEstructura
+                }
+              />
+            </Aparicion>
           </main>
         </div>
       </div>

@@ -28,6 +28,24 @@
       transform: translateY(10px);
     }
   }
+
+  /*
+   * La pantalla entera sube 30px y aparece, una sola vez por sesión (`lib/aparicion.ts`).
+   * `backwards` y no `both`: un `transform` que se quede puesto volvería relativo a la
+   * pantalla lo que va `fixed` dentro (las manchas del inicio).
+   */
+  --animate-aparecer: aparecer 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
 @theme inline {

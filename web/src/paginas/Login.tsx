@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { Navigate } from 'react-router'
 import { toast } from 'sonner'
 
+import { Aparicion } from '../componentes/Aparicion'
 import { Marca } from '../componentes/Marca'
 import { SelectorDeTema } from '../componentes/SelectorDeTema'
 import { Button } from '../componentes/ui/button'
@@ -37,45 +38,47 @@ export function Login() {
         <SelectorDeTema />
       </div>
 
-      <div className="mb-7 flex items-center gap-3">
-        <Marca className="size-12 shrink-0" />
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">Cuentas Claras</h1>
-          <p className="text-secundario">Inicia sesión para ver tus finanzas.</p>
+      <Aparicion pantalla="/login">
+        <div className="mb-7 flex items-center gap-3">
+          <Marca className="size-12 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">Cuentas Claras</h1>
+            <p className="text-secundario">Inicia sesión para ver tus finanzas.</p>
+          </div>
         </div>
-      </div>
 
-      <Card className="p-5">
-        <form onSubmit={iniciarSesion} className="space-y-4">
-          <div>
-            <Label htmlFor="email">Correo</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="password">Contraseña</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <Button className="w-full" type="submit" disabled={enviando}>
-            {enviando ? 'Entrando…' : 'Entrar'}
-          </Button>
-        </form>
-      </Card>
+        <Card className="p-5">
+          <form onSubmit={iniciarSesion} className="space-y-4">
+            <div>
+              <Label htmlFor="email">Correo</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="password">Contraseña</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button className="w-full" type="submit" disabled={enviando}>
+              {enviando ? 'Entrando…' : 'Entrar'}
+            </Button>
+          </form>
+        </Card>
+      </Aparicion>
     </main>
   )
 }
