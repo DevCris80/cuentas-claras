@@ -50,12 +50,13 @@ const SECUNDARIAS = SECCIONES.filter((seccion) => !seccion.principal)
 export function Estructura() {
   const sesion = useSesion()
   const consultas = useQueryClient()
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
   const [registroAbierto, setRegistroAbierto] = useState(false)
-  // Si desde el registro se navega (p. ej. a crear una cuenta), se cierra.
-  const [rutaAnterior, setRutaAnterior] = useState(pathname)
-  if (rutaAnterior !== pathname) {
-    setRutaAnterior(pathname)
+  // Si desde el registro se navega (p. ej. a crear una cuenta), se cierra. Se mira la
+  // `key` y no la ruta: un enlace a la pantalla en la que ya se está también navega.
+  const [navegacionAnterior, setNavegacionAnterior] = useState(key)
+  if (navegacionAnterior !== key) {
+    setNavegacionAnterior(key)
     setRegistroAbierto(false)
   }
 

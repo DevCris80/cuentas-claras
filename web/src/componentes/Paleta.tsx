@@ -1,11 +1,11 @@
-import { Check, Tag } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { Check } from 'lucide-react'
+import { createElement, type CSSProperties } from 'react'
 
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
-import { type Color, COLORES, type Icono, ICONOS, tonoDe } from '@/lib/paleta'
+import { type Color, COLORES, dibujoDe, type Icono, ICONOS, tonoDe } from '@/lib/paleta'
 import { cn } from '@/lib/utilidades'
 
-/** Fondo suave del tono, para que el ícono encima se lea en claro y en oscuro. */
+/** Fondo del tono al 16 %, para que el ícono encima se lea en claro y en oscuro. */
 function fondoDe(color: Color): CSSProperties {
   return {
     color: tonoDe(color),
@@ -23,30 +23,36 @@ export function IconoDeCategoria({
   icono: Icono
   className?: string
 }) {
-  const Dibujo = ICONOS.find((i) => i.valor === icono)?.Dibujo ?? Tag
   return (
     <span
       aria-hidden="true"
       className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full', className)}
       style={fondoDe(color)}
     >
-      <Dibujo className="size-[1.125rem]" strokeWidth={2} />
+      {createElement(dibujoDe(icono), { className: 'size-[1.125rem]', strokeWidth: 2 })}
     </span>
   )
 }
 
 /**
- * El ícono de una `Categoría` sin píldora, para dentro de una opción. Seleccionada, toma el
- * color del texto de selección: un tono claro sobre el malva no se leería en oscuro.
+ * El ícono de una `Categoría` en pequeño, para dentro de una opción, con la misma píldora
+ * al 16 %. Seleccionada, toma el color del texto de selección: un tono claro sobre el
+ * malva no se leería en oscuro.
  */
 export function IconoSuelto({ color, icono }: { color: Color; icono: Icono }) {
-  const Dibujo = ICONOS.find((i) => i.valor === icono)?.Dibujo ?? Tag
   return (
-    <Dibujo
+    <span
       aria-hidden="true"
-      className="size-4 shrink-0 text-(--tono) in-data-[state=on]:text-current"
-      style={{ '--tono': tonoDe(color) } as CSSProperties}
-    />
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-(--tono) in-data-[state=on]:text-current"
+      style={
+        {
+          '--tono': tonoDe(color),
+          backgroundColor: `color-mix(in srgb, ${tonoDe(color)} 16%, transparent)`,
+        } as CSSProperties
+      }
+    >
+      {createElement(dibujoDe(icono), { className: 'size-4' })}
+    </span>
   )
 }
 
@@ -58,6 +64,27 @@ export function PuntoDeColor({ color, className }: { color: Color; className?: s
       className={cn('inline-block size-2.5 shrink-0 rounded-full', className)}
       style={{ backgroundColor: tonoDe(color) }}
     />
+  )
+}
+
+/**
+ * El nombre de una `Cuenta` con su punto de color delante. Un nombre largo baja de línea
+ * en vez de salirse o tapar lo que tiene al lado.
+ */
+export function NombreDeCuenta({
+  cuenta,
+  className,
+  punto,
+}: {
+  cuenta: { nombre: string; color: Color }
+  className?: string
+  punto?: string
+}) {
+  return (
+    <span className={cn('inline-flex min-w-0 items-center gap-1.5 break-words', className)}>
+      <PuntoDeColor color={cuenta.color} className={punto} />
+      <span className="min-w-0">{cuenta.nombre}</span>
+    </span>
   )
 }
 
@@ -99,7 +126,10 @@ export function SelectorDeColor({
   )
 }
 
-/** Elige el ícono de una `Categoría`, mostrado ya con el color elegido. */
+/**
+ * Elige el ícono de una `Categoría`. El elegido se ve ya como quedará: con el color
+ * elegido, sobre su píldora al 16 % y con un aro del mismo tono.
+ */
 export function SelectorDeIcono({
   valor,
   color,
@@ -109,6 +139,11 @@ export function SelectorDeIcono({
   color: Color
   onCambiar: (icono: Icono) => void
 }) {
+  const elegido: CSSProperties = {
+    color: tonoDe(color),
+    backgroundColor: `color-mix(in srgb, ${tonoDe(color)} 16%, var(--tarjeta))`,
+    boxShadow: `inset 0 0 0 2px ${tonoDe(color)}`,
+  }
   return (
     <ToggleGroup
       type="single"
@@ -123,8 +158,8 @@ export function SelectorDeIcono({
           value={icono}
           aria-label={nombre}
           title={nombre}
-          className="aspect-square h-auto p-0 data-[state=on]:bg-tarjeta"
-          style={valor === icono ? { color: tonoDe(color) } : undefined}
+          className="aspect-square h-auto p-0"
+          style={valor === icono ? elegido : undefined}
         >
           <Dibujo className="size-5" />
         </ToggleGroupItem>

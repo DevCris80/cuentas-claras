@@ -23,40 +23,58 @@ import type { components } from '../api/schema'
 export type Color = components['schemas']['Color']
 export type Icono = components['schemas']['Icono']
 
-/** La paleta fija, en el orden en que se ofrece. El tono de cada uno vive en `index.css`. */
-export const COLORES: { valor: Color; nombre: string }[] = [
-  { valor: 'pizarra', nombre: 'Pizarra' },
-  { valor: 'malva', nombre: 'Malva' },
-  { valor: 'salvia', nombre: 'Salvia' },
-  { valor: 'terracota', nombre: 'Terracota' },
-  { valor: 'ocre', nombre: 'Ocre' },
-  { valor: 'lavanda', nombre: 'Lavanda' },
-  { valor: 'ciruela', nombre: 'Ciruela' },
-  { valor: 'musgo', nombre: 'Musgo' },
-  { valor: 'cielo', nombre: 'Cielo' },
-  { valor: 'durazno', nombre: 'Durazno' },
-  { valor: 'petroleo', nombre: 'Petróleo' },
-  { valor: 'grafito', nombre: 'Grafito' },
-]
+/**
+ * La paleta fija, en el orden en que se ofrece. El tono de cada uno vive en `index.css`.
+ * Un `Record` y no una lista: si la API agrega un color, el typecheck pide su nombre.
+ */
+const NOMBRES_DE_COLOR: Record<Color, string> = {
+  pizarra: 'Pizarra',
+  malva: 'Malva',
+  salvia: 'Salvia',
+  terracota: 'Terracota',
+  ocre: 'Ocre',
+  lavanda: 'Lavanda',
+  ciruela: 'Ciruela',
+  musgo: 'Musgo',
+  cielo: 'Cielo',
+  durazno: 'Durazno',
+  petroleo: 'Petróleo',
+  grafito: 'Grafito',
+}
 
-export const ICONOS: { valor: Icono; nombre: string; Dibujo: LucideIcon }[] = [
-  { valor: 'etiqueta', nombre: 'Etiqueta', Dibujo: Tag },
-  { valor: 'comida', nombre: 'Comida', Dibujo: UtensilsCrossed },
-  { valor: 'mercado', nombre: 'Mercado', Dibujo: ShoppingCart },
-  { valor: 'transporte', nombre: 'Transporte', Dibujo: Bus },
-  { valor: 'hogar', nombre: 'Hogar', Dibujo: House },
-  { valor: 'servicios', nombre: 'Servicios', Dibujo: Lightbulb },
-  { valor: 'salud', nombre: 'Salud', Dibujo: HeartPulse },
-  { valor: 'educacion', nombre: 'Educación', Dibujo: GraduationCap },
-  { valor: 'ocio', nombre: 'Ocio', Dibujo: Gamepad2 },
-  { valor: 'ropa', nombre: 'Ropa', Dibujo: Shirt },
-  { valor: 'regalos', nombre: 'Regalos', Dibujo: Gift },
-  { valor: 'trabajo', nombre: 'Trabajo', Dibujo: BriefcaseBusiness },
-  { valor: 'ahorro', nombre: 'Ahorro', Dibujo: PiggyBank },
-  { valor: 'familia', nombre: 'Familia', Dibujo: Users },
-  { valor: 'mascotas', nombre: 'Mascotas', Dibujo: PawPrint },
-  { valor: 'viajes', nombre: 'Viajes', Dibujo: Plane },
-]
+const DIBUJOS: Record<Icono, { nombre: string; Dibujo: LucideIcon }> = {
+  etiqueta: { nombre: 'Etiqueta', Dibujo: Tag },
+  comida: { nombre: 'Comida', Dibujo: UtensilsCrossed },
+  mercado: { nombre: 'Mercado', Dibujo: ShoppingCart },
+  transporte: { nombre: 'Transporte', Dibujo: Bus },
+  hogar: { nombre: 'Hogar', Dibujo: House },
+  servicios: { nombre: 'Servicios', Dibujo: Lightbulb },
+  salud: { nombre: 'Salud', Dibujo: HeartPulse },
+  educacion: { nombre: 'Educación', Dibujo: GraduationCap },
+  ocio: { nombre: 'Ocio', Dibujo: Gamepad2 },
+  ropa: { nombre: 'Ropa', Dibujo: Shirt },
+  regalos: { nombre: 'Regalos', Dibujo: Gift },
+  trabajo: { nombre: 'Trabajo', Dibujo: BriefcaseBusiness },
+  ahorro: { nombre: 'Ahorro', Dibujo: PiggyBank },
+  familia: { nombre: 'Familia', Dibujo: Users },
+  mascotas: { nombre: 'Mascotas', Dibujo: PawPrint },
+  viajes: { nombre: 'Viajes', Dibujo: Plane },
+}
+
+export const COLORES = (Object.keys(NOMBRES_DE_COLOR) as Color[]).map((valor) => ({
+  valor,
+  nombre: NOMBRES_DE_COLOR[valor],
+}))
+
+export const ICONOS = (Object.keys(DIBUJOS) as Icono[]).map((valor) => ({
+  valor,
+  ...DIBUJOS[valor],
+}))
+
+/** El dibujo de lucide de un ícono. Uno que la app aún no conozca se ve como etiqueta. */
+export function dibujoDe(icono: Icono): LucideIcon {
+  return DIBUJOS[icono]?.Dibujo ?? Tag
+}
 
 /** El tono de un color de la paleta, ya resuelto para el tema activo. */
 export function tonoDe(color: Color): string {
