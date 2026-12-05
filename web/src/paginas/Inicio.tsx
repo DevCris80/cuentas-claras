@@ -1,0 +1,258 @@
+import { useQuery } from '@tanstack/react-query'
+import { ArrowRight, Plus } from 'lucide-react'
+import { Link } from 'react-router'
+
+import type { components } from '../api/schema'
+import { EstadoVacio } from '../componentes/EstadoVacio'
+import { MontoAnimado } from '../componentes/MontoAnimado'
+import { Alert, AlertDescription } from '../componentes/ui/alert'
+import { Button } from '../componentes/ui/button'
+import { Card } from '../componentes/ui/card'
+import { api, pedir } from '../lib/api'
+import { formatearCOP, sumarMontos } from '../lib/dinero'
+import { useAbrirRegistro } from '../lib/estructura'
+import { formatearFecha, nombreDelMes } from '../lib/fechas'
+import { esteMes } from '../lib/periodos'
+
+type Cuenta = components['schemas']['CuentaConSaldo']
+type Categoria = components['schemas']['CategoriaLeida']
+type Movimiento = components['schemas']['MovimientoLeido']
+type Resumen = components['schemas']['Resumen']
+
+/** Cuántos Movimientos recientes se ven en el inicio; el resto está en Movimientos. */
+const RECIENTES = 5
+
+/** La entrada de la app: el saldo de todas las Cuentas, el mes en curso y lo último registrado. */
+export function Inicio() {
+  const abrirRegistro = useAbrirRegistro()
+  const mes = esteMes()
+
+  // Las mismas claves que las otras pantallas: comparten caché y se refrescan juntas.
+  const cuentas = useQuery({ queryKey: ['cuentas'], queryFn: () => pedir(api.GET('/cuentas')) })
+  const categorias = useQuery({
+    queryKey: ['categorias'],
+    queryFn: () => pedir(api.GET('/categorias')),
+  })
+  const resumen = useQuery({
+    queryKey: ['reportes', mes.desde, mes.hasta],
+    queryFn: () => pedir(api.GET('/reportes/resumen', { params: { query: mes } })),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+  const movimientos = useQuery({
+    queryKey: ['movimientos', 'recientes'],
+    queryFn: () => pedir(api.GET('/movimientos')),
+  })
+
+  const error = cuentas.error ?? categorias.error ?? resumen.error ?? movimientos.error
+  const listo = cuentas.data && categorias.data && resumen.data && movimientos.data
+
+  return (
+    <section className="isolate">
+      <ManchasDeFondo />
+      <h1 className="sr-only">Inicio</h1>
+
+      {error ? (
+        <Alert variant="destructivo">
+          <AlertDescription>{error.message}</AlertDescription>
+        </Alert>
+      ) : !listo ? (
+        <p className="text-secundario">Cargando…</p>
+      ) : cuentas.data.length === 0 ? (
+        <EstadoVacio
+          className="mt-6 max-w-lg"
+          accion={
+            <Button asChild>
+              <Link to="/cuentas">Crear mi primera cuenta</Link>
+            </Button>
+          }
+        >
+          Todo empieza con una cuenta: el efectivo que llevas o la del banco.
+        </EstadoVacio>
+      ) : (
+        <div className="grid gap-x-10 gap-y-8 pt-2 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:pt-6">
+          <div className="space-y-8">
+            <SaldoTotal
+              cuentas={cuentas.data}
+              onRegistrar={movimientos.data.length > 0 ? abrirRegistro : undefined}
+            />
+            <MesEnCurso resumen={resumen.data} />
+          </div>
+          <Recientes
+            movimientos={movimientos.data.slice(0, RECIENTES)}
+            categorias={categorias.data}
+            cuentas={cuentas.data}
+            onRegistrar={abrirRegistro}
+          />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Manchas difuminadas que flotan detrás del contenido. Solo esta pantalla las lleva; se
+ * quedan quietas con `prefers-reduced-motion`.
+ */
+function ManchasDeFondo() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div className="absolute -top-24 -right-20 size-80 rounded-full bg-resalte opacity-45 blur-3xl animate-flotar motion-reduce:animate-none dark:opacity-15 lg:right-10 lg:size-[28rem]" />
+      <div className="absolute top-1/3 -left-28 size-72 rounded-full bg-acento-suave opacity-30 blur-3xl animate-flotar [animation-delay:-2s] motion-reduce:animate-none dark:opacity-15 lg:left-56" />
+      <div className="absolute -bottom-24 right-1/4 size-64 rounded-full bg-resalte opacity-30 blur-3xl animate-flotar [animation-delay:-4s] motion-reduce:animate-none dark:opacity-10" />
+    </div>
+  )
+}
+
+/** Sin `onRegistrar` no hay botón: el estado vacío de «Lo último» ya trae el suyo. */
+function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
+  const total = sumarMontos(props.cuentas.map((cuenta) => cuenta.saldo))
+  const negativo = Number(total) < 0
+  const cantidad = props.cuentas.length
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm font-medium text-secundario">
+          Saldo total{' '}
+          <Link
+            to="/cuentas"
+            className="rounded-full underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-acento/50"
+          >
+            en {cantidad} {cantidad === 1 ? 'cuenta' : 'cuentas'}
+          </Link>
+        </p>
+        <p
+          className={`text-5xl font-semibold tracking-tight break-words lg:text-6xl ${
+            negativo ? 'text-gasto' : ''
+          }`}
+        >
+          <MontoAnimado valor={total} />
+        </p>
+      </div>
+      {/* En PC ya está arriba en la barra lateral. */}
+      {props.onRegistrar && (
+        <Button size="lg" className="lg:hidden" onClick={props.onRegistrar}>
+          <Plus className="size-5" />
+          Registrar movimiento
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Lo gastado manda; lo ingresado va al lado, más pequeño. */
+function MesEnCurso({ resumen }: { resumen: Resumen }) {
+  const mes = nombreDelMes(resumen.desde)
+  const vacio = Number(resumen.total_gastos) === 0 && Number(resumen.total_ingresos) === 0
+
+  return (
+    <Card className="rounded-4xl p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-semibold">En {mes}</h2>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/reportes">
+            Ver reporte
+            <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      {vacio ? (
+        <p className="text-secundario">Este mes aún no hay gastos ni ingresos.</p>
+      ) : (
+        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
+          <div className="min-w-0">
+            <dt className="text-sm text-secundario">Gastado</dt>
+            <dd className="text-3xl font-semibold break-words text-gasto">
+              <span aria-hidden="true">− </span>
+              <MontoAnimado valor={resumen.total_gastos} />
+            </dd>
+          </div>
+          <div className="min-w-0 pb-1">
+            <dt className="text-sm text-secundario">Ingresado</dt>
+            <dd className="text-lg font-semibold break-words text-ingreso">
+              <span aria-hidden="true">+ </span>
+              <MontoAnimado valor={resumen.total_ingresos} />
+            </dd>
+          </div>
+        </dl>
+      )}
+    </Card>
+  )
+}
+
+function Recientes(props: {
+  movimientos: Movimiento[]
+  categorias: Categoria[]
+  cuentas: Cuenta[]
+  onRegistrar: () => void
+}) {
+  return (
+    <section aria-labelledby="titulo-recientes">
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">
+        <h2 id="titulo-recientes" className="text-sm font-semibold text-secundario">
+          Lo último
+        </h2>
+        {props.movimientos.length > 0 && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/movimientos">
+              Ver todos
+              <ArrowRight />
+            </Link>
+          </Button>
+        )}
+      </div>
+      {props.movimientos.length === 0 ? (
+        <EstadoVacio
+          accion={
+            <Button variant="secondary" onClick={props.onRegistrar}>
+              <Plus className="size-5" />
+              Registrar el primero
+            </Button>
+          }
+        >
+          Aún no hay movimientos. El primero puede ser el café de hoy.
+        </EstadoVacio>
+      ) : (
+        <Card className="overflow-hidden p-0">
+          <ul className="divide-y divide-borde">
+            {props.movimientos.map((movimiento) => (
+              <FilaReciente
+                key={movimiento.id}
+                movimiento={movimiento}
+                categoria={props.categorias.find((c) => c.id === movimiento.categoria_id)}
+                cuenta={props.cuentas.find((c) => c.id === movimiento.cuenta_id)}
+              />
+            ))}
+          </ul>
+        </Card>
+      )}
+    </section>
+  )
+}
+
+function FilaReciente(props: { movimiento: Movimiento; categoria?: Categoria; cuenta?: Cuenta }) {
+  const { movimiento } = props
+  const esIngreso = movimiento.tipo === 'ingreso'
+  const categoria = props.categoria?.nombre ?? ''
+
+  return (
+    <li className="flex items-baseline justify-between gap-3 px-5 py-3">
+      <div className="min-w-0">
+        <p className="font-medium break-words">{movimiento.descripcion || categoria}</p>
+        <p className="text-sm break-words text-secundario">
+          {formatearFecha(movimiento.fecha)}
+          {movimiento.descripcion && ` · ${categoria}`}
+          {props.cuenta && ` · ${props.cuenta.nombre}`}
+        </p>
+      </div>
+      <p
+        className={`shrink-0 font-semibold tabular-nums ${esIngreso ? 'text-ingreso' : 'text-gasto'}`}
+      >
+        <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
+        <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
+        {formatearCOP(movimiento.monto)}
+      </p>
+    </li>
+  )
+}

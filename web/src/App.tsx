@@ -7,6 +7,7 @@ import { ProveedorDeTema } from './lib/tema'
 import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
 import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
+import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
 import { Movimientos } from './paginas/Movimientos'
 import { Reportes } from './paginas/Reportes'
@@ -26,7 +27,7 @@ export function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route element={<Estructura />}>
-                <Route index element={<Navigate to="/movimientos" replace />} />
+                <Route index element={<Inicio />} />
                 <Route path="cuentas" element={<Cuentas />} />
                 <Route path="cuentas/:cuentaId" element={<DetalleDeCuenta />} />
                 <Route path="categorias" element={<Categorias />} />
