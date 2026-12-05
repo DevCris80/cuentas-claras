@@ -30,7 +30,8 @@ function ToggleGroupItem({
         'inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium',
         'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-acento/40',
         'hover:text-texto disabled:pointer-events-none disabled:opacity-50',
-        'data-[state=on]:bg-tarjeta data-[state=on]:text-texto data-[state=on]:shadow-suave',
+        'data-[state=on]:bg-seleccion-fondo data-[state=on]:text-seleccion-texto data-[state=on]:shadow-suave',
+        'data-[state=on]:hover:text-seleccion-texto',
         className,
       )}
       {...props}

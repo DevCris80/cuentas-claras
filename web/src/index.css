@@ -26,6 +26,7 @@
   --color-secundario: var(--texto-secundario);
   --color-acento: var(--acento);
   --color-sobre-acento: var(--sobre-acento);
+  --color-acento-hover: var(--acento-hover);
   --color-acento-texto: var(--acento-texto);
   --color-acento-suave: var(--acento-suave);
   --color-resalte: var(--resalte);
@@ -33,6 +34,8 @@
   --color-ingreso: var(--ingreso);
   --color-gasto: var(--gasto);
   --color-peligro: var(--peligro);
+  --color-peligro-hover: var(--peligro-hover);
+  --color-velo: var(--velo);
   --color-hover: var(--hover);
   --color-seleccion-fondo: var(--seleccion-fondo);
   --color-seleccion-texto: var(--seleccion-texto);
@@ -66,6 +69,10 @@
   --ingreso: #38714f;
   --gasto: #a4504a;
   --peligro: #a4504a;
+  /* Al pasar el puntero el relleno se oscurece, para no perder contraste con su texto. */
+  --acento-hover: color-mix(in srgb, var(--acento) 88%, black);
+  --peligro-hover: color-mix(in srgb, var(--peligro) 88%, black);
+  --velo: rgb(25 29 35 / 0.3);
   --sombra: 0 4px 20px -2px rgb(25 29 35 / 0.06);
   --sombra-flotante: 0 12px 40px -8px rgb(25 29 35 / 0.18);
   --hover: color-mix(in srgb, var(--resalte) 45%, var(--tarjeta));
@@ -95,6 +102,7 @@
   --ingreso: #8dc2a0;
   --gasto: #e0948c;
   --peligro: #a4504a;
+  --velo: rgb(0 0 0 / 0.6);
   --sombra: 0 4px 20px -2px rgb(0 0 0 / 0.35);
   --sombra-flotante: 0 12px 40px -8px rgb(0 0 0 / 0.55);
   --hover: color-mix(in srgb, var(--texto) 8%, var(--tarjeta));
@@ -139,17 +147,35 @@
   }
 }
 
-/* Toasts de Sonner con los tokens de la app. */
-[data-sonner-toaster] {
+/*
+ * Toasts de Sonner con los tokens de la app. Sonner inyecta su CSS sin capa, así que
+ * estas reglas van fuera de `@layer` y con `html` delante para ganarle en especificidad.
+ */
+html [data-sonner-toaster][data-sonner-theme] {
+  --border-radius: var(--radius-lg);
   --normal-bg: var(--tarjeta);
+  --normal-bg-hover: var(--tarjeta-elevada);
   --normal-text: var(--texto);
   --normal-border: var(--borde);
+  --normal-border-hover: var(--borde);
   --success-bg: var(--tarjeta);
   --success-text: var(--ingreso);
   --success-border: color-mix(in srgb, var(--ingreso) 30%, transparent);
   --error-bg: var(--tarjeta);
   --error-text: var(--gasto);
   --error-border: color-mix(in srgb, var(--gasto) 30%, transparent);
+  font-family: var(--font-sans);
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  box-shadow: var(--sombra-flotante);
+  font-size: 0.875rem;
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true']:focus-visible {
+  box-shadow:
+    var(--sombra-flotante),
+    0 0 0 2px var(--acento);
 }
 
 @media (prefers-reduced-motion: reduce) {

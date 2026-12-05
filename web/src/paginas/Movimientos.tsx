@@ -658,7 +658,7 @@ function FormularioDeMovimiento(props: {
           <p className="mb-1 text-sm font-medium text-secundario">Categoría</p>
           <ToggleGroup
             type="single"
-            value={categoriaElegida ? valores.categoria_id : undefined}
+            value={categoriaElegida ? valores.categoria_id : ''}
             aria-label="Categoría"
             className="flex w-full flex-wrap"
             onValueChange={(valor) => {

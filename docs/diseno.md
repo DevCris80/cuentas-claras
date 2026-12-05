@@ -1,6 +1,6 @@
 # Diseño — Cuentas Claras
 
-Identidad visual de la app. Los colores y las reglas de aquí son la fuente de verdad: el código los toma de las variables de tema de `web/src/index.css` y **nunca lleva un hex suelto**. Decisión y alternativas en `docs/adr/0006-identidad-visual-softly.md`.
+Identidad visual de la app. Los colores y las reglas de aquí son la fuente de verdad: el código los toma de las variables de tema de `web/src/index.css` y **nunca lleva un hex suelto**. La única excepción son los archivos estáticos que no pueden leer variables CSS (`index.html`, `manifest.webmanifest` y los SVG), que repiten valores de esta paleta. Decisión y alternativas en `docs/adr/0006-identidad-visual-softly.md`.
 
 ## Dirección
 

@@ -2,6 +2,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 import { useTema } from '@/lib/tema'
 
+/** Sus colores y formas salen de las reglas de Sonner en `index.css`. */
 function Toaster(props: ToasterProps) {
   const { tema } = useTema()
   const temaDeSonner = tema === 'claro' ? 'light' : tema === 'oscuro' ? 'dark' : 'system'
@@ -11,15 +12,7 @@ function Toaster(props: ToasterProps) {
       theme={temaDeSonner}
       position="top-center"
       closeButton
-      toastOptions={{
-        classNames: {
-          toast: 'rounded-2xl border-borde shadow-suave',
-          title: 'text-texto',
-          description: 'text-secundario',
-          actionButton: 'bg-acento text-sobre-acento rounded-full',
-          cancelButton: 'bg-tarjeta-elevada text-texto rounded-full',
-        },
-      }}
+      richColors
       {...props}
     />
   )

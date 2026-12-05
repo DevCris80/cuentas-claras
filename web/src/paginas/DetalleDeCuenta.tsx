@@ -105,13 +105,14 @@ export function DetalleDeCuenta() {
               return (
                 <li
                   key={`${renglon.clase}-${renglon.id}`}
-                  className={`px-4 py-3 ${renglon.afecta_saldo ? '' : 'opacity-60'}`}
+                  className="px-4 py-3"
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
                     <p
                       className={`shrink-0 font-semibold ${
-                        entra ? 'text-ingreso' : 'text-gasto'
+                        // Lo que no cambia el saldo va apagado, sin perder contraste.
+                        !renglon.afecta_saldo ? 'text-secundario' : entra ? 'text-ingreso' : 'text-gasto'
                       }`}
                     >
                       <span aria-hidden="true">{entra ? '+ ' : '− '}</span>

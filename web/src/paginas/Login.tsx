@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from 'react'
 import { Navigate } from 'react-router'
+import { toast } from 'sonner'
 
 import { Marca } from '../componentes/Marca'
 import { SelectorDeTema } from '../componentes/SelectorDeTema'
-import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { Input } from '../componentes/ui/input'
@@ -15,7 +15,6 @@ export function Login() {
   const sesion = useSesion()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
   if (sesion) return <Navigate to="/" replace />
@@ -23,10 +22,9 @@ export function Login() {
   async function iniciarSesion(evento: FormEvent) {
     evento.preventDefault()
     setEnviando(true)
-    setError(null)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
-      setError(
+      toast.error(
         error.status === 400 ? 'Correo o contraseña incorrectos' : 'No se pudo iniciar sesión',
       )
     }
@@ -73,11 +71,6 @@ export function Login() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          {error && (
-            <Alert variant="destructivo">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
           <Button className="w-full" type="submit" disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </Button>

@@ -57,7 +57,7 @@ export function Reportes() {
       <Card className="space-y-4 p-5">
         <ToggleGroup
           type="single"
-          value={atajoElegido?.nombre}
+          value={atajoElegido?.nombre ?? ''}
           aria-label="Período"
           className="grid w-full grid-cols-3"
           onValueChange={(nombre) => {
@@ -130,6 +130,8 @@ function ResumenDelPeriodo({ resumen }: { resumen: Resumen }) {
                 balance < 0 ? 'text-gasto' : balance > 0 ? 'text-ingreso' : 'text-texto'
               }`}
             >
+              {/* El balance negativo ya trae su signo; el positivo lo lleva aparte. */}
+              {balance > 0 && <span aria-hidden="true">+ </span>}
               <MontoAnimado valor={resumen.balance} />
             </dd>
             {!sinMovimientos && (
@@ -204,6 +206,7 @@ function Desglose(props: {
   // La barra de cada fila es proporcional a la de la fila más grande.
   const mayor = Math.max(...props.filas.map((fila) => Number(fila.total)))
   const colorDeMonto = props.tipo === 'gasto' ? 'text-gasto' : 'text-ingreso'
+  const signo = props.tipo === 'gasto' ? '−' : '+'
   const colorDeBarra = props.tipo === 'gasto' ? 'bg-gasto' : 'bg-ingreso'
 
   return (
@@ -224,6 +227,8 @@ function Desglose(props: {
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="min-w-0 font-medium break-words">{fila.nombre}</p>
                   <p className={`shrink-0 font-semibold tabular-nums ${colorDeMonto}`}>
+                    <span aria-hidden="true">{signo} </span>
+                    <span className="sr-only">{props.tipo === 'gasto' ? 'Gasto: ' : 'Ingreso: '}</span>
                     {formatearCOP(fila.total)}
                   </p>
                 </div>

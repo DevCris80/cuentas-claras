@@ -15,14 +15,14 @@ const variantesDeBoton = cva(
   {
     variants: {
       variant: {
-        default: 'bg-acento text-sobre-acento shadow-suave hover:bg-acento/90',
+        default: 'bg-acento text-sobre-acento shadow-suave hover:bg-acento-hover',
         secondary:
           'bg-tarjeta-elevada text-texto shadow-suave hover:bg-tarjeta-elevada/80',
         outline:
           'border border-borde bg-tarjeta text-texto shadow-suave hover:bg-tarjeta-elevada/50',
         ghost: 'text-acento-texto hover:bg-hover hover:text-texto',
         'ghost-destructive': 'text-gasto hover:bg-gasto/10',
-        destructive: 'bg-peligro text-sobre-acento shadow-suave hover:bg-peligro/90',
+        destructive: 'bg-peligro text-sobre-acento shadow-suave hover:bg-peligro-hover',
         link: 'text-acento-texto underline-offset-4 hover:underline',
       },
       size: {
