@@ -10,7 +10,6 @@ import { IconoDeCategoria, NombreDeCuenta } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
-import { Skeleton } from '../componentes/ui/skeleton'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
@@ -74,15 +73,7 @@ export function DetalleDeCuenta() {
         </Alert>
       )}
 
-      {cuenta.isPending && !error && (
-        <Card className="animate-asomar space-y-3 p-5" aria-hidden="true">
-          <div className="flex items-start justify-between gap-3">
-            <Skeleton className="h-6 w-2/5" />
-            <Skeleton className="h-6 w-28" />
-          </div>
-          <Skeleton className="h-3 w-3/5" />
-        </Card>
-      )}
+      {cuenta.isPending && !error && <Cargando forma="cuenta" />}
 
       {cuenta.data && (
         <Card className="p-5">

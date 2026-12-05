@@ -222,7 +222,8 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
 
       <PanelAdaptable
         abierto={editando}
-        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending}
         titulo="Editar categoría"
       >
         <form onSubmit={guardar} className="space-y-4">

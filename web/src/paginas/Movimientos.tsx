@@ -418,7 +418,8 @@ function FilaDeMovimiento(props: {
     >
       <PanelAdaptable
         abierto={editando}
-        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending}
         titulo="Editar movimiento"
       >
         <FormularioDeMovimiento

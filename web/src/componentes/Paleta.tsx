@@ -142,11 +142,13 @@ export function SelectorDeIcono({
   color: Color
   onCambiar: (icono: Icono) => void
 }) {
-  const elegido: CSSProperties = {
+  // El aro va con `inset-ring` y no con un `boxShadow` en línea: este taparía el aro de
+  // foco, que también es una sombra.
+  const elegido = {
+    '--tono': tonoDe(color),
     color: tonoDe(color),
     backgroundColor: `color-mix(in srgb, ${tonoDe(color)} 16%, var(--tarjeta))`,
-    boxShadow: `inset 0 0 0 2px ${tonoDe(color)}`,
-  }
+  } as CSSProperties
   return (
     <ToggleGroup
       type="single"
@@ -161,7 +163,10 @@ export function SelectorDeIcono({
           value={icono}
           aria-label={nombre}
           title={nombre}
-          className="aspect-square h-auto p-0"
+          className={cn(
+            'aspect-square h-auto p-0',
+            valor === icono && 'inset-ring-2 inset-ring-(--tono)',
+          )}
           style={valor === icono ? elegido : undefined}
         >
           <Dibujo className="size-5" />

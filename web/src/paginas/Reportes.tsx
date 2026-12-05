@@ -10,7 +10,6 @@ import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Card } from '../componentes/ui/card'
 import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
-import { Skeleton } from '../componentes/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES } from '../lib/consultas'
@@ -97,9 +96,9 @@ export function Reportes() {
           </div>
         </div>
         {problema && (
-          <Alert variant="destructivo">
-            <AlertDescription>{problema}</AlertDescription>
-          </Alert>
+          <p className="text-sm text-gasto" role="alert">
+            {problema}
+          </p>
         )}
       </Card>
 
@@ -108,19 +107,7 @@ export function Reportes() {
           <AlertDescription>{resumen.error.message}</AlertDescription>
         </Alert>
       )}
-      {!problema && resumen.isPending && (
-        <div className="animate-asomar space-y-5">
-          <Card className="space-y-4 p-5" aria-hidden="true">
-            <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="h-9 w-48" />
-            <div className="grid grid-cols-2 gap-3">
-              <Skeleton className="h-6 w-28" />
-              <Skeleton className="h-6 w-28" />
-            </div>
-          </Card>
-          <Cargando forma="lista" />
-        </div>
-      )}
+      {!problema && resumen.isPending && <Cargando forma="reporte" />}
       {!problema && resumen.data && <ResumenDelPeriodo resumen={resumen.data} />}
     </section>
   )

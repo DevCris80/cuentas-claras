@@ -26,6 +26,7 @@ import {
 } from './componentes/ui/dropdown-menu'
 import { pantallaDe } from './lib/aparicion'
 import type { ContextoDeEstructura } from './lib/estructura'
+import { vigilarFoco } from './lib/foco'
 import { supabase } from './lib/supabase'
 import { cn } from './lib/utilidades'
 import { useSesion } from './sesion'
@@ -88,8 +89,12 @@ export function Estructura() {
             </div>
           </header>
 
-          {/* Abajo deja libre el alto de la barra flotante más el área segura de iOS. */}
-          <main className="flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
+          {/* Abajo deja libre el alto de la barra flotante más el área segura de iOS. Recibe
+              el foco cuando desaparece lo que lo tenía (`lib/foco.ts`). */}
+          <main
+            ref={vigilarFoco}
+            tabIndex={-1}
+            className="flex-1 px-4 outline-none pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
             <Aparicion key={pantallaDe(pathname)} pantalla={pantallaDe(pathname)}>
               <Outlet
                 context={

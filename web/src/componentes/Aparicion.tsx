@@ -15,7 +15,7 @@ export function Aparicion({ pantalla, children }: { pantalla: string; children: 
   useEffect(() => visitas.marcar(pantalla), [pantalla])
 
   return (
-    <div className={animar ? 'animate-aparecer motion-reduce:animate-none' : undefined}>
+    <div className={animar ? 'relative animate-aparecer motion-reduce:animate-none' : undefined}>
       {children}
     </div>
   )

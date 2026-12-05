@@ -18,7 +18,8 @@ export function ConfirmarEliminacion(props: {
   return (
     <PanelAdaptable
       abierto={props.abierto}
-      onCambiarAbierto={(abierto) => !props.eliminando && props.onCambiarAbierto(abierto)}
+      onCambiarAbierto={props.onCambiarAbierto}
+      ocupado={props.eliminando}
       titulo={props.titulo}
       descripcion={props.children}
     >

@@ -81,11 +81,41 @@ function Inicio() {
   )
 }
 
+function Cuenta() {
+  return (
+    <Card className="space-y-3 p-5">
+      <div className="flex items-start justify-between gap-3">
+        <Skeleton className="h-6 w-2/5" />
+        <Skeleton className="h-6 w-28" />
+      </div>
+      <Skeleton className="h-3 w-3/5" />
+    </Card>
+  )
+}
+
+function Reporte() {
+  return (
+    <div className="space-y-5">
+      <Card className="space-y-4 p-5">
+        <Skeleton className="h-3 w-1/3" />
+        <Skeleton className="h-9 w-48" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-6 w-28" />
+        </div>
+      </Card>
+      <Filas cantidad={4} />
+    </div>
+  )
+}
+
 const FORMAS = {
   lista: () => <Filas cantidad={4} />,
   tarjetas: Tarjetas,
   formulario: Formulario,
   inicio: Inicio,
+  cuenta: Cuenta,
+  reporte: Reporte,
 }
 
 /**

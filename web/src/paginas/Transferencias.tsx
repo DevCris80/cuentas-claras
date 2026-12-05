@@ -67,7 +67,14 @@ export function Transferencias() {
     <section className="space-y-5">
       <h1 className="text-xl font-semibold">Transferencias</h1>
 
-      {(cuentas.isPending || transferencias.isPending) && !error && <Cargando forma="lista" />}
+      {(cuentas.isPending || transferencias.isPending) && !error && (
+        <div className="space-y-5">
+          <Card className="p-5">
+            <Cargando forma="formulario" />
+          </Card>
+          <Cargando forma="lista" />
+        </div>
+      )}
       {error && (
         <Alert variant="destructivo">
           <AlertDescription>{error.message}</AlertDescription>
@@ -191,7 +198,8 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
 
       <PanelAdaptable
         abierto={editando}
-        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending}
         titulo="Editar transferencia"
       >
         <FormularioDeTransferencia

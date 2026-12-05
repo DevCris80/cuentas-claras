@@ -60,7 +60,8 @@ export function Cuentas() {
 
       <PanelAdaptable
         abierto={creando}
-        onCambiarAbierto={(abierto) => !crear.isPending && setCreando(abierto)}
+        onCambiarAbierto={setCreando}
+        ocupado={crear.isPending}
         titulo="Nueva cuenta"
       >
         <FormularioDeCuenta
@@ -86,7 +87,9 @@ export function Cuentas() {
         </Alert>
       )}
       {cuentas.data?.length === 0 && (
-        <EstadoVacio accion={<Button onClick={() => setCreando(true)}>Crear mi primera cuenta</Button>}>
+        <EstadoVacio
+          accion={<Button onClick={() => setCreando(true)}>Crear mi primera cuenta</Button>}
+        >
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
         </EstadoVacio>
       )}
@@ -170,7 +173,8 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
 
       <PanelAdaptable
         abierto={editando}
-        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending}
         titulo="Editar cuenta"
       >
         <FormularioDeCuenta

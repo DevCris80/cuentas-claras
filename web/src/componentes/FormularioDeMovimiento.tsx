@@ -14,6 +14,7 @@ import {
   type ValoresDeMovimiento,
 } from '@/lib/movimientos'
 import { CampoMonto } from './CampoMonto'
+import { EstadoVacio } from './EstadoVacio'
 import { NombreDeCuenta, IconoSuelto } from './Paleta'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
@@ -188,13 +189,15 @@ export function FormularioDeMovimiento(props: {
       </div>
 
       {delTipo.length === 0 ? (
-        <p className="rounded-2xl bg-tarjeta-elevada px-4 py-3 text-sm text-secundario">
-          Aún no tienes categorías de {valores.tipo}.{' '}
-          <Link className="font-medium text-acento-texto underline" to="/categorias">
-            Crea una en Categorías
-          </Link>
-          .
-        </p>
+        <EstadoVacio
+          accion={
+            <Button asChild variant="secondary">
+              <Link to="/categorias">Crear una categoría</Link>
+            </Button>
+          }
+        >
+          Aún no tienes categorías de {valores.tipo}.
+        </EstadoVacio>
       ) : (
         <div>
           <p className="mb-1 text-sm font-medium text-secundario">Categoría</p>

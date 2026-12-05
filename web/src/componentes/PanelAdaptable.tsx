@@ -1,5 +1,6 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
+import { enfocarContenido } from '@/lib/foco'
 import { useEsPantallaAncha } from '@/lib/pantalla'
 import {
   Dialog,
@@ -31,15 +32,26 @@ function elementoQueAbrio(): HTMLElement | null {
 /**
  * Un flujo que se abre encima de la pantalla (registrar, editar, filtrar, confirmar): un
  * drawer táctil de Vaul en el celular y un `Dialog` en PC, con el mismo contenido.
+ * Con `ocupado` (mientras guarda o elimina) no se cierra: ni con Escape, ni tocando fuera,
+ * ni deslizando el drawer.
  */
 export function PanelAdaptable(props: {
   abierto: boolean
   onCambiarAbierto: (abierto: boolean) => void
   titulo: string
   descripcion?: ReactNode
+  ocupado?: boolean
   children: ReactNode
 }) {
-  const ancha = useEsPantallaAncha()
+  // Abierto, se queda con la forma con que se abrió: pasar de drawer a `Dialog` al girar
+  // una tableta volvería a montar el contenido y perdería lo escrito.
+  const anchaAhora = useEsPantallaAncha()
+  const [anchaAlAbrir, setAnchaAlAbrir] = useState(anchaAhora)
+  if (!props.abierto && anchaAlAbrir !== anchaAhora) setAnchaAlAbrir(anchaAhora)
+  const ancha = props.abierto ? anchaAlAbrir : anchaAhora
+  const cambiarAbierto = (abierto: boolean) => {
+    if (!props.ocupado) props.onCambiarAbierto(abierto)
+  }
   // Se abre sin `Trigger` (el «+», «Editar»...): Radix no sabe a quién devolver el foco al
   // cerrar. Se guarda quién lo tenía al abrir, antes de que el panel lo tome.
   const quienAbrio = useRef<HTMLElement | null>(null)
@@ -48,11 +60,11 @@ export function PanelAdaptable(props: {
       quienAbrio.current = elementoQueAbrio()
     },
     onCloseAutoFocus: (evento: Event) => {
+      evento.preventDefault()
       const elemento = quienAbrio.current
-      if (elemento?.isConnected) {
-        evento.preventDefault()
-        elemento.focus()
-      }
+      // Quien lo abrió pudo desaparecer (el estado vacío al crear la primera cuenta).
+      if (elemento?.isConnected) elemento.focus()
+      else enfocarContenido()
     },
   }
   // Sin descripción, Radix pide decir explícitamente que no la hay.
@@ -60,7 +72,7 @@ export function PanelAdaptable(props: {
 
   if (ancha) {
     return (
-      <Dialog open={props.abierto} onOpenChange={props.onCambiarAbierto}>
+      <Dialog open={props.abierto} onOpenChange={cambiarAbierto}>
         <DialogContent {...sinDescripcion} {...foco} className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader className="pr-8">
             <DialogTitle>{props.titulo}</DialogTitle>
@@ -73,8 +85,14 @@ export function PanelAdaptable(props: {
   }
 
   return (
-    // `autoFocus`: sin él, Vaul deja el foco fuera del drawer al abrirlo.
-    <Drawer open={props.abierto} onOpenChange={props.onCambiarAbierto} autoFocus>
+    // `autoFocus`: sin él, Vaul deja el foco fuera del drawer al abrirlo. `dismissible`:
+    // si Vaul no sabe que no puede cerrarse, deslizarlo lo deja a medio cerrar.
+    <Drawer
+      open={props.abierto}
+      onOpenChange={cambiarAbierto}
+      dismissible={!props.ocupado}
+      autoFocus
+    >
       <DrawerContent {...sinDescripcion} {...foco}>
         <DrawerHeader>
           <DrawerTitle>{props.titulo}</DrawerTitle>

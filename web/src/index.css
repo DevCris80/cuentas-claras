@@ -31,8 +31,9 @@
 
   /*
    * La pantalla entera sube 30px y aparece, una sola vez por sesión (`lib/aparicion.ts`).
-   * `backwards` y no `both`: un `transform` que se quede puesto volvería relativo a la
-   * pantalla lo que va `fixed` dentro (las manchas del inicio).
+   * Sube con `top` (el envoltorio es `relative`) y no con `transform`: un `transform`, aun
+   * mientras dura, vuelve relativo al envoltorio lo que va `fixed` dentro (las manchas del
+   * inicio), que saltarían a su sitio al terminar.
    */
   --animate-aparecer: aparecer 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 
@@ -48,11 +49,11 @@
   @keyframes aparecer {
     from {
       opacity: 0;
-      transform: translateY(30px);
+      top: 30px;
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      top: 0;
     }
   }
 }

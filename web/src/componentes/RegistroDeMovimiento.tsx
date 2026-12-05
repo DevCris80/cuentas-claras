@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { useCategorias, useCuentas } from '@/lib/consultas'
 import { Cargando } from './Cargando'
+import { EstadoVacio } from './EstadoVacio'
 import { RegistroRapido } from './FormularioDeMovimiento'
 import { PanelAdaptable } from './PanelAdaptable'
 import { Alert, AlertDescription } from './ui/alert'
@@ -41,12 +42,15 @@ function ContenidoDelRegistro({ onRegistrado }: { onRegistrado: () => void }) {
   if (!(cuentas.data && categorias.data)) return <Cargando forma="formulario" />
   if (cuentas.data.length === 0) {
     return (
-      <div className="space-y-4">
-        <p className="text-secundario">Para registrar un movimiento primero necesitas una cuenta.</p>
-        <Button asChild className="w-full">
-          <Link to="/cuentas">Crear mi primera cuenta</Link>
-        </Button>
-      </div>
+      <EstadoVacio
+        accion={
+          <Button asChild>
+            <Link to="/cuentas">Crear mi primera cuenta</Link>
+          </Button>
+        }
+      >
+        Para registrar un movimiento primero necesitas una cuenta.
+      </EstadoVacio>
     )
   }
   return (
