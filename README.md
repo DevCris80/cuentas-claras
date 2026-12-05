@@ -44,6 +44,7 @@ Otros comandos, todos desde la raíz:
 | Comando | Qué hace |
 |---|---|
 | `npm test` | Tests de la API contra el Postgres y el Auth locales |
+| `npm --prefix web test` | Tests de las funciones puras del frontend |
 | `npm run check` | Lint y tipos de `api/` y `web/` |
 | `npm run migrar` | Aplica las migraciones pendientes a la base de desarrollo |
 | `npm --prefix web run gen:api` | Regenera `web/src/api/schema.d.ts` tras cambiar la API |
@@ -58,9 +59,12 @@ cd api && uv run alembic revision --autogenerate --rev-id 0003_slug -m "describe
 
 ## Tests
 
-Un solo seam: HTTP contra la API real, con un JWT real emitido por el Supabase Auth local.
-Los tests usan su propia base de datos (`cuentas_claras_test`) dentro del mismo Postgres, así
-que nunca tocan los datos de desarrollo.
+Los tests de la API van a un solo seam: HTTP contra la API real, con un JWT real emitido por
+el Supabase Auth local. Los tests usan su propia base de datos (`cuentas_claras_test`) dentro
+del mismo Postgres, así que nunca tocan los datos de desarrollo.
+
+Las funciones puras del frontend (formato, lectura y conversión de montos) son la excepción:
+tienen pruebas unitarias con el runner de Node (`npm --prefix web test`).
 
 ## Configuración
 

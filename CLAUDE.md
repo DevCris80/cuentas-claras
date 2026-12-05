@@ -20,4 +20,4 @@ Layout, setup and commands are in `README.md`. From the repo root:
 - `npm run check` — lint and typecheck for `api/` and `web/`.
 - After changing the API, regenerate the frontend types: `npm --prefix web run gen:api`.
 
-Tests go at one seam only: HTTP against the real API with a real Supabase JWT (fixtures in `api/tests/conftest.py`). No ORM or database mocks. Domain identifiers in code are Spanish, as in `CONTEXT.md`.
+Tests go at one seam only: HTTP against the real API with a real Supabase JWT (fixtures in `api/tests/conftest.py`). No ORM or database mocks. The frontend's pure functions (monto formatting, reading and conversion) are the exception: they have unit tests in `web/src/lib/*.test.ts`, run with `npm --prefix web test`. Domain identifiers in code are Spanish, as in `CONTEXT.md`.
