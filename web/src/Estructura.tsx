@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   ChartPie,
   Ellipsis,
+  House,
   LogOut,
   Plus,
   ReceiptText,
@@ -22,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './componentes/ui/dropdown-menu'
+import type { ContextoDeEstructura } from './lib/estructura'
 import { supabase } from './lib/supabase'
 import { cn } from './lib/utilidades'
 import { useSesion } from './sesion'
@@ -31,9 +33,10 @@ import { useSesion } from './sesion'
  * solo caben las `principal` en la barra; las demás quedan en «Más».
  */
 const SECCIONES = [
+  { ruta: '/', nombre: 'Inicio', Icono: House, principal: true },
   { ruta: '/movimientos', nombre: 'Movimientos', Icono: ReceiptText, principal: true },
   { ruta: '/cuentas', nombre: 'Cuentas', Icono: WalletMinimal, principal: true },
-  { ruta: '/reportes', nombre: 'Reportes', Icono: ChartPie, principal: true },
+  { ruta: '/reportes', nombre: 'Reportes', Icono: ChartPie, principal: false },
   { ruta: '/transferencias', nombre: 'Transferir', Icono: ArrowLeftRight, principal: false },
   { ruta: '/categorias', nombre: 'Categorías', Icono: Tags, principal: false },
 ]
@@ -83,7 +86,11 @@ export function Estructura() {
 
           {/* Abajo deja libre el alto de la barra flotante más el área segura de iOS. */}
           <main className="flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
-            <Outlet />
+            <Outlet
+              context={
+                { abrirRegistro: () => setRegistroAbierto(true) } satisfies ContextoDeEstructura
+              }
+            />
           </main>
         </div>
       </div>
@@ -118,6 +125,7 @@ function BarraLateral(props: { onRegistrar: () => void; onCerrarSesion: () => vo
             <li key={ruta}>
               <NavLink
                 to={ruta}
+                end={ruta === '/'}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-full px-4 py-2.5 font-medium transition-colors',
@@ -214,6 +222,7 @@ function ItemDeBarra({ ruta, nombre, Icono }: (typeof SECCIONES)[number]) {
     <li className="flex min-w-0 flex-1">
       <NavLink
         to={ruta}
+        end={ruta === '/'}
         className={({ isActive }) =>
           cn(ESTILO_DE_ITEM, isActive ? 'font-semibold text-texto' : 'text-secundario')
         }
