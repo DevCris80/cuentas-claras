@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { SlidersHorizontal } from 'lucide-react'
+import { Ellipsis, Pencil, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -16,6 +16,12 @@ import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Badge } from '../componentes/ui/badge'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../componentes/ui/dropdown-menu'
 import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
 import {
@@ -385,27 +391,34 @@ function FilaDeMovimiento(props: {
       categoria={categoria}
       cuenta={props.cuentas.find((c) => c.id === movimiento.cuenta_id)}
       acciones={
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Editar ${titulo}`}
-            onClick={() => {
-              editar.reset()
-              setEditando(true)
-            }}
-          >
-            Editar
-          </Button>
-          <Button
-            variant="ghost-destructive"
-            size="sm"
-            aria-label={`Eliminar ${titulo}`}
-            onClick={() => setEliminando(true)}
-          >
-            Eliminar
-          </Button>
-        </>
+        // Un solo botón: en el celular los detalles necesitan el ancho de la fila.
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              aria-label={`Acciones de ${titulo}`}
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onSelect={() => {
+                editar.reset()
+                setEditando(true)
+              }}
+            >
+              <Pencil className="size-4 text-secundario" />
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-gasto" onSelect={() => setEliminando(true)}>
+              <Trash2 className="size-4" />
+              Eliminar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       }
     >
       <PanelAdaptable

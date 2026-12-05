@@ -30,6 +30,8 @@ function SelectTrigger({
         'data-[placeholder]:text-secundario',
         'focus-visible:border-acento focus-visible:ring-2 focus-visible:ring-acento/20',
         'disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+        // El valor elegido ocupa una sola línea: si no cabe, se corta con puntos suspensivos.
+        '[&>span]:min-w-0 [&>span]:truncate',
         className,
       )}
       {...props}

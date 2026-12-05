@@ -17,6 +17,18 @@ import {
 } from './ui/drawer'
 
 /**
+ * Quién tiene el foco al abrir el panel. Si es la opción de un menú (que desaparece al
+ * elegirla), el botón que abrió ese menú: Radix lo enlaza con `aria-labelledby`.
+ */
+function elementoQueAbrio(): HTMLElement | null {
+  const activo = document.activeElement
+  if (!(activo instanceof HTMLElement)) return null
+  const menu = activo.closest('[role="menu"]')
+  const disparador = menu && document.getElementById(menu.getAttribute('aria-labelledby') ?? '')
+  return disparador ?? activo
+}
+
+/**
  * Un flujo que se abre encima de la pantalla (registrar, editar, filtrar, confirmar): un
  * drawer táctil de Vaul en el celular y un `Dialog` en PC, con el mismo contenido.
  */
@@ -33,8 +45,7 @@ export function PanelAdaptable(props: {
   const quienAbrio = useRef<HTMLElement | null>(null)
   const foco = {
     onOpenAutoFocus: () => {
-      quienAbrio.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
+      quienAbrio.current = elementoQueAbrio()
     },
     onCloseAutoFocus: (evento: Event) => {
       const elemento = quienAbrio.current

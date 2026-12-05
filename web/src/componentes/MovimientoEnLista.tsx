@@ -45,7 +45,7 @@ export function MovimientoEnLista(props: {
             {formatearCOP(movimiento.monto)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 text-sm break-words text-secundario">
             {formatearFecha(movimiento.fecha)}
             {movimiento.descripcion && ` · ${nombreDeCategoria}`}
@@ -56,7 +56,7 @@ export function MovimientoEnLista(props: {
               </>
             )}
           </p>
-          {props.acciones && <div className="-mr-2 ml-auto flex shrink-0">{props.acciones}</div>}
+          {props.acciones && <div className="-my-1 -mr-2 flex shrink-0">{props.acciones}</div>}
         </div>
       </div>
       {props.children}

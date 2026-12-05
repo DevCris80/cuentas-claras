@@ -69,7 +69,7 @@ export function PuntoDeColor({ color, className }: { color: Color; className?: s
 
 /**
  * El nombre de una `Cuenta` con su punto de color delante. Un nombre largo baja de línea
- * en vez de salirse o tapar lo que tiene al lado.
+ * en vez de salirse o tapar lo que tiene al lado (en un selector cerrado, se corta).
  */
 export function NombreDeCuenta({
   cuenta,
@@ -81,9 +81,12 @@ export function NombreDeCuenta({
   punto?: string
 }) {
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-1.5 break-words', className)}>
+    <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5', className)}>
       <PuntoDeColor color={cuenta.color} className={punto} />
-      <span className="min-w-0">{cuenta.nombre}</span>
+      {/* En el botón de un selector va en una sola línea, cortada si no cabe. */}
+      <span className="min-w-0 break-words in-data-[slot=select-trigger]:truncate">
+        {cuenta.nombre}
+      </span>
     </span>
   )
 }

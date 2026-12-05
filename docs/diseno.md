@@ -8,7 +8,7 @@ Estilo "Softly": calmado, táctil y sobrio, como una sala de estar digital. Píl
 
 - **Tipografía**: Outfit para todo (títulos con tracking `-0.025em`, solo minúsculas tipo oración). Reenie Beanie solo para acentos pequeños, como mensajes de estados vacíos. Ambas instaladas con `@fontsource`, sin pedidos a Google Fonts.
 - **Grano**: capa fija sobre toda la app, estática, `feTurbulence` (baseFrequency 0.65), `mix-blend-mode: overlay`, opacidad 0.10–0.15 (no el 0.35 del diseño original: ensucia los números), `pointer-events: none`.
-- **Movimiento**: aparición suave (`translateY` 30px → 0, opacidad 0 → 1, 0.8 s) solo en la primera carga de cada pantalla, nunca fila por fila en listas largas. Manchas de fondo difuminadas flotando (6 s, ±10px) solo en la pantalla de inicio. Todo se desactiva con `prefers-reduced-motion`.
+- **Movimiento**: aparición suave (`translateY` 30px → 0, opacidad 0 → 1, 0.8 s) de la pantalla entera, solo la primera vez que se abre cada pantalla en la sesión (volver a ella no la repite; el detalle de cualquier cuenta cuenta como una sola pantalla: `lib/aparicion.ts` y `componentes/Aparicion.tsx`). Nunca fila por fila en listas largas. Manchas de fondo difuminadas flotando (6 s, ±10px) solo en la pantalla de inicio. Saldos y totales cambian con `NumberFlow` (`MontoAnimado`). Todo se desactiva con `prefers-reduced-motion`: la regla global de `index.css` y `NumberFlow` por sí solo.
 - **Fuera de alcance por ahora**: landing page (testimonios, lista de espera, preguntas frecuentes). Es la Fase 6 del roadmap.
 
 ## Paleta base
@@ -63,7 +63,8 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 | grafito | `#5A606B` | `#AAB0BB` |
 
 - El ícono se elige de un conjunto pequeño de `lucide` (16: etiqueta, comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, trabajo, ahorro, familia, mascotas, viajes). El nombre que guarda la API se traduce a su dibujo en `web/src/lib/paleta.ts`.
-- El ícono va sobre una píldora del color al 16 %; el color de la `Cuenta`, como un punto junto a su nombre. Siempre al lado del nombre: el color nunca es lo único que identifica.
+- El ícono va sobre una píldora del color al 16 % (`IconoDeCategoria` en listas, `IconoSuelto` más pequeño dentro de opciones); el color de la `Cuenta`, como un punto junto a su nombre (`NombreDeCuenta`, que baja de línea si el nombre es largo). Siempre al lado del nombre: el color nunca es lo único que identifica.
+- En el selector de ícono, el elegido se ve como quedará: con el color elegido, sobre su píldora al 16 % y con un aro del mismo tono.
 - Lo que ya existía recibe un color por defecto: la migración los reparte en orden de creación para que las gráficas no salgan de un solo tono. Lo nuevo propone el primer color que nadie usa.
 
 ## Números y montos
@@ -101,6 +102,17 @@ Para evitar el aspecto genérico de componentes hechos a mano y cuidar accesibil
   - **Vaul** para drawers táctiles en móvil (ej. botón `+` de registrar movimiento y filtros). En PC los flujos equivalentes usan `Dialog` de `shadcn/ui`.
   - **NumberFlow** para animar cambios en saldos y totales, desactivado si `prefers-reduced-motion` está activo.
 - **Sin librerías flashy**: no se instalan librerías de efectos pesados (Aceternity, Magic UI); la atmósfera visual viene del grano sutil y las manchas suaves en inicio.
+
+## Patrones de pantalla
+
+Lo que comparten las pantallas, para que las de la Fase 2 sigan igual:
+
+- **Flujos encima de la pantalla**: registrar, editar, filtrar, crear una cuenta y confirmar una eliminación se abren en `PanelAdaptable`: drawer de Vaul en móvil y `Dialog` en PC, con el mismo contenido. Toma el foco al abrir y lo devuelve al botón que lo abrió. Nada se edita dentro de la fila de una lista.
+- **Eliminar** siempre pregunta antes (`ConfirmarEliminacion`), con lo que se va a borrar y "No se puede deshacer".
+- **Avisos**: confirmaciones y errores de guardar van en toasts de Sonner. Solo quedan en la pantalla los errores de un campo (junto al campo, `role="alert"`) y el error al cargar una pantalla (`Alert`).
+- **Carga**: esqueletos con la forma de lo que va a llegar (`Cargando`: lista, tarjetas, formulario o inicio), que asoman tras 0,25 s para no parpadear si la API responde rápido. Nunca un "Cargando…" suelto.
+- **Vacíos**: `EstadoVacio`, con el acento manuscrito de Reenie Beanie y, cuando hay algo que hacer, el botón para hacerlo (crear la primera cuenta, limpiar los filtros...).
+- **Listas**: una tarjeta con filas separadas por un borde; cada fila lleva el ícono o el punto de color, el nombre y el monto con signo. Las acciones van como botones `ghost` pequeños; en las filas de `Movimiento` (`MovimientoEnLista`), que en el celular necesitan todo el ancho para sus detalles, van en un menú «⋯». Un selector cerrado muestra su valor en una sola línea, cortado si no cabe.
 
 ## Restricciones anti-slop
 
