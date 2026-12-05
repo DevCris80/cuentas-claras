@@ -3,8 +3,9 @@ import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { CampoMonto } from '../componentes/CampoMonto'
 import { api, pedir } from '../lib/api'
-import { formatearCOP, MONTO_MAXIMO, montoParaCampo } from '../lib/dinero'
+import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
@@ -149,7 +150,7 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
           inicial={{
             cuenta_origen_id: transferencia.cuenta_origen_id,
             cuenta_destino_id: transferencia.cuenta_destino_id,
-            monto: montoParaCampo(transferencia.monto),
+            monto: montoDesdeAPI(transferencia.monto),
             fecha: transferencia.fecha,
             descripcion: transferencia.descripcion,
           }}
@@ -244,6 +245,7 @@ function FormularioDeTransferencia(props: {
 }) {
   const id = useId()
   const [valores, setValores] = useState(props.inicial)
+  const [faltaMonto, setFaltaMonto] = useState(false)
 
   function cambiar(cambios: Partial<ValoresDeTransferencia>) {
     setValores({ ...valores, ...cambios })
@@ -259,7 +261,16 @@ function FormularioDeTransferencia(props: {
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
-    props.onGuardar({ ...valores, descripcion: valores.descripcion.trim() })
+    const monto = montoParaAPI(valores.monto)
+    if (monto === '' || Number(monto) <= 0) {
+      setFaltaMonto(true)
+      return
+    }
+    props.onGuardar({
+      ...valores,
+      monto,
+      descripcion: valores.descripcion.trim(),
+    })
   }
 
   return (
@@ -307,19 +318,21 @@ function FormularioDeTransferencia(props: {
           <label className="etiqueta" htmlFor={`${id}-monto`}>
             Monto (COP)
           </label>
-          <input
+          <CampoMonto
             id={`${id}-monto`}
-            className="campo"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            max={MONTO_MAXIMO}
-            placeholder="200000"
+            valor={valores.monto}
+            onCambiar={(monto) => {
+              cambiar({ monto })
+              setFaltaMonto(false)
+            }}
+            placeholder="200.000"
             required
-            value={valores.monto}
-            onChange={(e) => cambiar({ monto: e.target.value })}
           />
+          {faltaMonto && (
+            <p className="mt-2 text-sm text-red-700" role="alert">
+              Escribe un monto mayor que cero.
+            </p>
+          )}
         </div>
         <div>
           <label className="etiqueta" htmlFor={`${id}-fecha`}>

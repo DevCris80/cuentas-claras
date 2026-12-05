@@ -27,11 +27,6 @@ export function formatearCOP(monto: string | number): string {
   return (Number.isInteger(valor) ? formatoCOP : formatoCOPConCentavos).format(valor)
 }
 
-/** El monto de la API listo para un `<input type="number">`: sin los centavos si son cero. */
-export function montoParaCampo(monto: string): string {
-  return monto.replace(/\.00$/, '')
-}
-
 export function esNegativo(monto: string): boolean {
   return Number(monto) < 0
 }
