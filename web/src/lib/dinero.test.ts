@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  cursorTrasFormatear,
   formatearMontoAlEscribir,
   montoDesdeAPI,
   montoExcedeMaximo,
@@ -88,4 +89,35 @@ test('montoExcedeMaximo respeta MONTO_MAXIMO', () => {
   assert.equal(montoExcedeMaximo('-1.000.000.000.000'), true)
   assert.equal(montoExcedeMaximo(''), false)
   assert.equal(montoExcedeMaximo('-'), false)
+})
+
+/** `|` marca el cursor: aplica el formato a lo tecleado y muestra dónde queda. */
+function teclear(conCursor: string, edicion?: { tipo?: string; dato?: string }): string {
+  const cursor = conCursor.indexOf('|')
+  const texto = conCursor.replace('|', '')
+  const visible = formatearMontoAlEscribir(texto)
+  const posicion = cursorTrasFormatear(texto, cursor, visible, edicion)
+  return `${visible.slice(0, posicion)}|${visible.slice(posicion)}`
+}
+
+test('cursorTrasFormatear mantiene el cursor al insertar o borrar en medio', () => {
+  assert.equal(teclear('1234|.500.000'), '1.234|.500.000')
+  assert.equal(teclear('1.2|00'), '1.2|00')
+  assert.equal(teclear('1.|00'), '1|00')
+  assert.equal(teclear('|.500.000'), '|500.000')
+  assert.equal(teclear('1500000|'), '1.500.000|')
+})
+
+test('cursorTrasFormatear no se atasca en los puntos de miles', () => {
+  assert.equal(teclear('1|500.000', { tipo: 'deleteContentBackward' }), '1|.500.000')
+  assert.equal(teclear('1|500.000', { tipo: 'deleteContentForward' }), '1.|500.000')
+  assert.equal(teclear('1.|.500.000', { dato: '.' }), '1.|500.000')
+})
+
+test('cursorTrasFormatear cuenta los ceros que se ponen o se quitan y la coma', () => {
+  assert.equal(teclear(',|'), '0,|')
+  assert.equal(teclear('0|7'), '|7')
+  assert.equal(teclear('80,1|55'), '80,1|5')
+  assert.equal(teclear('80,5,|5'), '80,5|5')
+  assert.equal(teclear('-1234|.000'), '-1.234|.000')
 })

@@ -123,6 +123,48 @@ export function formatearMontoAlEscribir(
 }
 
 /**
+ * Dónde dejar el cursor cuando el campo cambia `texto` (lo que quedó tras la tecla o la
+ * pegada, con el cursor en `cursor`) por `visible`: detrás de las mismas cifras que tenía a
+ * su izquierda, para que los puntos de miles que se mueven no lo manden al final.
+ */
+export function cursorTrasFormatear(
+  texto: string,
+  cursor: number,
+  visible: string,
+  edicion: { tipo?: string; dato?: string | null } = {},
+): number {
+  if (cursor >= texto.length || pareceIngles(texto)) {
+    return visible.length
+  }
+
+  const antes = texto.slice(0, cursor)
+  const coma = texto.indexOf(',')
+  const finDeEnteros = coma === -1 ? texto.length : coma
+  const enteros = soloDigitos(texto.slice(0, finDeEnteros))
+  const cerosQuitados = enteros.length - enteros.replace(/^0+(?=\d)/, '').length
+  let cifras = Math.max(0, soloDigitos(antes.slice(0, finDeEnteros)).length - cerosQuitados)
+  if (coma !== -1 && coma < cursor) {
+    const ceroAgregado = enteros === '' ? 1 : 0
+    cifras += ceroAgregado + 1 + soloDigitos(antes.slice(coma + 1)).length
+  }
+  if (visible.startsWith('-') && antes.includes('-')) {
+    cifras += 1
+  }
+
+  let posicion = 0
+  while (cifras > 0 && posicion < visible.length) {
+    if (visible[posicion] !== '.') {
+      cifras -= 1
+    }
+    posicion += 1
+  }
+
+  // Suprimir o teclear un punto lo salta; si no, el cursor se quedaría atascado delante.
+  const saltaElPunto = edicion.tipo === 'deleteContentForward' || edicion.dato === '.'
+  return saltaElPunto && visible[posicion] === '.' ? posicion + 1 : posicion
+}
+
+/**
  * El texto visible del campo, listo para la API: `"80.000,5"` → `"80000.50"`. Con dos
  * decimales siempre; `""` se queda vacío para que el formulario decida el valor por defecto.
  */

@@ -1,6 +1,10 @@
 import { type ChangeEvent } from 'react'
 
-import { formatearMontoAlEscribir, montoExcedeMaximo } from '../lib/dinero'
+import {
+  cursorTrasFormatear,
+  formatearMontoAlEscribir,
+  montoExcedeMaximo,
+} from '../lib/dinero'
 
 /**
  * Campo de texto para escribir montos en COP: pone el punto de miles mientras se escribe,
@@ -18,15 +22,25 @@ export function CampoMonto(props: {
   permitirNegativo?: boolean
 }) {
   function cambiar(evento: ChangeEvent<HTMLInputElement>) {
-    const siguiente = formatearMontoAlEscribir(evento.target.value, {
+    const campo = evento.target
+    const texto = campo.value
+    const cursor = campo.selectionStart ?? texto.length
+    const siguiente = formatearMontoAlEscribir(texto, {
       permitirNegativo: props.permitirNegativo ?? false,
     })
     // La API rechaza un monto mayor que MONTO_MAXIMO: se queda lo que ya había.
-    const visible = montoExcedeMaximo(siguiente) ? props.valor : siguiente
+    const rechazado = montoExcedeMaximo(siguiente)
+    const visible = rechazado ? props.valor : siguiente
     // Si React recibe el mismo valor no vuelve a pintar el campo, así que se corrige el
     // texto tecleado aquí: un punto de más no debe quedarse en pantalla.
-    if (evento.target.value !== visible) {
-      evento.target.value = visible
+    if (texto !== visible) {
+      const { inputType, data } = evento.nativeEvent as InputEvent
+      const posicion = rechazado
+        ? Math.max(0, cursor - (texto.length - visible.length))
+        : cursorTrasFormatear(texto, cursor, visible, { tipo: inputType, dato: data })
+      campo.value = visible
+      // Cambiar el texto manda el cursor al final: se devuelve a su sitio.
+      campo.setSelectionRange(posicion, posicion)
     }
     if (visible !== props.valor) {
       props.onCambiar(visible)
