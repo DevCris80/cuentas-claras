@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -160,7 +161,17 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
     setModo('ver')
   }
 
-  const nombreDe = (id: string) => cuentas.find((cuenta) => cuenta.id === id)?.nombre ?? '—'
+  const cuentaDe = (id: string) => cuentas.find((cuenta) => cuenta.id === id)
+  const nombreDe = (id: string) => {
+    const cuenta = cuentaDe(id)
+    if (!cuenta) return '—'
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <PuntoDeColor color={cuenta.color} />
+        {cuenta.nombre}
+      </span>
+    )
+  }
   const origen = nombreDe(transferencia.cuenta_origen_id)
   const destino = nombreDe(transferencia.cuenta_destino_id)
 
@@ -302,7 +313,10 @@ function FormularioDeTransferencia(props: {
             <SelectContent>
               {props.cuentas.map((cuenta) => (
                 <SelectItem key={cuenta.id} value={cuenta.id}>
-                  {cuenta.nombre}
+                  <span className="inline-flex items-center gap-2">
+                    <PuntoDeColor color={cuenta.color} />
+                    {cuenta.nombre}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -322,7 +336,10 @@ function FormularioDeTransferencia(props: {
                 .filter((cuenta) => cuenta.id !== valores.cuenta_origen_id)
                 .map((cuenta) => (
                   <SelectItem key={cuenta.id} value={cuenta.id}>
-                    {cuenta.nombre}
+                    <span className="inline-flex items-center gap-2">
+                      <PuntoDeColor color={cuenta.color} />
+                      {cuenta.nombre}
+                    </span>
                   </SelectItem>
                 ))}
             </SelectContent>

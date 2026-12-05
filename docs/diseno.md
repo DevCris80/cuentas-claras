@@ -44,9 +44,27 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 ## Color e ícono de Categorías y Cuentas
 
 - Cada `Categoría` tiene un **color** y un **ícono**; cada `Cuenta` tiene un **color**.
-- El color se elige de una **paleta fija de ~12 tonos** armonizados con la paleta base (no un selector libre), para que siempre se lea en claro y en oscuro. Las gráficas de Reportes usan esos mismos colores.
-- El ícono se elige de un conjunto pequeño de `lucide` (comida, transporte, hogar, salud...).
-- Lo que ya existía recibe un color por defecto.
+- El color se elige de una **paleta fija de 12 tonos** armonizados con la paleta base (no un selector libre), para que siempre se lea en claro y en oscuro. Las gráficas de Reportes usan esos mismos colores.
+- La API guarda el nombre del color; el tono vive en `--paleta-<nombre>` de `web/src/index.css`. En claro el tono es oscuro y en oscuro es claro: todos pasan 4,5:1 sobre el fondo y la tarjeta de su tema (y 3,9:1 o más sobre la tarjeta elevada, suficiente para íconos).
+
+| Nombre | Claro | Oscuro |
+|---|---|---|
+| pizarra | `#4A626B` | `#8FA3B0` |
+| malva | `#7A5C77` | `#C9B3C6` |
+| salvia | `#4B7258` | `#9CC4A8` |
+| terracota | `#9C5145` | `#E39F91` |
+| ocre | `#80642A` | `#D6B773` |
+| lavanda | `#5D5C94` | `#ADACDD` |
+| ciruela | `#7D4460` | `#D9A0BD` |
+| musgo | `#5F6A2C` | `#B9C27C` |
+| cielo | `#386A8A` | `#93C1DE` |
+| durazno | `#995A33` | `#E8AD87` |
+| petroleo | `#2D6B6B` | `#88C5C1` |
+| grafito | `#5A606B` | `#AAB0BB` |
+
+- El ícono se elige de un conjunto pequeño de `lucide` (16: etiqueta, comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, trabajo, ahorro, familia, mascotas, viajes). El nombre que guarda la API se traduce a su dibujo en `web/src/lib/paleta.ts`.
+- El ícono va sobre una píldora del color al 16 %; el color de la `Cuenta`, como un punto junto a su nombre. Siempre al lado del nombre: el color nunca es lo único que identifica.
+- Lo que ya existía recibe un color por defecto: la migración los reparte en orden de creación para que las gráficas no salgan de un solo tono. Lo nuevo propone el primer color que nadie usa.
 
 ## Números y montos
 

@@ -8,7 +8,7 @@ App de finanzas personales de un solo usuario, con categorización asistida por 
 Titular de las finanzas. Hoy uno solo, pero el modelo incluye `usuario_id` desde el inicio para no rehacer el esquema si se vuelve multiusuario.
 
 **Cuenta**:
-Origen o destino real del dinero, con saldo propio: digital (Lulo Bank) o efectivo. Su saldo parte de un `Saldo inicial` y cambia con sus `Movimiento`s y `Transferencia`s. `Deuda` es una especialización de `Cuenta`.
+Origen o destino real del dinero, con saldo propio: digital (Lulo Bank) o efectivo. Su saldo parte de un `Saldo inicial` y cambia con sus `Movimiento`s y `Transferencia`s. Lleva un `Color` para reconocerla en listas y selectores. `Deuda` es una especialización de `Cuenta`.
 _Avoid_: cliente, account holder
 
 **Saldo inicial**:
@@ -27,7 +27,14 @@ Una línea del detalle de una `Cuenta`: un `Movimiento` suyo o una `Transferenci
 _Avoid_: extracto (es el archivo del banco, ver `ImportaciónExtracto`), línea, asiento
 
 **Categoría**:
-Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
+Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. Lleva un `Color` y un `Ícono`, que la identifican en listas y en las gráficas de reportes. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
+
+**Color**:
+Tono de la paleta fija de doce (pizarra, malva, salvia, terracota, ocre, lavanda, ciruela, musgo, cielo, durazno, petróleo, grafito) que lleva una `Categoría` o una `Cuenta`. Se guarda el nombre, no el tono: cada nombre tiene un tono para el tema claro y otro para el oscuro (`docs/diseno.md`). No es un selector libre. Lo creado sin elegir color recibe pizarra. No indica ingreso ni gasto: eso lo dicen el signo y los colores semánticos.
+_Avoid_: hex, tono libre
+
+**Ícono**:
+Dibujo de un conjunto pequeño y fijo (etiqueta, comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, trabajo, ahorro, familia, mascotas, viajes) que lleva una `Categoría`. Sin elegir, es etiqueta. Las `Cuenta`s no llevan ícono.
 
 **Aporte de los padres**:
 Una `Categoría` de ingreso, no un tipo de `Cuenta`. El dinero entra a una `Cuenta` real ya existente (efectivo o Lulo Bank) y se etiqueta con esta categoría para diferenciarlo de ingresos propios.

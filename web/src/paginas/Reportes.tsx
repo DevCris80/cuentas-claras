@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import type { components } from '../api/schema'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { IconoDeCategoria } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Card } from '../componentes/ui/card'
 import { Input } from '../componentes/ui/input'
@@ -12,6 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
+import { tonoDe } from '../lib/paleta'
 import { esElMismoPeriodo, esteAnio, esteMes, mesPasado, type Periodo } from '../lib/periodos'
 
 type Resumen = components['schemas']['Resumen']
@@ -207,7 +209,6 @@ function Desglose(props: {
   const mayor = Math.max(...props.filas.map((fila) => Number(fila.total)))
   const colorDeMonto = props.tipo === 'gasto' ? 'text-gasto' : 'text-ingreso'
   const signo = props.tipo === 'gasto' ? '−' : '+'
-  const colorDeBarra = props.tipo === 'gasto' ? 'bg-gasto' : 'bg-ingreso'
 
   return (
     <section aria-labelledby={id}>
@@ -223,25 +224,32 @@ function Desglose(props: {
         <Card className="overflow-hidden p-0">
           <ul className="divide-y divide-borde">
             {props.filas.map((fila) => (
-              <li key={fila.categoria_id} className="space-y-1.5 px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 font-medium break-words">{fila.nombre}</p>
-                  <p className={`shrink-0 font-semibold tabular-nums ${colorDeMonto}`}>
-                    <span aria-hidden="true">{signo} </span>
-                    <span className="sr-only">{props.tipo === 'gasto' ? 'Gasto: ' : 'Ingreso: '}</span>
-                    {formatearCOP(fila.total)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="h-2 min-w-0 flex-1 rounded-full bg-tarjeta-elevada" aria-hidden="true">
-                    <div
-                      className={`h-2 min-w-1 rounded-full ${colorDeBarra}`}
-                      style={{ width: `${(Number(fila.total) / mayor) * 100}%` }}
-                    />
+              <li key={fila.categoria_id} className="flex gap-3 px-4 py-3">
+                <IconoDeCategoria color={fila.color} icono={fila.icono} />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 font-medium break-words">{fila.nombre}</p>
+                    <p className={`shrink-0 font-semibold tabular-nums ${colorDeMonto}`}>
+                      <span aria-hidden="true">{signo} </span>
+                      <span className="sr-only">{props.tipo === 'gasto' ? 'Gasto: ' : 'Ingreso: '}</span>
+                      {formatearCOP(fila.total)}
+                    </p>
                   </div>
-                  <p className="w-11 shrink-0 text-right text-sm text-secundario tabular-nums">
-                    {porcentaje(fila.total, props.total)}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="h-2 min-w-0 flex-1 rounded-full bg-tarjeta-elevada" aria-hidden="true">
+                      {/* La barra lleva el color de la categoría, como en el resto de la app. */}
+                      <div
+                        className="h-2 min-w-1 rounded-full"
+                        style={{
+                          width: `${(Number(fila.total) / mayor) * 100}%`,
+                          backgroundColor: tonoDe(fila.color),
+                        }}
+                      />
+                    </div>
+                    <p className="w-11 shrink-0 text-right text-sm text-secundario tabular-nums">
+                      {porcentaje(fila.total, props.total)}
+                    </p>
+                  </div>
                 </div>
               </li>
             ))}

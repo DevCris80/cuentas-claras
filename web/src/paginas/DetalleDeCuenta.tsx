@@ -123,25 +123,25 @@ export function DetalleDeCuenta() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
-                    <p
-                      className={`shrink-0 font-semibold ${
-                        // Lo que no cambia el saldo va apagado, sin perder contraste.
-                        !renglon.afecta_saldo ? 'text-secundario' : entra ? 'text-ingreso' : 'text-gasto'
-                      }`}
-                    >
-                      <span aria-hidden="true">{entra ? '+ ' : '− '}</span>
-                      <span className="sr-only">{entra ? 'Entra' : 'Sale'}</span>
-                      <MontoAnimado valor={Math.abs(Number(renglon.monto))} />
-                    </p>
-                  </div>
-                  <p className="text-sm break-words text-secundario">{detalle(renglon)}</p>
-                  {!renglon.afecta_saldo && (
-                    <p className="text-sm text-secundario">
-                      Anterior a la fecha de corte: no cambia el saldo.
-                    </p>
-                  )}
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="min-w-0 font-medium break-words">{titulo(renglon)}</p>
+                      <p
+                        className={`shrink-0 font-semibold ${
+                          // Lo que no cambia el saldo va apagado, sin perder contraste.
+                          !renglon.afecta_saldo ? 'text-secundario' : entra ? 'text-ingreso' : 'text-gasto'
+                        }`}
+                      >
+                        <span aria-hidden="true">{entra ? '+ ' : '− '}</span>
+                        <span className="sr-only">{entra ? 'Entra' : 'Sale'}</span>
+                        <MontoAnimado valor={Math.abs(Number(renglon.monto))} />
+                      </p>
+                    </div>
+                    <p className="text-sm break-words text-secundario">{detalle(renglon)}</p>
+                    {!renglon.afecta_saldo && (
+                      <p className="text-sm text-secundario">
+                        Anterior a la fecha de corte: no cambia el saldo.
+                      </p>
+                    )}
                   </div>
                 </li>
               )

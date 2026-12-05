@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { IconoDeCategoria, IconoSuelto, PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Badge } from '../componentes/ui/badge'
 import { Button } from '../componentes/ui/button'
@@ -322,7 +323,10 @@ function BarraDeFiltros(props: {
                           <SelectLabel>{`${nombre}s`}</SelectLabel>
                           {delTipo.map((categoria) => (
                             <SelectItem key={categoria.id} value={categoria.id}>
-                              {categoria.nombre}
+                              <span className="inline-flex items-center gap-2">
+                                <IconoSuelto color={categoria.color} icono={categoria.icono} />
+                                {categoria.nombre}
+                              </span>
                             </SelectItem>
                           ))}
                         </SelectGroup>
@@ -345,7 +349,10 @@ function BarraDeFiltros(props: {
                   <SelectItem value={TODAS}>Todas</SelectItem>
                   {props.cuentas.map((cuenta) => (
                     <SelectItem key={cuenta.id} value={cuenta.id}>
-                      {cuenta.nombre}
+                      <span className="inline-flex items-center gap-2">
+                        <PuntoDeColor color={cuenta.color} />
+                        {cuenta.nombre}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -458,8 +465,10 @@ function FilaDeMovimiento(props: {
   }
 
   const esIngreso = movimiento.tipo === 'ingreso'
-  const cuenta = props.cuentas.find((c) => c.id === movimiento.cuenta_id)?.nombre ?? ''
-  const categoria = props.categorias.find((c) => c.id === movimiento.categoria_id)?.nombre ?? ''
+  const laCuenta = props.cuentas.find((c) => c.id === movimiento.cuenta_id)
+  const laCategoria = props.categorias.find((c) => c.id === movimiento.categoria_id)
+  const cuenta = laCuenta?.nombre ?? ''
+  const categoria = laCategoria?.nombre ?? ''
   const titulo = movimiento.descripcion || categoria
 
   if (modo === 'editar') {
@@ -486,74 +495,83 @@ function FilaDeMovimiento(props: {
   }
 
   return (
-    <li className="py-2 pr-2 pl-4">
-      <div className="flex items-baseline justify-between gap-3 pt-1 pr-2">
-        <p className="min-w-0 font-medium break-words">{titulo}</p>
-        <p
-          className={`shrink-0 font-semibold tabular-nums ${
-            esIngreso ? 'text-ingreso' : 'text-gasto'
-          }`}
-        >
-          <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
-          <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
-          {formatearCOP(movimiento.monto)}
-        </p>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-sm break-words text-secundario">
-          {formatearFecha(movimiento.fecha)}
-          {movimiento.descripcion && ` · ${categoria}`} · {cuenta}
-        </p>
-        {modo === 'ver' && (
-          <div className="flex shrink-0">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Editar ${titulo}`}
-              onClick={() => setModo('editar')}
-            >
-              Editar
-            </Button>
-            <Button
-              variant="ghost-destructive"
-              size="sm"
-              aria-label={`Eliminar ${titulo}`}
-              onClick={() => setModo('eliminar')}
-            >
-              Eliminar
-            </Button>
+    <li className="flex gap-3 py-2 pr-2 pl-3">
+      {laCategoria && (
+        <IconoDeCategoria color={laCategoria.color} icono={laCategoria.icono} className="mt-1" />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3 pt-1 pr-2">
+          <p className="min-w-0 font-medium break-words">{titulo}</p>
+          <p
+            className={`shrink-0 font-semibold tabular-nums ${
+              esIngreso ? 'text-ingreso' : 'text-gasto'
+            }`}
+          >
+            <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
+            <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
+            {formatearCOP(movimiento.monto)}
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-sm break-words text-secundario">
+            {formatearFecha(movimiento.fecha)}
+            {movimiento.descripcion && ` · ${categoria}`} ·{' '}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              {laCuenta && <PuntoDeColor color={laCuenta.color} className="size-2" />}
+              {cuenta}
+            </span>
+          </p>
+          {modo === 'ver' && (
+            <div className="flex shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Editar ${titulo}`}
+                onClick={() => setModo('editar')}
+              >
+                Editar
+              </Button>
+              <Button
+                variant="ghost-destructive"
+                size="sm"
+                aria-label={`Eliminar ${titulo}`}
+                onClick={() => setModo('eliminar')}
+              >
+                Eliminar
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {modo === 'eliminar' && (
+          <div className="mt-2 space-y-2 border-t border-borde pt-3 pr-2 pb-1">
+            <p className="text-sm break-words">
+              ¿Eliminar este {esIngreso ? 'ingreso' : 'gasto'} de{' '}
+              <strong>{formatearCOP(movimiento.monto)}</strong>? No se puede deshacer.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={volver}
+                disabled={eliminar.isPending}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                type="button"
+                disabled={eliminar.isPending}
+                onClick={() => eliminar.mutate()}
+              >
+                {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
+              </Button>
+            </div>
           </div>
         )}
       </div>
-
-      {modo === 'eliminar' && (
-        <div className="mt-2 space-y-2 border-t border-borde pt-3 pr-2 pb-1">
-          <p className="text-sm break-words">
-            ¿Eliminar este {esIngreso ? 'ingreso' : 'gasto'} de{' '}
-            <strong>{formatearCOP(movimiento.monto)}</strong>? No se puede deshacer.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              type="button"
-              onClick={volver}
-              disabled={eliminar.isPending}
-            >
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              type="button"
-              disabled={eliminar.isPending}
-              onClick={() => eliminar.mutate()}
-            >
-              {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </Button>
-          </div>
-        </div>
-      )}
     </li>
   )
 }
@@ -685,6 +703,7 @@ function FormularioDeMovimiento(props: {
                 value={categoria.id}
                 className="max-w-full px-3.5 py-2 text-sm break-words"
               >
+                <IconoSuelto color={categoria.color} icono={categoria.icono} />
                 {categoria.nombre}
               </ToggleGroupItem>
             ))}
@@ -707,7 +726,10 @@ function FormularioDeMovimiento(props: {
             <SelectContent>
               {props.cuentas.map((cuenta) => (
                 <SelectItem key={cuenta.id} value={cuenta.id}>
-                  {cuenta.nombre}
+                  <span className="inline-flex items-center gap-2">
+                    <PuntoDeColor color={cuenta.color} />
+                    {cuenta.nombre}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>

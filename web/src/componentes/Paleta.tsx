@@ -35,6 +35,21 @@ export function IconoDeCategoria({
   )
 }
 
+/**
+ * El ícono de una `Categoría` sin píldora, para dentro de una opción. Seleccionada, toma el
+ * color del texto de selección: un tono claro sobre el malva no se leería en oscuro.
+ */
+export function IconoSuelto({ color, icono }: { color: Color; icono: Icono }) {
+  const Dibujo = ICONOS.find((i) => i.valor === icono)?.Dibujo ?? Tag
+  return (
+    <Dibujo
+      aria-hidden="true"
+      className="size-4 shrink-0 text-(--tono) in-data-[state=on]:text-current"
+      style={{ '--tono': tonoDe(color) } as CSSProperties}
+    />
+  )
+}
+
 /** Punto del color de una `Cuenta`. Decorativo: el nombre va al lado. */
 export function PuntoDeColor({ color, className }: { color: Color; className?: string }) {
   return (
