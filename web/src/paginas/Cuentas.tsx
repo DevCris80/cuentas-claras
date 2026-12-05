@@ -3,8 +3,9 @@ import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { CampoMonto } from '../componentes/CampoMonto'
 import { api, pedir } from '../lib/api'
-import { esNegativo, formatearCOP, MONTO_MAXIMO, montoParaCampo } from '../lib/dinero'
+import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
@@ -120,7 +121,7 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
           inicial={{
             nombre: cuenta.nombre,
             tipo: cuenta.tipo,
-            saldo_inicial: montoParaCampo(cuenta.saldo_inicial),
+            saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
             fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
           }}
           textoDeGuardar="Guardar"
@@ -225,7 +226,10 @@ function FormularioDeCuenta(props: {
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
-    props.onGuardar({ ...valores, saldo_inicial: valores.saldo_inicial || '0' })
+    props.onGuardar({
+      ...valores,
+      saldo_inicial: montoParaAPI(valores.saldo_inicial) || '0',
+    })
   }
 
   return (
@@ -269,16 +273,11 @@ function FormularioDeCuenta(props: {
           <label className="etiqueta" htmlFor={`${id}-saldo`}>
             Saldo inicial (COP)
           </label>
-          <input
+          <CampoMonto
             id={`${id}-saldo`}
-            className="campo"
-            type="number"
-            step="0.01"
-            min={-MONTO_MAXIMO}
-            max={MONTO_MAXIMO}
-            placeholder="0"
-            value={valores.saldo_inicial}
-            onChange={(e) => cambiar({ saldo_inicial: e.target.value })}
+            valor={valores.saldo_inicial}
+            onCambiar={(saldo_inicial) => cambiar({ saldo_inicial })}
+            permitirNegativo
           />
         </div>
         <div>
