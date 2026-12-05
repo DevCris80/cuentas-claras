@@ -1,0 +1,294 @@
+import { useMutation } from '@tanstack/react-query'
+import { type FormEvent, useId, useState } from 'react'
+import { Link } from 'react-router'
+import { toast } from 'sonner'
+
+import type { components } from '@/api/schema'
+import { api, pedir } from '@/lib/api'
+import { formatearCOP, montoParaAPI } from '@/lib/dinero'
+import { hoy } from '@/lib/fechas'
+import {
+  TIPOS_DE_MOVIMIENTO,
+  type Tipo,
+  useRefrescarMovimientos,
+  type ValoresDeMovimiento,
+} from '@/lib/movimientos'
+import { CampoMonto } from './CampoMonto'
+import { NombreDeCuenta, IconoSuelto } from './Paleta'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+
+type Cuenta = components['schemas']['CuentaConSaldo']
+type Categoria = components['schemas']['CategoriaLeida']
+
+/** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
+const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
+
+function leerUltimaCuenta(): string {
+  try {
+    return localStorage.getItem(ULTIMA_CUENTA) ?? ''
+  } catch {
+    return '' // Sin almacenamiento (modo privado): se usa la primera cuenta.
+  }
+}
+
+function recordarCuenta(cuentaId: string) {
+  try {
+    localStorage.setItem(ULTIMA_CUENTA, cuentaId)
+  } catch {
+    // Sin almacenamiento no se recuerda; registrar sigue funcionando.
+  }
+}
+
+/**
+ * El registro rápido: pensado para anotar un gasto en efectivo con pocos toques. Lo usan
+ * la pantalla de Movimientos y el botón «+» de la navegación (`RegistroDeMovimiento`).
+ */
+export function RegistroRapido({
+  cuentas,
+  categorias,
+  onRegistrado,
+}: {
+  cuentas: Cuenta[]
+  categorias: Categoria[]
+  onRegistrado?: () => void
+}) {
+  const refrescar = useRefrescarMovimientos()
+  const [inicial, setInicial] = useState<ValoresDeMovimiento>(() => ({
+    tipo: 'gasto',
+    monto: '',
+    cuenta_id: leerUltimaCuenta(),
+    categoria_id: '',
+    fecha: hoy(),
+    descripcion: '',
+  }))
+  // Cada registro guardado vuelve a montar el formulario con sus nuevos valores iniciales.
+  const [registrados, setRegistrados] = useState(0)
+
+  const registrar = useMutation({
+    mutationFn: (valores: ValoresDeMovimiento) =>
+      pedir(api.POST('/movimientos', { body: valores })),
+    onSuccess: async (data, valores) => {
+      recordarCuenta(valores.cuenta_id)
+      toast.success(
+        `${data.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de ${formatearCOP(data.monto)} registrado.`,
+      )
+      // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
+      setInicial({ ...valores, monto: '', descripcion: '' })
+      setRegistrados((n) => n + 1)
+      onRegistrado?.()
+      await refrescar()
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  return (
+    <FormularioDeMovimiento
+      key={registrados}
+      inicial={inicial}
+      cuentas={cuentas}
+      categorias={categorias}
+      enviando={registrar.isPending}
+      onGuardar={registrar.mutate}
+    />
+  )
+}
+
+/**
+ * Formulario compartido por registrar y editar. Con `onCancelar` es el de editar
+ * (Cancelar / Guardar); sin él, el de registro rápido, con un solo botón ancho.
+ * Espera al menos una `Cuenta`.
+ */
+export function FormularioDeMovimiento(props: {
+  inicial: ValoresDeMovimiento
+  cuentas: Cuenta[]
+  categorias: Categoria[]
+  enviando: boolean
+  onGuardar: (valores: ValoresDeMovimiento) => void
+  onCancelar?: () => void
+}) {
+  const id = useId()
+  const [valores, setValores] = useState(props.inicial)
+  const [faltaCategoria, setFaltaCategoria] = useState(false)
+  const [faltaMonto, setFaltaMonto] = useState(false)
+
+  // La cuenta recordada pudo haberse eliminado: entonces se usa la primera.
+  const cuentaId = props.cuentas.some((c) => c.id === valores.cuenta_id)
+    ? valores.cuenta_id
+    : (props.cuentas[0]?.id ?? '')
+  const delTipo = props.categorias.filter((c) => c.tipo === valores.tipo)
+  const categoriaElegida = delTipo.some((c) => c.id === valores.categoria_id)
+
+  function cambiar(cambios: Partial<ValoresDeMovimiento>) {
+    setValores({ ...valores, ...cambios })
+  }
+
+  function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!categoriaElegida) {
+      setFaltaCategoria(true)
+      return
+    }
+    const monto = montoParaAPI(valores.monto)
+    if (monto === '' || Number(monto) <= 0) {
+      setFaltaMonto(true)
+      return
+    }
+    props.onGuardar({
+      ...valores,
+      monto,
+      cuenta_id: cuentaId,
+      descripcion: valores.descripcion.trim(),
+    })
+  }
+
+  return (
+    <form onSubmit={guardar} className="space-y-4">
+      <div>
+        <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
+        <ToggleGroup
+          type="single"
+          value={valores.tipo}
+          aria-label="Tipo de movimiento"
+          className="grid w-full grid-cols-2"
+          onValueChange={(valor) => {
+            if (!valor) return
+            // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
+            cambiar({ tipo: valor as Tipo, categoria_id: '' })
+          }}
+        >
+          {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
+            <ToggleGroupItem key={tipo} value={tipo}>
+              {nombre}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+
+      <div>
+        <Label htmlFor={`${id}-monto`}>Monto (COP)</Label>
+        <CampoMonto
+          id={`${id}-monto`}
+          className="text-xl font-semibold"
+          valor={valores.monto}
+          onCambiar={(monto) => {
+            cambiar({ monto })
+            setFaltaMonto(false)
+          }}
+          required
+        />
+        {faltaMonto && (
+          <p className="mt-2 text-sm text-gasto" role="alert">
+            Escribe un monto mayor que cero.
+          </p>
+        )}
+      </div>
+
+      {delTipo.length === 0 ? (
+        <p className="rounded-2xl bg-tarjeta-elevada px-4 py-3 text-sm text-secundario">
+          Aún no tienes categorías de {valores.tipo}.{' '}
+          <Link className="font-medium text-acento-texto underline" to="/categorias">
+            Crea una en Categorías
+          </Link>
+          .
+        </p>
+      ) : (
+        <div>
+          <p className="mb-1 text-sm font-medium text-secundario">Categoría</p>
+          <ToggleGroup
+            type="single"
+            value={categoriaElegida ? valores.categoria_id : ''}
+            aria-label="Categoría"
+            className="flex w-full flex-wrap"
+            onValueChange={(valor) => {
+              if (!valor) return
+              cambiar({ categoria_id: valor })
+              setFaltaCategoria(false)
+            }}
+          >
+            {delTipo.map((categoria) => (
+              <ToggleGroupItem
+                key={categoria.id}
+                value={categoria.id}
+                className="h-auto max-w-full min-h-10 py-1.5 pr-3.5 pl-1.5 text-sm break-words whitespace-normal"
+              >
+                <IconoSuelto color={categoria.color} icono={categoria.icono} />
+                {categoria.nombre}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {faltaCategoria && !categoriaElegida && (
+            <p className="mt-2 text-sm text-gasto" role="alert">
+              Elige una categoría.
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <Label htmlFor={`${id}-cuenta`}>Cuenta</Label>
+          <Select value={cuentaId} onValueChange={(valor) => cambiar({ cuenta_id: valor })}>
+            <SelectTrigger id={`${id}-cuenta`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.cuentas.map((cuenta) => (
+                <SelectItem key={cuenta.id} value={cuenta.id}>
+                  <NombreDeCuenta cuenta={cuenta} />
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor={`${id}-fecha`}>Fecha</Label>
+          <Input
+            id={`${id}-fecha`}
+            type="date"
+            required
+            value={valores.fecha}
+            onChange={(e) => cambiar({ fecha: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor={`${id}-descripcion`}>
+          Descripción <span className="font-normal text-secundario">(opcional)</span>
+        </Label>
+        <Input
+          id={`${id}-descripcion`}
+          type="text"
+          placeholder="Almuerzo, taxi…"
+          maxLength={200}
+          value={valores.descripcion}
+          onChange={(e) => cambiar({ descripcion: e.target.value })}
+        />
+      </div>
+
+      {props.onCancelar ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={props.onCancelar}
+            disabled={props.enviando}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={props.enviando}>
+            {props.enviando ? 'Guardando…' : 'Guardar'}
+          </Button>
+        </div>
+      ) : (
+        <Button className="w-full" type="submit" disabled={props.enviando || delTipo.length === 0}>
+          {props.enviando ? 'Guardando…' : `Registrar ${valores.tipo}`}
+        </Button>
+      )}
+    </form>
+  )
+}

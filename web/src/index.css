@@ -36,6 +36,15 @@
    */
   --animate-aparecer: aparecer 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 
+  /* Los esqueletos de carga esperan un instante: si los datos llegan rápido, no parpadean. */
+  --animate-asomar: asomar 0.4s ease-out 0.25s backwards;
+
+  @keyframes asomar {
+    from {
+      opacity: 0;
+    }
+  }
+
   @keyframes aparecer {
     from {
       opacity: 0;
