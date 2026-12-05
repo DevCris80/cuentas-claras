@@ -3,8 +3,9 @@ import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { CampoMonto } from '../componentes/CampoMonto'
 import { api, pedir } from '../lib/api'
-import { formatearCOP, MONTO_MAXIMO, montoParaCampo } from '../lib/dinero'
+import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 
 type Movimiento = components['schemas']['MovimientoLeido']
@@ -433,7 +434,7 @@ function FilaDeMovimiento(props: {
         <FormularioDeMovimiento
           inicial={{
             tipo: movimiento.tipo,
-            monto: montoParaCampo(movimiento.monto),
+            monto: montoDesdeAPI(movimiento.monto),
             cuenta_id: movimiento.cuenta_id,
             categoria_id: movimiento.categoria_id,
             fecha: movimiento.fecha,
@@ -551,6 +552,7 @@ function FormularioDeMovimiento(props: {
   const id = useId()
   const [valores, setValores] = useState(props.inicial)
   const [faltaCategoria, setFaltaCategoria] = useState(false)
+  const [faltaMonto, setFaltaMonto] = useState(false)
 
   // La cuenta recordada pudo haberse eliminado: entonces se usa la primera.
   const cuentaId = props.cuentas.some((c) => c.id === valores.cuenta_id)
@@ -569,7 +571,17 @@ function FormularioDeMovimiento(props: {
       setFaltaCategoria(true)
       return
     }
-    props.onGuardar({ ...valores, cuenta_id: cuentaId, descripcion: valores.descripcion.trim() })
+    const monto = montoParaAPI(valores.monto)
+    if (monto === '' || Number(monto) <= 0) {
+      setFaltaMonto(true)
+      return
+    }
+    props.onGuardar({
+      ...valores,
+      monto,
+      cuenta_id: cuentaId,
+      descripcion: valores.descripcion.trim(),
+    })
   }
 
   return (
@@ -595,29 +607,24 @@ function FormularioDeMovimiento(props: {
       </fieldset>
 
       <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <label className="etiqueta" htmlFor={`${id}-monto`}>
-            Monto (COP)
-          </label>
-          {Number(valores.monto) > 0 && (
-            <span className="text-sm text-slate-500 tabular-nums" aria-hidden="true">
-              {formatearCOP(valores.monto)}
-            </span>
-          )}
-        </div>
-        <input
+        <label className="etiqueta" htmlFor={`${id}-monto`}>
+          Monto (COP)
+        </label>
+        <CampoMonto
           id={`${id}-monto`}
-          className="campo text-xl font-semibold tabular-nums"
-          type="number"
-          inputMode="decimal"
-          step="0.01"
-          min="0.01"
-          max={MONTO_MAXIMO}
-          placeholder="0"
+          className="text-xl font-semibold"
+          valor={valores.monto}
+          onCambiar={(monto) => {
+            cambiar({ monto })
+            setFaltaMonto(false)
+          }}
           required
-          value={valores.monto}
-          onChange={(e) => cambiar({ monto: e.target.value })}
         />
+        {faltaMonto && (
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            Escribe un monto mayor que cero.
+          </p>
+        )}
       </div>
 
       {delTipo.length === 0 ? (
