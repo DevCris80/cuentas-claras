@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from cuentas_claras_api.auth import UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import Categoria, Movimiento, TipoDeCategoria
+from cuentas_claras_api.modelos import Categoria, Color, Icono, Movimiento, TipoDeCategoria
 
 router = APIRouter(prefix="/reportes", tags=["reportes"])
 
@@ -21,6 +21,9 @@ class TotalDeCategoria(BaseModel):
 
     categoria_id: UUID
     nombre: str
+    # Los de la `Categoría`, para que la gráfica la pinte igual que en el resto de la app.
+    color: Color
+    icono: Icono
     total: Decimal
 
 
@@ -52,20 +55,24 @@ def resumir_periodo(desde: date, hasta: date, usuario: UsuarioActual, sesion: Se
         )
     total = sa.func.sum(Movimiento.monto)
     filas = sesion.execute(
-        sa.select(Categoria.id, Categoria.nombre, Movimiento.tipo, total)
+        sa.select(
+            Categoria.id, Categoria.nombre, Categoria.color, Categoria.icono, Movimiento.tipo, total
+        )
         .join(Categoria, Categoria.id == Movimiento.categoria_id)
         .where(
             Movimiento.usuario_id == usuario.id,
             Movimiento.fecha >= desde,
             Movimiento.fecha <= hasta,
         )
-        .group_by(Categoria.id, Categoria.nombre, Movimiento.tipo)
+        .group_by(Categoria.id, Movimiento.tipo)
         .order_by(total.desc(), sa.func.lower(Categoria.nombre))
     )
     desglose: dict[TipoDeCategoria, list[TotalDeCategoria]] = {tipo: [] for tipo in TipoDeCategoria}
-    for categoria_id, nombre, tipo, suma in filas:
+    for categoria_id, nombre, color, icono, tipo, suma in filas:
         desglose[tipo].append(
-            TotalDeCategoria(categoria_id=categoria_id, nombre=nombre, total=suma)
+            TotalDeCategoria(
+                categoria_id=categoria_id, nombre=nombre, color=color, icono=icono, total=suma
+            )
         )
     ingresos = desglose[TipoDeCategoria.INGRESO]
     gastos = desglose[TipoDeCategoria.GASTO]

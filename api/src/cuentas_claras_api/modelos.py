@@ -13,13 +13,69 @@ from cuentas_claras_api.db import Base
 __all__ = [
     "CATEGORIA_NOMBRE_UNICO",
     "Base",
+    "COLOR_POR_DEFECTO",
+    "ICONO_POR_DEFECTO",
     "Categoria",
+    "Color",
     "Cuenta",
+    "Icono",
     "Movimiento",
     "TipoDeCategoria",
     "TipoDeCuenta",
     "Transferencia",
 ]
+
+
+class Color(StrEnum):
+    """Paleta fija de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
+
+    Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
+    """
+
+    PIZARRA = "pizarra"
+    MALVA = "malva"
+    SALVIA = "salvia"
+    TERRACOTA = "terracota"
+    OCRE = "ocre"
+    LAVANDA = "lavanda"
+    CIRUELA = "ciruela"
+    MUSGO = "musgo"
+    CIELO = "cielo"
+    DURAZNO = "durazno"
+    PETROLEO = "petroleo"
+    GRAFITO = "grafito"
+
+
+class Icono(StrEnum):
+    """Íconos que puede llevar una `Categoría`: cada uno es un ícono de lucide en el frontend."""
+
+    ETIQUETA = "etiqueta"
+    COMIDA = "comida"
+    MERCADO = "mercado"
+    TRANSPORTE = "transporte"
+    HOGAR = "hogar"
+    SERVICIOS = "servicios"
+    SALUD = "salud"
+    EDUCACION = "educacion"
+    OCIO = "ocio"
+    ROPA = "ropa"
+    REGALOS = "regalos"
+    TRABAJO = "trabajo"
+    AHORRO = "ahorro"
+    FAMILIA = "familia"
+    MASCOTAS = "mascotas"
+    VIAJES = "viajes"
+
+
+COLOR_POR_DEFECTO = Color.PIZARRA
+ICONO_POR_DEFECTO = Icono.ETIQUETA
+
+
+def _texto(enum: type[StrEnum]) -> sa.Enum:
+    """Un enum guardado como texto, no como enum nativo: sumarle valores no exige migrar."""
+    return sa.Enum(
+        enum, native_enum=False, length=20, values_callable=lambda e: [m.value for m in e]
+    )
 
 
 class TipoDeCuenta(StrEnum):
@@ -47,6 +103,10 @@ class Cuenta(Base):
     )
     saldo_inicial: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha_saldo_inicial: Mapped[date] = mapped_column(sa.Date)
+    # Con valor por defecto en la base: la API anterior sigue creando Cuentas durante el despliegue.
+    color: Mapped[Color] = mapped_column(
+        _texto(Color), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
+    )
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )
@@ -86,6 +146,12 @@ class Categoria(Base):
             length=20,
             values_callable=lambda e: [m.value for m in e],
         )
+    )
+    color: Mapped[Color] = mapped_column(
+        _texto(Color), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
+    )
+    icono: Mapped[Icono] = mapped_column(
+        _texto(Icono), default=ICONO_POR_DEFECTO, server_default=ICONO_POR_DEFECTO.value
     )
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()

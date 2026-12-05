@@ -10,7 +10,15 @@ from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import CATEGORIA_NOMBRE_UNICO, Categoria, TipoDeCategoria
+from cuentas_claras_api.modelos import (
+    CATEGORIA_NOMBRE_UNICO,
+    COLOR_POR_DEFECTO,
+    ICONO_POR_DEFECTO,
+    Categoria,
+    Color,
+    Icono,
+    TipoDeCategoria,
+)
 
 router = APIRouter(prefix="/categorias", tags=["categorías"])
 
@@ -20,13 +28,17 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 class CategoriaNueva(BaseModel):
     nombre: Nombre
     tipo: TipoDeCategoria
+    color: Color = COLOR_POR_DEFECTO
+    icono: Icono = ICONO_POR_DEFECTO
 
 
-class CategoriaRenombrada(BaseModel):
+class CategoriaEditada(BaseModel):
     # El tipo no es editable: mandarlo es un error, no un campo que se ignora en silencio.
     model_config = ConfigDict(extra="forbid")
 
-    nombre: Nombre
+    nombre: Nombre | None = None
+    color: Color | None = None
+    icono: Icono | None = None
 
 
 class CategoriaLeida(BaseModel):
@@ -35,6 +47,8 @@ class CategoriaLeida(BaseModel):
     id: UUID
     nombre: str
     tipo: TipoDeCategoria
+    color: Color
+    icono: Icono
 
 
 def _categoria_del_usuario(sesion: Session, usuario: Usuario, categoria_id: UUID) -> Categoria:
@@ -67,7 +81,7 @@ def _guardar(sesion: Session, categoria: Categoria) -> None:
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=CategoriaLeida)
 def crear_categoria(datos: CategoriaNueva, usuario: UsuarioActual, sesion: Sesion) -> Categoria:
     """Crea una `Categoría` del usuario."""
-    categoria = Categoria(usuario_id=usuario.id, nombre=datos.nombre, tipo=datos.tipo)
+    categoria = Categoria(usuario_id=usuario.id, **datos.model_dump())
     sesion.add(categoria)
     _guardar(sesion, categoria)
     return categoria
@@ -89,12 +103,16 @@ def listar_categorias(
 
 
 @router.patch("/{categoria_id}", response_model=CategoriaLeida)
-def renombrar_categoria(
-    categoria_id: UUID, cambios: CategoriaRenombrada, usuario: UsuarioActual, sesion: Sesion
+def editar_categoria(
+    categoria_id: UUID, cambios: CategoriaEditada, usuario: UsuarioActual, sesion: Sesion
 ) -> Categoria:
-    """Cambia el nombre de una `Categoría`. Su tipo no se puede cambiar."""
+    """Cambia el nombre, el color o el ícono de una `Categoría`; lo que no se envía no cambia.
+
+    Su tipo no se puede cambiar.
+    """
     categoria = _categoria_del_usuario(sesion, usuario, categoria_id)
-    categoria.nombre = cambios.nombre
+    for campo, valor in cambios.model_dump(exclude_none=True).items():
+        setattr(categoria, campo, valor)
     _guardar(sesion, categoria)
     return categoria
 

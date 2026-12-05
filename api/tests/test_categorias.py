@@ -7,7 +7,13 @@ def test_crear_una_categoria_la_devuelve_con_su_nombre_y_tipo(cliente: TestClien
 
     assert respuesta.status_code == 201
     cuerpo = respuesta.json()
-    assert cuerpo == {"id": cuerpo["id"], "nombre": "Comida", "tipo": "gasto"}
+    assert cuerpo == {
+        "id": cuerpo["id"],
+        "nombre": "Comida",
+        "tipo": "gasto",
+        "color": "pizarra",
+        "icono": "etiqueta",
+    }
     assert len(cuerpo["id"]) == 36
 
 
@@ -64,9 +70,21 @@ def test_renombrar_una_categoria_cambia_su_nombre_y_conserva_su_tipo(cliente: Te
     respuesta = cliente.patch(f"/categorias/{categoria['id']}", json={"nombre": "Mercado"})
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"id": categoria["id"], "nombre": "Mercado", "tipo": "gasto"}
+    assert respuesta.json() == {
+        "id": categoria["id"],
+        "nombre": "Mercado",
+        "tipo": "gasto",
+        "color": "pizarra",
+        "icono": "etiqueta",
+    }
     assert cliente.get("/categorias").json() == [
-        {"id": categoria["id"], "nombre": "Mercado", "tipo": "gasto"}
+        {
+            "id": categoria["id"],
+            "nombre": "Mercado",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -79,7 +97,13 @@ def test_renombrar_no_permite_cambiar_el_tipo_de_una_categoria(cliente: TestClie
 
     assert respuesta.status_code == 422
     assert cliente.get("/categorias").json() == [
-        {"id": categoria["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": categoria["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -101,7 +125,13 @@ def test_eliminar_una_categoria_la_quita_de_la_lista(cliente: TestClient):
     assert respuesta.status_code == 204
     assert respuesta.content == b""
     assert cliente.get("/categorias").json() == [
-        {"id": transporte["id"], "nombre": "Transporte", "tipo": "gasto"}
+        {
+            "id": transporte["id"],
+            "nombre": "Transporte",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -120,7 +150,13 @@ def test_crear_dos_categorias_con_el_mismo_nombre_y_tipo_se_rechaza(cliente: Tes
     assert respuesta.status_code == 409
     assert respuesta.json() == {"detail": "Ya tienes una categoría de gasto llamada «Comida»"}
     assert cliente.get("/categorias").json() == [
-        {"id": comida["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": comida["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -162,8 +198,20 @@ def test_renombrar_al_nombre_de_otra_categoria_del_mismo_tipo_se_rechaza(cliente
     assert respuesta.status_code == 409
     assert respuesta.json() == {"detail": "Ya tienes una categoría de gasto llamada «COMIDA»"}
     assert cliente.get("/categorias").json() == [
-        {"id": comida["id"], "nombre": "Comida", "tipo": "gasto"},
-        {"id": mercado["id"], "nombre": "Mercado", "tipo": "gasto"},
+        {
+            "id": comida["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        },
+        {
+            "id": mercado["id"],
+            "nombre": "Mercado",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        },
     ]
 
 
@@ -174,7 +222,13 @@ def test_renombrar_al_nombre_de_una_categoria_del_otro_tipo_se_acepta(cliente: T
     respuesta = cliente.patch(f"/categorias/{varios['id']}", json={"nombre": "Otros"})
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"id": varios["id"], "nombre": "Otros", "tipo": "gasto"}
+    assert respuesta.json() == {
+        "id": varios["id"],
+        "nombre": "Otros",
+        "tipo": "gasto",
+        "color": "pizarra",
+        "icono": "etiqueta",
+    }
 
 
 def test_renombrar_una_categoria_cambiando_solo_sus_mayusculas_se_acepta(cliente: TestClient):
@@ -183,7 +237,13 @@ def test_renombrar_una_categoria_cambiando_solo_sus_mayusculas_se_acepta(cliente
     respuesta = cliente.patch(f"/categorias/{categoria['id']}", json={"nombre": "Comida"})
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"id": categoria["id"], "nombre": "Comida", "tipo": "gasto"}
+    assert respuesta.json() == {
+        "id": categoria["id"],
+        "nombre": "Comida",
+        "tipo": "gasto",
+        "color": "pizarra",
+        "icono": "etiqueta",
+    }
 
 
 def test_el_nombre_se_guarda_sin_los_espacios_de_alrededor(cliente: TestClient):
@@ -225,7 +285,13 @@ def test_renombrar_una_categoria_a_un_nombre_invalido_se_rechaza(cliente: TestCl
 
     assert respuesta.status_code == 422
     assert cliente.get("/categorias").json() == [
-        {"id": categoria["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": categoria["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -265,7 +331,13 @@ def test_un_usuario_no_puede_renombrar_la_categoria_de_otro(
     assert respuesta.status_code == 404
     assert respuesta.json() == {"detail": "La categoría no existe"}
     assert cliente.get("/categorias").json() == [
-        {"id": categoria["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": categoria["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -279,7 +351,13 @@ def test_un_usuario_no_puede_eliminar_la_categoria_de_otro(
     assert respuesta.status_code == 404
     assert respuesta.json() == {"detail": "La categoría no existe"}
     assert cliente.get("/categorias").json() == [
-        {"id": categoria["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": categoria["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
 
 
@@ -328,7 +406,13 @@ def test_eliminar_una_categoria_que_tiene_movimientos_se_rechaza_y_la_categoria_
         "detail": "No se puede eliminar una categoría que tiene movimientos"
     }
     assert cliente.get("/categorias").json() == [
-        {"id": comida["id"], "nombre": "Comida", "tipo": "gasto"}
+        {
+            "id": comida["id"],
+            "nombre": "Comida",
+            "tipo": "gasto",
+            "color": "pizarra",
+            "icono": "etiqueta",
+        }
     ]
     assert cliente.get("/movimientos").json() == [gasto]
 
@@ -342,3 +426,74 @@ def test_una_categoria_se_puede_eliminar_despues_de_eliminar_sus_movimientos(cli
 
     assert respuesta.status_code == 204
     assert cliente.get("/categorias").json() == []
+
+
+# --- Color e ícono ---
+
+
+def test_crear_una_categoria_con_color_e_icono_los_guarda(cliente: TestClient):
+    respuesta = cliente.post(
+        "/categorias",
+        json={"nombre": "Comida", "tipo": "gasto", "color": "terracota", "icono": "comida"},
+    )
+
+    assert respuesta.status_code == 201
+    cuerpo = respuesta.json()
+    assert (cuerpo["color"], cuerpo["icono"]) == ("terracota", "comida")
+    assert cliente.get("/categorias").json() == [cuerpo]
+
+
+def test_editar_el_color_y_el_icono_de_una_categoria_conserva_su_nombre(cliente: TestClient):
+    categoria = _crear(cliente, "Bus", "gasto")
+
+    respuesta = cliente.patch(
+        f"/categorias/{categoria['id']}", json={"color": "cielo", "icono": "transporte"}
+    )
+
+    assert respuesta.status_code == 200
+    esperada = {**categoria, "color": "cielo", "icono": "transporte"}
+    assert respuesta.json() == esperada
+    assert cliente.get("/categorias").json() == [esperada]
+
+
+def test_renombrar_una_categoria_conserva_su_color_y_su_icono(cliente: TestClient):
+    creada = cliente.post(
+        "/categorias",
+        json={"nombre": "Comida", "tipo": "gasto", "color": "ocre", "icono": "comida"},
+    ).json()
+
+    respuesta = cliente.patch(f"/categorias/{creada['id']}", json={"nombre": "Mercado"})
+
+    assert respuesta.json() == {**creada, "nombre": "Mercado"}
+
+
+@pytest.mark.parametrize(
+    ("cuerpo", "mensaje"),
+    [
+        pytest.param({"color": "fucsia"}, "«color» no es un color de la paleta", id="color"),
+        pytest.param({"color": "#ff0000"}, "«color» no es un color de la paleta", id="hex"),
+        pytest.param(
+            {"icono": "cohete"}, "«ícono» no es uno de los íconos disponibles", id="ícono"
+        ),
+    ],
+)
+def test_crear_una_categoria_con_un_color_o_icono_fuera_de_la_lista_se_rechaza(
+    cliente: TestClient, cuerpo: dict, mensaje: str
+):
+    respuesta = cliente.post("/categorias", json={"nombre": "Comida", "tipo": "gasto", **cuerpo})
+
+    assert respuesta.status_code == 422
+    assert [e["msg"] for e in respuesta.json()["detail"]] == [mensaje]
+    assert cliente.get("/categorias").json() == []
+
+
+@pytest.mark.parametrize("cuerpo", [{"color": "fucsia"}, {"icono": "cohete"}])
+def test_editar_una_categoria_con_un_color_o_icono_fuera_de_la_lista_se_rechaza(
+    cliente: TestClient, cuerpo: dict
+):
+    categoria = _crear(cliente, "Comida", "gasto")
+
+    respuesta = cliente.patch(f"/categorias/{categoria['id']}", json=cuerpo)
+
+    assert respuesta.status_code == 422
+    assert cliente.get("/categorias").json() == [categoria]

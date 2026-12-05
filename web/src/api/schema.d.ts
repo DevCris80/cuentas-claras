@@ -91,7 +91,9 @@ export interface paths {
         head?: never;
         /**
          * Editar Cuenta
-         * @description Cambia el nombre, el `Saldo inicial` o la fecha de corte; lo que no se envía no cambia.
+         * @description Cambia el nombre, el color, el `Saldo inicial` o la fecha de corte.
+         *
+         *     Lo que no se envía no cambia.
          */
         patch: operations["editar_cuenta_cuentas__cuenta_id__patch"];
         trace?: never;
@@ -160,10 +162,12 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Renombrar Categoria
-         * @description Cambia el nombre de una `Categoría`. Su tipo no se puede cambiar.
+         * Editar Categoria
+         * @description Cambia el nombre, el color o el ícono de una `Categoría`; lo que no se envía no cambia.
+         *
+         *     Su tipo no se puede cambiar.
          */
-        patch: operations["renombrar_categoria_categorias__categoria_id__patch"];
+        patch: operations["editar_categoria_categorias__categoria_id__patch"];
         trace?: never;
     };
     "/movimientos": {
@@ -303,6 +307,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CategoriaEditada */
+        CategoriaEditada: {
+            /** Nombre */
+            nombre?: string | null;
+            color?: components["schemas"]["Color"] | null;
+            icono?: components["schemas"]["Icono"] | null;
+        };
         /** CategoriaLeida */
         CategoriaLeida: {
             /**
@@ -313,18 +324,27 @@ export interface components {
             /** Nombre */
             nombre: string;
             tipo: components["schemas"]["TipoDeCategoria"];
+            color: components["schemas"]["Color"];
+            icono: components["schemas"]["Icono"];
         };
         /** CategoriaNueva */
         CategoriaNueva: {
             /** Nombre */
             nombre: string;
             tipo: components["schemas"]["TipoDeCategoria"];
+            /** @default pizarra */
+            color: components["schemas"]["Color"];
+            /** @default etiqueta */
+            icono: components["schemas"]["Icono"];
         };
-        /** CategoriaRenombrada */
-        CategoriaRenombrada: {
-            /** Nombre */
-            nombre: string;
-        };
+        /**
+         * Color
+         * @description Paleta fija de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
+         *
+         *     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
+         * @enum {string}
+         */
+        Color: "pizarra" | "malva" | "salvia" | "terracota" | "ocre" | "lavanda" | "ciruela" | "musgo" | "cielo" | "durazno" | "petroleo" | "grafito";
         /** CuentaConSaldo */
         CuentaConSaldo: {
             /**
@@ -342,6 +362,7 @@ export interface components {
              * Format: date
              */
             fecha_saldo_inicial: string;
+            color: components["schemas"]["Color"];
             /** Saldo */
             saldo: string;
         };
@@ -353,6 +374,7 @@ export interface components {
             saldo_inicial?: number | string | null;
             /** Fecha Saldo Inicial */
             fecha_saldo_inicial?: string | null;
+            color?: components["schemas"]["Color"] | null;
         };
         /** CuentaNueva */
         CuentaNueva: {
@@ -369,12 +391,20 @@ export interface components {
              * Format: date
              */
             fecha_saldo_inicial?: string;
+            /** @default pizarra */
+            color: components["schemas"]["Color"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * Icono
+         * @description Íconos que puede llevar una `Categoría`: cada uno es un ícono de lucide en el frontend.
+         * @enum {string}
+         */
+        Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes";
         /** MovimientoEditado */
         MovimientoEditado: {
             /** Cuenta Id */
@@ -527,6 +557,8 @@ export interface components {
             categoria_id: string;
             /** Nombre */
             nombre: string;
+            color: components["schemas"]["Color"];
+            icono: components["schemas"]["Icono"];
             /** Total */
             total: string;
         };
@@ -939,7 +971,7 @@ export interface operations {
             };
         };
     };
-    renombrar_categoria_categorias__categoria_id__patch: {
+    editar_categoria_categorias__categoria_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -950,7 +982,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CategoriaRenombrada"];
+                "application/json": components["schemas"]["CategoriaEditada"];
             };
         };
         responses: {

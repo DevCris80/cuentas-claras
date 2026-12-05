@@ -56,10 +56,22 @@ def test_el_resumen_de_un_periodo_trae_totales_balance_y_desglose_por_categoria(
         "total_gastos": "28500.00",
         "balance": "1971500.00",
         "gastos_por_categoria": [
-            {"categoria_id": comida["id"], "nombre": "Comida", "total": "28500.00"}
+            {
+                "categoria_id": comida["id"],
+                "nombre": "Comida",
+                "color": "pizarra",
+                "icono": "etiqueta",
+                "total": "28500.00",
+            }
         ],
         "ingresos_por_categoria": [
-            {"categoria_id": salario["id"], "nombre": "Salario", "total": "2000000.00"}
+            {
+                "categoria_id": salario["id"],
+                "nombre": "Salario",
+                "color": "pizarra",
+                "icono": "etiqueta",
+                "total": "2000000.00",
+            }
         ],
     }
 
@@ -84,10 +96,22 @@ def test_los_movimientos_fuera_del_periodo_no_cuentan_y_los_dos_limites_son_incl
     assert resumen["total_ingresos"] == "100000.00"
     assert resumen["balance"] == "75000.00"
     assert resumen["gastos_por_categoria"] == [
-        {"categoria_id": comida["id"], "nombre": "Comida", "total": "25000.00"}
+        {
+            "categoria_id": comida["id"],
+            "nombre": "Comida",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "25000.00",
+        }
     ]
     assert resumen["ingresos_por_categoria"] == [
-        {"categoria_id": salario["id"], "nombre": "Salario", "total": "100000.00"}
+        {
+            "categoria_id": salario["id"],
+            "nombre": "Salario",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "100000.00",
+        }
     ]
 
 
@@ -113,14 +137,50 @@ def test_cada_desglose_va_del_total_mas_grande_al_mas_chico_y_los_empates_por_no
     resumen = cliente.get("/reportes/resumen", params=FEBRERO).json()
 
     assert resumen["gastos_por_categoria"] == [
-        {"categoria_id": arriendo["id"], "nombre": "Arriendo", "total": "900000.00"},
-        {"categoria_id": ocio["id"], "nombre": "Ocio", "total": "30000.00"},
-        {"categoria_id": transporte["id"], "nombre": "Transporte", "total": "30000.00"},
-        {"categoria_id": comida["id"], "nombre": "Comida", "total": "20000.50"},
+        {
+            "categoria_id": arriendo["id"],
+            "nombre": "Arriendo",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "900000.00",
+        },
+        {
+            "categoria_id": ocio["id"],
+            "nombre": "Ocio",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "30000.00",
+        },
+        {
+            "categoria_id": transporte["id"],
+            "nombre": "Transporte",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "30000.00",
+        },
+        {
+            "categoria_id": comida["id"],
+            "nombre": "Comida",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "20000.50",
+        },
     ]
     assert resumen["ingresos_por_categoria"] == [
-        {"categoria_id": salario["id"], "nombre": "Salario", "total": "2000000.00"},
-        {"categoria_id": ventas["id"], "nombre": "Ventas", "total": "150000.00"},
+        {
+            "categoria_id": salario["id"],
+            "nombre": "Salario",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "2000000.00",
+        },
+        {
+            "categoria_id": ventas["id"],
+            "nombre": "Ventas",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "150000.00",
+        },
     ]
     assert resumen["total_gastos"] == "980000.50"
     assert resumen["total_ingresos"] == "2150000.00"
@@ -174,10 +234,22 @@ def test_una_transferencia_dentro_del_periodo_no_cambia_ningun_total_ni_aparece_
         "total_gastos": "20000.00",
         "balance": "1980000.00",
         "gastos_por_categoria": [
-            {"categoria_id": comida["id"], "nombre": "Comida", "total": "20000.00"}
+            {
+                "categoria_id": comida["id"],
+                "nombre": "Comida",
+                "color": "pizarra",
+                "icono": "etiqueta",
+                "total": "20000.00",
+            }
         ],
         "ingresos_por_categoria": [
-            {"categoria_id": salario["id"], "nombre": "Salario", "total": "2000000.00"}
+            {
+                "categoria_id": salario["id"],
+                "nombre": "Salario",
+                "color": "pizarra",
+                "icono": "etiqueta",
+                "total": "2000000.00",
+            }
         ],
     }
 
@@ -219,10 +291,22 @@ def test_un_movimiento_anterior_a_la_fecha_de_corte_de_su_cuenta_cuenta_en_el_re
     assert resumen["total_ingresos"] == "1800000.00"
     assert resumen["balance"] == "1755000.00"
     assert resumen["gastos_por_categoria"] == [
-        {"categoria_id": comida["id"], "nombre": "Comida", "total": "45000.00"}
+        {
+            "categoria_id": comida["id"],
+            "nombre": "Comida",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "45000.00",
+        }
     ]
     assert resumen["ingresos_por_categoria"] == [
-        {"categoria_id": salario["id"], "nombre": "Salario", "total": "1800000.00"}
+        {
+            "categoria_id": salario["id"],
+            "nombre": "Salario",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "1800000.00",
+        }
     ]
     # El saldo, en cambio, no se movió.
     assert cliente.get(f"/cuentas/{lulo['id']}").json()["saldo"] == "1500000.00"
@@ -245,8 +329,20 @@ def test_el_desglose_de_ingresos_responde_cuanto_han_aportado_los_padres_en_el_a
     ).json()
 
     assert resumen["ingresos_por_categoria"] == [
-        {"categoria_id": salario["id"], "nombre": "Salario", "total": "2000000.00"},
-        {"categoria_id": aporte["id"], "nombre": "Aporte de los padres", "total": "450000.00"},
+        {
+            "categoria_id": salario["id"],
+            "nombre": "Salario",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "2000000.00",
+        },
+        {
+            "categoria_id": aporte["id"],
+            "nombre": "Aporte de los padres",
+            "color": "pizarra",
+            "icono": "etiqueta",
+            "total": "450000.00",
+        },
     ]
     assert resumen["total_ingresos"] == "2450000.00"
 
@@ -312,10 +408,33 @@ def test_el_reporte_solo_usa_los_datos_del_usuario_autenticado(
         "total_gastos": "20000.00",
         "balance": "-20000.00",
         "gastos_por_categoria": [
-            {"categoria_id": comida["id"], "nombre": "Comida", "total": "20000.00"}
+            {
+                "categoria_id": comida["id"],
+                "nombre": "Comida",
+                "color": "pizarra",
+                "icono": "etiqueta",
+                "total": "20000.00",
+            }
         ],
         "ingresos_por_categoria": [],
     }
+
+
+def test_el_desglose_trae_el_color_y_el_icono_de_cada_categoria_para_la_grafica(
+    cliente: TestClient,
+):
+    lulo = _crear(cliente, "/cuentas", **LULO)
+    comida = _crear(
+        cliente, "/categorias", nombre="Comida", tipo="gasto", color="terracota", icono="comida"
+    )
+    _movimiento(cliente, lulo, comida, monto="20000", fecha="2026-02-01")
+    cliente.patch(f"/categorias/{comida['id']}", json={"color": "ocre"})
+
+    resumen = cliente.get("/reportes/resumen", params=FEBRERO).json()
+
+    assert [(c["nombre"], c["color"], c["icono"]) for c in resumen["gastos_por_categoria"]] == [
+        ("Comida", "ocre", "comida")
+    ]
 
 
 def test_el_reporte_exige_sesion(anonimo: TestClient):

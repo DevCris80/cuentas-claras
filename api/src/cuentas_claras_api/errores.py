@@ -19,6 +19,7 @@ _NOMBRES = {
     "cuenta_destino_id": "cuenta destino",
     "saldo_inicial": "saldo inicial",
     "fecha_saldo_inicial": "fecha de corte",
+    "icono": "ícono",
 }
 
 
@@ -34,6 +35,11 @@ def _mensaje(tipo: str, campo: str | None, contexto: dict[str, Any]) -> str:
         return f"{c} no puede estar vacío"
     if tipo == "string_too_long":
         return f"{c} no puede tener más de {contexto['max_length']} caracteres"
+    # Listar los doce colores o los dieciséis íconos no le dice nada útil a quien usa la app.
+    if tipo == "enum" and campo == "color":
+        return f"{c} no es un color de la paleta"
+    if tipo == "enum" and campo == "icono":
+        return f"{c} no es uno de los íconos disponibles"
     if tipo == "enum":
         return f"{c} debe ser {str(contexto['expected']).replace(' or ', ' o ')}"
     if tipo == "greater_than":

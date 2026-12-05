@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import Cuenta, TipoDeCuenta
+from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Color, Cuenta, TipoDeCuenta
 from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
 
 router = APIRouter(prefix="/cuentas", tags=["cuentas"])
@@ -35,6 +35,7 @@ class CuentaNueva(BaseModel):
     tipo: TipoDeCuenta
     saldo_inicial: Dinero = Decimal(0)
     fecha_saldo_inicial: date = Field(default_factory=lambda: _hoy())
+    color: Color = COLOR_POR_DEFECTO
 
 
 class CuentaEditada(BaseModel):
@@ -44,6 +45,7 @@ class CuentaEditada(BaseModel):
     nombre: Nombre | None = None
     saldo_inicial: Dinero | None = None
     fecha_saldo_inicial: date | None = None
+    color: Color | None = None
 
 
 class CuentaConSaldo(BaseModel):
@@ -52,6 +54,7 @@ class CuentaConSaldo(BaseModel):
     tipo: TipoDeCuenta
     saldo_inicial: Decimal
     fecha_saldo_inicial: date
+    color: Color
     saldo: Decimal
 
 
@@ -64,6 +67,7 @@ def _con_saldo(sesion: Sesion, cuentas: list[Cuenta]) -> list[CuentaConSaldo]:
             tipo=cuenta.tipo,
             saldo_inicial=cuenta.saldo_inicial,
             fecha_saldo_inicial=cuenta.fecha_saldo_inicial,
+            color=cuenta.color,
             saldo=saldos[cuenta.id],
         )
         for cuenta in cuentas
@@ -110,7 +114,10 @@ def leer_cuenta(cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> Cuen
 def editar_cuenta(
     cuenta_id: UUID, datos: CuentaEditada, usuario: UsuarioActual, sesion: Sesion
 ) -> CuentaConSaldo:
-    """Cambia el nombre, el `Saldo inicial` o la fecha de corte; lo que no se envía no cambia."""
+    """Cambia el nombre, el color, el `Saldo inicial` o la fecha de corte.
+
+    Lo que no se envía no cambia.
+    """
     cuenta = _cuenta_propia(sesion, usuario, cuenta_id)
     for campo, valor in datos.model_dump(exclude_none=True).items():
         setattr(cuenta, campo, valor)

@@ -51,6 +51,7 @@ def test_listar_devuelve_mis_cuentas_con_su_saldo_en_orden_de_creacion(cliente: 
             "tipo": "digital",
             "saldo_inicial": "1500000.00",
             "fecha_saldo_inicial": "2026-01-01",
+            "color": "pizarra",
             "saldo": "1500000.00",
         },
         {
@@ -59,6 +60,7 @@ def test_listar_devuelve_mis_cuentas_con_su_saldo_en_orden_de_creacion(cliente: 
             "tipo": "efectivo",
             "saldo_inicial": "80000.50",
             "fecha_saldo_inicial": "2026-02-15",
+            "color": "pizarra",
             "saldo": "80000.50",
         },
     ]
@@ -76,6 +78,7 @@ def test_leer_una_cuenta_la_devuelve_con_su_saldo(cliente: TestClient):
         "tipo": "digital",
         "saldo_inicial": "1500000.00",
         "fecha_saldo_inicial": "2026-01-01",
+        "color": "pizarra",
         "saldo": "1500000.00",
     }
 
@@ -98,6 +101,7 @@ def test_editar_el_nombre_de_una_cuenta_conserva_lo_demas(cliente: TestClient):
         "tipo": "digital",
         "saldo_inicial": "1500000.00",
         "fecha_saldo_inicial": "2026-01-01",
+        "color": "pizarra",
         "saldo": "1500000.00",
     }
     assert cliente.get(f"/cuentas/{creada['id']}").json()["nombre"] == "Lulo"
@@ -115,6 +119,7 @@ def test_editar_el_saldo_inicial_de_una_cuenta_cambia_su_saldo(cliente: TestClie
         "tipo": "digital",
         "saldo_inicial": "1750000.25",
         "fecha_saldo_inicial": "2026-01-01",
+        "color": "pizarra",
         "saldo": "1750000.25",
     }
 
@@ -133,6 +138,7 @@ def test_editar_la_fecha_de_corte_de_una_cuenta_conserva_lo_demas(cliente: TestC
         "tipo": "digital",
         "saldo_inicial": "1500000.00",
         "fecha_saldo_inicial": "2026-03-10",
+        "color": "pizarra",
         "saldo": "1500000.00",
     }
 
@@ -386,3 +392,41 @@ def test_una_cuenta_se_puede_eliminar_despues_de_eliminar_sus_transferencias(cli
 
     assert respuesta.status_code == 204
     assert cliente.get(f"/cuentas/{lulo['id']}").status_code == 404
+
+
+# --- Color ---
+
+
+def test_crear_una_cuenta_con_color_lo_guarda(cliente: TestClient):
+    respuesta = cliente.post("/cuentas", json={**LULO, "color": "malva"})
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["color"] == "malva"
+    assert cliente.get("/cuentas").json()[0]["color"] == "malva"
+
+
+def test_editar_el_color_de_una_cuenta_conserva_lo_demas(cliente: TestClient):
+    creada = cliente.post("/cuentas", json=LULO).json()
+
+    respuesta = cliente.patch(f"/cuentas/{creada['id']}", json={"color": "salvia"})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {**creada, "color": "salvia"}
+    assert cliente.get(f"/cuentas/{creada['id']}").json() == {**creada, "color": "salvia"}
+
+
+def test_crear_una_cuenta_con_un_color_fuera_de_la_paleta_se_rechaza(cliente: TestClient):
+    respuesta = cliente.post("/cuentas", json={**LULO, "color": "rojo"})
+
+    assert respuesta.status_code == 422
+    assert [e["msg"] for e in respuesta.json()["detail"]] == ["«color» no es un color de la paleta"]
+    assert cliente.get("/cuentas").json() == []
+
+
+def test_editar_una_cuenta_con_un_color_fuera_de_la_paleta_se_rechaza(cliente: TestClient):
+    creada = cliente.post("/cuentas", json=LULO).json()
+
+    respuesta = cliente.patch(f"/cuentas/{creada['id']}", json={"color": "fucsia"})
+
+    assert respuesta.status_code == 422
+    assert cliente.get(f"/cuentas/{creada['id']}").json() == creada
