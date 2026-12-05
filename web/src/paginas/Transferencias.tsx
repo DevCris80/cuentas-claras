@@ -5,8 +5,11 @@ import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
+import { Cargando } from '../componentes/Cargando'
+import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
-import { PuntoDeColor } from '../componentes/Paleta'
+import { NombreDeCuenta } from '../componentes/Paleta'
+import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -20,22 +23,20 @@ import {
   SelectValue,
 } from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
+import { CLAVES, useCuentas } from '../lib/consultas'
 import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 type Transferencia = components['schemas']['TransferenciaLeida']
 
-const CLAVE = ['transferencias']
-const CLAVE_DE_CUENTAS = ['cuentas']
-
 /** Una Transferencia cambia el saldo de dos Cuentas: tras guardar se vuelven a pedir ambas listas. */
 function useRefrescar() {
   const consultas = useQueryClient()
   return () =>
     Promise.all([
-      consultas.invalidateQueries({ queryKey: CLAVE }),
-      consultas.invalidateQueries({ queryKey: CLAVE_DE_CUENTAS }),
+      consultas.invalidateQueries({ queryKey: CLAVES.transferencias }),
+      consultas.invalidateQueries({ queryKey: CLAVES.cuentas }),
     ])
 }
 
@@ -43,12 +44,9 @@ export function Transferencias() {
   const refrescar = useRefrescar()
   // Cambia tras cada alta, para que el formulario vuelva a empezar en blanco.
   const [altas, setAltas] = useState(0)
-  const cuentas = useQuery({
-    queryKey: CLAVE_DE_CUENTAS,
-    queryFn: () => pedir(api.GET('/cuentas')),
-  })
+  const cuentas = useCuentas()
   const transferencias = useQuery({
-    queryKey: CLAVE,
+    queryKey: CLAVES.transferencias,
     queryFn: () => pedir(api.GET('/transferencias')),
   })
 
@@ -69,9 +67,7 @@ export function Transferencias() {
     <section className="space-y-5">
       <h1 className="text-xl font-semibold">Transferencias</h1>
 
-      {(cuentas.isPending || transferencias.isPending) && !error && (
-        <p className="text-secundario">Cargando…</p>
-      )}
+      {(cuentas.isPending || transferencias.isPending) && !error && <Cargando forma="lista" />}
       {error && (
         <Alert variant="destructivo">
           <AlertDescription>{error.message}</AlertDescription>
@@ -79,14 +75,16 @@ export function Transferencias() {
       )}
 
       {cuentas.data && cuentas.data.length < 2 && (
-        <Card className="p-5 text-secundario">
+        <EstadoVacio
+          accion={
+            <Button asChild>
+              <Link to="/cuentas">Crear mis cuentas</Link>
+            </Button>
+          }
+        >
           Una transferencia mueve plata entre dos de tus cuentas, y{' '}
-          {cuentas.data.length === 0 ? 'aún no tienes ninguna' : 'solo tienes una'}.{' '}
-          <Link className="font-medium text-acento-texto underline" to="/cuentas">
-            Crea tus cuentas
-          </Link>{' '}
-          para poder registrar la primera.
-        </Card>
+          {cuentas.data.length === 0 ? 'aún no tienes ninguna' : 'solo tienes una'}.
+        </EstadoVacio>
       )}
 
       {cuentas.data && cuentas.data.length >= 2 && (
@@ -133,7 +131,8 @@ export function Transferencias() {
 function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cuenta[] }) {
   const { transferencia, cuentas } = props
   const refrescar = useRefrescar()
-  const [modo, setModo] = useState<'ver' | 'editar' | 'eliminar'>('ver')
+  const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
   const ruta = { params: { path: { transferencia_id: transferencia.id } } }
 
   const editar = useMutation({
@@ -142,60 +141,28 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
     onSuccess: async () => {
       toast.success('Transferencia actualizada.')
       await refrescar()
-      setModo('ver')
+      setEditando(false)
     },
     onError: (error) => toast.error(error.message),
   })
   const eliminar = useMutation({
     mutationFn: () => pedir(api.DELETE('/transferencias/{transferencia_id}', ruta)),
     onSuccess: async () => {
+      setEliminando(false)
       toast.success('Transferencia eliminada.')
       await refrescar()
     },
     onError: (error) => toast.error(error.message),
   })
 
-  function volver() {
-    editar.reset()
-    eliminar.reset()
-    setModo('ver')
-  }
-
   const cuentaDe = (id: string) => cuentas.find((cuenta) => cuenta.id === id)
   const nombreDe = (id: string) => {
     const cuenta = cuentaDe(id)
     if (!cuenta) return '—'
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <PuntoDeColor color={cuenta.color} />
-        {cuenta.nombre}
-      </span>
-    )
+    return <NombreDeCuenta cuenta={cuenta} />
   }
   const origen = nombreDe(transferencia.cuenta_origen_id)
   const destino = nombreDe(transferencia.cuenta_destino_id)
-
-  if (modo === 'editar') {
-    return (
-      <li className="p-5">
-        <h2 className="mb-4 font-semibold">Editar transferencia</h2>
-        <FormularioDeTransferencia
-          cuentas={cuentas}
-          inicial={{
-            cuenta_origen_id: transferencia.cuenta_origen_id,
-            cuenta_destino_id: transferencia.cuenta_destino_id,
-            monto: montoDesdeAPI(transferencia.monto),
-            fecha: transferencia.fecha,
-            descripcion: transferencia.descripcion,
-          }}
-          textoDeGuardar="Guardar"
-          enviando={editar.isPending}
-          onGuardar={editar.mutate}
-          onCancelar={volver}
-        />
-      </li>
-    )
-  }
 
   return (
     <li className="space-y-2 p-4">
@@ -213,42 +180,54 @@ function FilaDeTransferencia(props: { transferencia: Transferencia; cuentas: Cue
         <p className="text-sm break-words text-secundario">{transferencia.descripcion}</p>
       )}
 
-      {modo === 'ver' && (
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setModo('editar')}>
-            Editar
-          </Button>
-          <Button
-            variant="ghost-destructive"
-            size="sm"
-            onClick={() => setModo('eliminar')}
-          >
-            Eliminar
-          </Button>
-        </div>
-      )}
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            editar.reset()
+            setEditando(true)
+          }}
+        >
+          Editar
+        </Button>
+        <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>
+          Eliminar
+        </Button>
+      </div>
 
-      {modo === 'eliminar' && (
-        <div className="space-y-3 border-t border-borde pt-3">
-          <p className="text-sm">
-            ¿Eliminar esta transferencia de <strong>{formatearCOP(transferencia.monto)}</strong> de{' '}
-            {origen} a {destino}? No se puede deshacer.
-          </p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={volver} disabled={eliminar.isPending}>
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => eliminar.mutate()}
-              disabled={eliminar.isPending}
-            >
-              {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </Button>
-          </div>
-        </div>
-      )}
+      <PanelAdaptable
+        abierto={editando}
+        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        titulo="Editar transferencia"
+      >
+        <FormularioDeTransferencia
+          cuentas={cuentas}
+          inicial={{
+            cuenta_origen_id: transferencia.cuenta_origen_id,
+            cuenta_destino_id: transferencia.cuenta_destino_id,
+            monto: montoDesdeAPI(transferencia.monto),
+            fecha: transferencia.fecha,
+            descripcion: transferencia.descripcion,
+          }}
+          textoDeGuardar="Guardar"
+          enviando={editar.isPending}
+          onGuardar={editar.mutate}
+          onCancelar={() => setEditando(false)}
+        />
+      </PanelAdaptable>
+
+      <ConfirmarEliminacion
+        abierto={eliminando}
+        onCambiarAbierto={setEliminando}
+        titulo="¿Eliminar esta transferencia?"
+        eliminando={eliminar.isPending}
+        onConfirmar={() => eliminar.mutate()}
+      >
+        De {origen} a {destino}, por{' '}
+        <strong className="text-texto">{formatearCOP(transferencia.monto)}</strong>. No se puede
+        deshacer.
+      </ConfirmarEliminacion>
     </li>
   )
 }
@@ -313,10 +292,7 @@ function FormularioDeTransferencia(props: {
             <SelectContent>
               {props.cuentas.map((cuenta) => (
                 <SelectItem key={cuenta.id} value={cuenta.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <PuntoDeColor color={cuenta.color} />
-                    {cuenta.nombre}
-                  </span>
+                  <NombreDeCuenta cuenta={cuenta} className="gap-2" />
                 </SelectItem>
               ))}
             </SelectContent>
@@ -336,10 +312,7 @@ function FormularioDeTransferencia(props: {
                 .filter((cuenta) => cuenta.id !== valores.cuenta_origen_id)
                 .map((cuenta) => (
                   <SelectItem key={cuenta.id} value={cuenta.id}>
-                    <span className="inline-flex items-center gap-2">
-                      <PuntoDeColor color={cuenta.color} />
-                      {cuenta.nombre}
-                    </span>
+                    <NombreDeCuenta cuenta={cuenta} className="gap-2" />
                   </SelectItem>
                 ))}
             </SelectContent>

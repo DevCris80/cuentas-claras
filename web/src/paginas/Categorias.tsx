@@ -1,10 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
+import { Cargando } from '../componentes/Cargando'
+import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { IconoDeCategoria, SelectorDeColor, SelectorDeIcono } from '../componentes/Paleta'
+import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -12,12 +15,11 @@ import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
+import { CLAVES, useCategorias } from '../lib/consultas'
 import { type Color, colorLibre, type Icono } from '../lib/paleta'
 
 type Categoria = components['schemas']['CategoriaLeida']
 type Tipo = components['schemas']['TipoDeCategoria']
-
-const CLAVE = ['categorias']
 
 const GRUPOS: { tipo: Tipo; titulo: string; opcion: string; vacio: string }[] = [
   { tipo: 'gasto', titulo: 'Gastos', opcion: 'Gasto', vacio: 'Aún no tienes categorías de gasto.' },
@@ -30,13 +32,13 @@ const GRUPOS: { tipo: Tipo; titulo: string; opcion: string; vacio: string }[] = 
 ]
 
 export function Categorias() {
-  const categorias = useQuery({ queryKey: CLAVE, queryFn: () => pedir(api.GET('/categorias')) })
+  const categorias = useCategorias()
 
   return (
     <section className="space-y-5">
       <h1 className="text-xl font-semibold">Categorías</h1>
       <FormularioDeCategoria usados={categorias.data?.map((c) => c.color) ?? []} />
-      {categorias.isPending && <p className="text-secundario">Cargando…</p>}
+      {categorias.isPending && <Cargando forma="lista" />}
       {categorias.isError && (
         <Alert variant="destructivo">
           <AlertDescription>{categorias.error.message}</AlertDescription>
@@ -88,7 +90,7 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
       setColor(null)
       setIcono('etiqueta')
       toast.success('Categoría creada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
+      await consultas.invalidateQueries({ queryKey: CLAVES.categorias })
     },
     onError: (error) => toast.error(error.message),
   })
@@ -153,7 +155,8 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
 
 function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
   const consultas = useQueryClient()
-  const [modo, setModo] = useState<'ver' | 'editar' | 'eliminar'>('ver')
+  const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
   const [nombre, setNombre] = useState(categoria.nombre)
   const [color, setColor] = useState(categoria.color)
   const [icono, setIcono] = useState(categoria.icono)
@@ -164,97 +167,31 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
       pedir(api.PATCH('/categorias/{categoria_id}', { ...ruta, body: cambios })),
     onSuccess: async () => {
       toast.success('Categoría actualizada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
-      setModo('ver')
+      await consultas.invalidateQueries({ queryKey: CLAVES.categorias })
+      setEditando(false)
     },
     onError: (error) => toast.error(error.message),
   })
   const eliminar = useMutation({
     mutationFn: () => pedir(api.DELETE('/categorias/{categoria_id}', ruta)),
     onSuccess: async () => {
+      setEliminando(false)
       toast.success('Categoría eliminada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
+      await consultas.invalidateQueries({ queryKey: CLAVES.categorias })
     },
     onError: (error) => toast.error(error.message),
   })
-
-  function volver() {
-    setModo('ver')
-    editar.reset()
-    eliminar.reset()
-  }
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
     const nuevo = nombre.trim()
     const sinCambios =
       nuevo === categoria.nombre && color === categoria.color && icono === categoria.icono
-    if (sinCambios) volver()
-    else editar.mutate({ nombre: nuevo, color, icono })
-  }
-
-  if (modo === 'editar') {
-    return (
-      <li className="p-4">
-        <form onSubmit={guardar} className="space-y-3">
-          <Label className="sr-only" htmlFor={`nombre-${categoria.id}`}>
-            Nuevo nombre de {categoria.nombre}
-          </Label>
-          <Input
-            id={`nombre-${categoria.id}`}
-            maxLength={60}
-            required
-            autoFocus
-            value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value)
-              editar.reset()
-            }}
-            onKeyDown={(e) => e.key === 'Escape' && volver()}
-          />
-          <SelectorDeColor
-            valor={color}
-            onCambiar={setColor}
-            etiqueta={`Color de ${categoria.nombre}`}
-          />
-          <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" type="button" onClick={volver}>
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              disabled={editar.isPending || nombre.trim() === ''}
-            >
-              {editar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </div>
-        </form>
-      </li>
-    )
-  }
-
-  if (modo === 'eliminar') {
-    return (
-      <li className="space-y-3 p-4">
-        <p className="break-words">
-          ¿Eliminar la categoría <strong>{categoria.nombre}</strong>?
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" type="button" onClick={volver}>
-            Cancelar
-          </Button>
-          <Button
-            variant="destructive"
-            type="button"
-            disabled={eliminar.isPending}
-            onClick={() => eliminar.mutate()}
-          >
-            {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-          </Button>
-        </div>
-      </li>
-    )
+    if (sinCambios) {
+      setEditando(false)
+      return
+    }
+    editar.mutate({ nombre: nuevo, color, icono })
   }
 
   return (
@@ -271,7 +208,8 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
           setNombre(categoria.nombre)
           setColor(categoria.color)
           setIcono(categoria.icono)
-          setModo('editar')
+          editar.reset()
+          setEditando(true)
         }}
       >
         Editar
@@ -282,10 +220,62 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
         className="shrink-0"
         type="button"
         aria-label={`Eliminar ${categoria.nombre}`}
-        onClick={() => setModo('eliminar')}
+        onClick={() => setEliminando(true)}
       >
         Eliminar
       </Button>
+
+      <PanelAdaptable
+        abierto={editando}
+        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        titulo="Editar categoría"
+      >
+        <form onSubmit={guardar} className="space-y-4">
+          <div>
+            <Label htmlFor={`nombre-${categoria.id}`}>Nombre</Label>
+            <Input
+              id={`nombre-${categoria.id}`}
+              maxLength={60}
+              required
+              value={nombre}
+              onChange={(e) => {
+                setNombre(e.target.value)
+                editar.reset()
+              }}
+            />
+          </div>
+          <div>
+            <p className="mb-1 text-sm font-medium text-secundario">Color</p>
+            <SelectorDeColor
+              valor={color}
+              onCambiar={setColor}
+              etiqueta={`Color de ${categoria.nombre}`}
+            />
+          </div>
+          <div>
+            <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
+            <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" type="button" onClick={() => setEditando(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={editar.isPending || nombre.trim() === ''}>
+              {editar.isPending ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </div>
+        </form>
+      </PanelAdaptable>
+
+      <ConfirmarEliminacion
+        abierto={eliminando}
+        onCambiarAbierto={setEliminando}
+        titulo={`¿Eliminar la categoría ${categoria.nombre}?`}
+        eliminando={eliminar.isPending}
+        onConfirmar={() => eliminar.mutate()}
+      >
+        No se puede deshacer.
+      </ConfirmarEliminacion>
     </li>
   )
 }

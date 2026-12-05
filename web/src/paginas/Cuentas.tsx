@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
+import { Cargando } from '../componentes/Cargando'
+import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { PuntoDeColor, SelectorDeColor } from '../componentes/Paleta'
-import { type Color, colorLibre } from '../lib/paleta'
+import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -22,75 +24,86 @@ import {
   SelectValue,
 } from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
+import { CLAVES, useCuentas } from '../lib/consultas'
 import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
+import { type Color, colorLibre } from '../lib/paleta'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 type TipoDeCuenta = components['schemas']['TipoDeCuenta']
 
 const TIPOS: Record<TipoDeCuenta, string> = { digital: 'Digital', efectivo: 'Efectivo' }
 
-const CLAVE = ['cuentas']
-
 export function Cuentas() {
   const consultas = useQueryClient()
   const [creando, setCreando] = useState(false)
-  const cuentas = useQuery({ queryKey: CLAVE, queryFn: () => pedir(api.GET('/cuentas')) })
+  const cuentas = useCuentas()
 
   const crear = useMutation({
     mutationFn: (valores: ValoresDeCuenta) => pedir(api.POST('/cuentas', { body: valores })),
     onSuccess: async () => {
       toast.success('Cuenta creada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
       setCreando(false)
     },
     onError: (error) => toast.error(error.message),
   })
 
-  function alternarFormulario() {
-    crear.reset()
-    setCreando(!creando)
-  }
-
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Cuentas</h1>
-        {!creando && (
-          <Button size="sm" onClick={alternarFormulario}>
-            Nueva cuenta
-          </Button>
-        )}
+        <Button
+          size="sm"
+          onClick={() => {
+            crear.reset()
+            setCreando(true)
+          }}
+        >
+          Nueva cuenta
+        </Button>
       </div>
 
-      {creando && (
-        <Card className="p-5">
-          <h2 className="mb-4 font-semibold">Nueva cuenta</h2>
-          <FormularioDeCuenta
-            inicial={{
-              nombre: '',
-              tipo: 'digital',
-              saldo_inicial: '',
-              fecha_saldo_inicial: hoy(),
-              color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
-            }}
-            conTipo
-            textoDeGuardar="Crear cuenta"
-            enviando={crear.isPending}
-            onGuardar={crear.mutate}
-            onCancelar={alternarFormulario}
-          />
-        </Card>
-      )}
+      <PanelAdaptable
+        abierto={creando}
+        onCambiarAbierto={(abierto) => !crear.isPending && setCreando(abierto)}
+        titulo="Nueva cuenta"
+      >
+        <FormularioDeCuenta
+          inicial={{
+            nombre: '',
+            tipo: 'digital',
+            saldo_inicial: '',
+            fecha_saldo_inicial: hoy(),
+            color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
+          }}
+          conTipo
+          textoDeGuardar="Crear cuenta"
+          enviando={crear.isPending}
+          onGuardar={crear.mutate}
+          onCancelar={() => setCreando(false)}
+        />
+      </PanelAdaptable>
 
-      {cuentas.isPending && <p className="text-secundario">Cargando…</p>}
+      {cuentas.isPending && <Cargando forma="tarjetas" />}
       {cuentas.isError && (
         <Alert variant="destructivo">
           <AlertDescription>{cuentas.error.message}</AlertDescription>
         </Alert>
       )}
-      {cuentas.data?.length === 0 && !creando && (
-        <EstadoVacio>
+      {cuentas.data?.length === 0 && (
+        <EstadoVacio
+          accion={
+            <Button
+              onClick={() => {
+                crear.reset()
+                setCreando(true)
+              }}
+            >
+              Crear mi primera cuenta
+            </Button>
+          }
+        >
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
         </EstadoVacio>
       )}
@@ -109,7 +122,8 @@ export function Cuentas() {
 
 function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
   const consultas = useQueryClient()
-  const [modo, setModo] = useState<'ver' | 'editar' | 'eliminar'>('ver')
+  const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
 
   const editar = useMutation({
     mutationFn: ({ nombre, saldo_inicial, fecha_saldo_inicial, color }: ValoresDeCuenta) =>
@@ -121,8 +135,8 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
       ),
     onSuccess: async () => {
       toast.success('Cuenta actualizada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
-      setModo('ver')
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
+      setEditando(false)
     },
     onError: (error) => toast.error(error.message),
   })
@@ -131,38 +145,12 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
     mutationFn: () =>
       pedir(api.DELETE('/cuentas/{cuenta_id}', { params: { path: { cuenta_id: cuenta.id } } })),
     onSuccess: async () => {
+      setEliminando(false)
       toast.success('Cuenta eliminada.')
-      await consultas.invalidateQueries({ queryKey: CLAVE })
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
     },
     onError: (error) => toast.error(error.message),
   })
-
-  function volver() {
-    editar.reset()
-    eliminar.reset()
-    setModo('ver')
-  }
-
-  if (modo === 'editar') {
-    return (
-      <Card className="p-5">
-        <h2 className="mb-4 font-semibold">Editar cuenta</h2>
-        <FormularioDeCuenta
-          inicial={{
-            nombre: cuenta.nombre,
-            tipo: cuenta.tipo,
-            saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
-            fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
-            color: cuenta.color,
-          }}
-          textoDeGuardar="Guardar"
-          enviando={editar.isPending}
-          onGuardar={editar.mutate}
-          onCancelar={volver}
-        />
-      </Card>
-    )
-  }
 
   return (
     <Card className="space-y-3 p-5">
@@ -186,44 +174,54 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
         {formatearFecha(cuenta.fecha_saldo_inicial)}
       </p>
 
-      {modo === 'ver' && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setModo('editar')}>
-            Editar
-          </Button>
-          <Button
-            variant="ghost-destructive"
-            size="sm"
-            onClick={() => setModo('eliminar')}
-          >
-            Eliminar
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            editar.reset()
+            setEditando(true)
+          }}
+        >
+          Editar
+        </Button>
+        <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>
+          Eliminar
+        </Button>
+      </div>
 
-      {modo === 'eliminar' && (
-        <div className="space-y-3 border-t border-borde pt-3">
-          <p className="text-sm">
-            ¿Eliminar la cuenta <strong>{cuenta.nombre}</strong>? No se puede deshacer.
-          </p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={volver} disabled={eliminar.isPending}>
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => eliminar.mutate()}
-              disabled={eliminar.isPending}
-            >
-              {eliminar.isPending ? 'Eliminando…' : 'Sí, eliminar'}
-            </Button>
-          </div>
-        </div>
-      )}
+      <PanelAdaptable
+        abierto={editando}
+        onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
+        titulo="Editar cuenta"
+      >
+        <FormularioDeCuenta
+          inicial={{
+            nombre: cuenta.nombre,
+            tipo: cuenta.tipo,
+            saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
+            fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
+            color: cuenta.color,
+          }}
+          textoDeGuardar="Guardar"
+          enviando={editar.isPending}
+          onGuardar={editar.mutate}
+          onCancelar={() => setEditando(false)}
+        />
+      </PanelAdaptable>
+
+      <ConfirmarEliminacion
+        abierto={eliminando}
+        onCambiarAbierto={setEliminando}
+        titulo={`¿Eliminar la cuenta ${cuenta.nombre}?`}
+        eliminando={eliminar.isPending}
+        onConfirmar={() => eliminar.mutate()}
+      >
+        No se puede deshacer.
+      </ConfirmarEliminacion>
     </Card>
   )
 }
