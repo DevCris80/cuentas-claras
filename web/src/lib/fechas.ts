@@ -6,6 +6,8 @@ const formatoCorto = new Intl.DateTimeFormat('es-CO', {
   year: 'numeric',
 })
 
+const formatoDeMes = new Intl.DateTimeFormat('es-CO', { month: 'long' })
+
 /** La fecha de hoy según el reloj del dispositivo (no en UTC). */
 export function hoy(): string {
   const ahora = new Date()
@@ -19,4 +21,10 @@ export function formatearFecha(fecha: string): string {
   // `new Date("2026-01-31")` sería medianoche UTC: en Colombia, el día anterior.
   const [anio, mes, dia] = fecha.split('-').map(Number)
   return formatoCorto.format(new Date(anio, mes - 1, dia))
+}
+
+/** `"2026-12-01"` → `"diciembre"`. */
+export function nombreDelMes(fecha: string): string {
+  const [anio, mes] = fecha.split('-').map(Number)
+  return formatoDeMes.format(new Date(anio, mes - 1, 1))
 }

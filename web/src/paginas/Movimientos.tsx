@@ -67,7 +67,7 @@ function recordarCuenta(cuentaId: string) {
   }
 }
 
-/** Tras cambiar un Movimiento también cambian los saldos de las Cuentas. */
+/** Tras cambiar un Movimiento también cambian los saldos de las Cuentas y los reportes. */
 function useRefrescar() {
   const consultas = useQueryClient()
   return () =>
@@ -75,6 +75,8 @@ function useRefrescar() {
       // Por prefijo: refresca la lista con cualquier combinación de filtros.
       consultas.invalidateQueries({ queryKey: CLAVE }),
       consultas.invalidateQueries({ queryKey: CLAVE_DE_CUENTAS }),
+      // El inicio muestra el reporte del mes: se actualiza al registrar desde el «+».
+      consultas.invalidateQueries({ queryKey: ['reportes'] }),
     ])
 }
 
