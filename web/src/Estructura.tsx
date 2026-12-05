@@ -1,25 +1,58 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Navigate, NavLink, Outlet } from 'react-router'
+import {
+  ArrowLeftRight,
+  ChartPie,
+  Ellipsis,
+  LogOut,
+  Plus,
+  ReceiptText,
+  Tags,
+  WalletMinimal,
+} from 'lucide-react'
+import { useState } from 'react'
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 
 import { Marca } from './componentes/Marca'
+import { RegistroDeMovimiento } from './componentes/RegistroDeMovimiento'
 import { SelectorDeTema } from './componentes/SelectorDeTema'
 import { Button } from './componentes/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './componentes/ui/dropdown-menu'
 import { supabase } from './lib/supabase'
+import { cn } from './lib/utilidades'
 import { useSesion } from './sesion'
 
-/** Secciones de la barra de navegación. Cada pantalla nueva agrega aquí su entrada. */
+/**
+ * Secciones de la navegación. Cada pantalla nueva agrega aquí su entrada. En el celular
+ * solo caben las `principal` en la barra; las demás quedan en «Más».
+ */
 const SECCIONES = [
-  { ruta: '/movimientos', nombre: 'Movimientos' },
-  { ruta: '/cuentas', nombre: 'Cuentas' },
-  { ruta: '/transferencias', nombre: 'Transferir' },
-  { ruta: '/categorias', nombre: 'Categorías' },
-  { ruta: '/reportes', nombre: 'Reportes' },
+  { ruta: '/movimientos', nombre: 'Movimientos', Icono: ReceiptText, principal: true },
+  { ruta: '/cuentas', nombre: 'Cuentas', Icono: WalletMinimal, principal: true },
+  { ruta: '/reportes', nombre: 'Reportes', Icono: ChartPie, principal: true },
+  { ruta: '/transferencias', nombre: 'Transferir', Icono: ArrowLeftRight, principal: false },
+  { ruta: '/categorias', nombre: 'Categorías', Icono: Tags, principal: false },
 ]
+
+const PRINCIPALES = SECCIONES.filter((seccion) => seccion.principal)
+const SECUNDARIAS = SECCIONES.filter((seccion) => !seccion.principal)
 
 /** Marco de las pantallas privadas: exige sesión y pone la navegación. */
 export function Estructura() {
   const sesion = useSesion()
   const consultas = useQueryClient()
+  const { pathname } = useLocation()
+  const [registroAbierto, setRegistroAbierto] = useState(false)
+  // Si desde el registro se navega (p. ej. a crear una cuenta), se cierra.
+  const [rutaAnterior, setRutaAnterior] = useState(pathname)
+  if (rutaAnterior !== pathname) {
+    setRutaAnterior(pathname)
+    setRegistroAbierto(false)
+  }
 
   if (sesion === undefined) return null
   if (sesion === null) return <Navigate to="/login" replace />
@@ -30,45 +63,182 @@ export function Estructura() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="flex items-center justify-between gap-3 px-4 py-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Marca className="size-9 shrink-0" />
-          <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <SelectorDeTema />
-          <Button variant="ghost" size="sm" onClick={cerrarSesion}>
-            Cerrar sesión
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-dvh">
+      <BarraLateral onRegistrar={() => setRegistroAbierto(true)} onCerrarSesion={cerrarSesion} />
 
-      <main className="flex-1 px-4 pb-28">
-        <Outlet />
-      </main>
+      <div className="lg:pl-68">
+        <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:max-w-275 lg:px-6">
+          <header className="flex items-center justify-between gap-3 px-4 py-4 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Marca className="size-9 shrink-0" />
+              <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <SelectorDeTema />
+              <Button variant="ghost" size="sm" onClick={cerrarSesion}>
+                Cerrar sesión
+              </Button>
+            </div>
+          </header>
 
-      <nav
-        aria-label="Secciones"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-borde bg-tarjeta/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-      >
-        <ul className="mx-auto flex max-w-2xl">
-          {SECCIONES.map((seccion) => (
-            <li key={seccion.ruta} className="flex-1">
+          {/* Abajo deja libre el alto de la barra flotante más el área segura de iOS. */}
+          <main className="flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+
+      <BarraFlotante pathname={pathname} onRegistrar={() => setRegistroAbierto(true)} />
+
+      <RegistroDeMovimiento
+        abierto={registroAbierto}
+        onCambiarAbierto={setRegistroAbierto}
+      />
+    </div>
+  )
+}
+
+/** PC: barra fija a la izquierda con «Registrar movimiento» arriba. */
+function BarraLateral(props: { onRegistrar: () => void; onCerrarSesion: () => void }) {
+  return (
+    <aside className="fixed inset-y-4 left-4 z-30 hidden w-60 flex-col gap-6 rounded-4xl border border-borde bg-tarjeta p-4 shadow-suave lg:flex">
+      <div className="flex items-center gap-2.5 px-2 pt-2">
+        <Marca className="size-9 shrink-0" />
+        <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
+      </div>
+
+      <Button className="w-full" onClick={props.onRegistrar}>
+        <Plus className="size-5" />
+        Registrar movimiento
+      </Button>
+
+      <nav aria-label="Secciones" className="flex-1">
+        <ul className="space-y-1">
+          {SECCIONES.map(({ ruta, nombre, Icono }) => (
+            <li key={ruta}>
               <NavLink
-                to={seccion.ruta}
+                to={ruta}
                 className={({ isActive }) =>
-                  `block py-3 text-center text-xs font-medium transition-colors ${
-                    isActive ? 'text-acento-texto' : 'text-secundario'
-                  }`
+                  cn(
+                    'flex items-center gap-3 rounded-full px-4 py-2.5 font-medium transition-colors',
+                    'outline-none focus-visible:ring-2 focus-visible:ring-acento/50',
+                    isActive
+                      ? 'bg-hover text-texto'
+                      : 'text-secundario hover:bg-hover hover:text-texto',
+                  )
                 }
               >
-                {seccion.nombre}
+                <Icono className="size-5 shrink-0" aria-hidden="true" />
+                {nombre}
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
-    </div>
+
+      <div className="flex items-center justify-between gap-1">
+        <Button variant="ghost" size="sm" onClick={props.onCerrarSesion}>
+          <LogOut />
+          Cerrar sesión
+        </Button>
+        <SelectorDeTema />
+      </div>
+    </aside>
+  )
+}
+
+const ESTILO_DE_ITEM = cn(
+  'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[0.6875rem] transition-colors',
+  'outline-none focus-visible:ring-2 focus-visible:ring-acento/50',
+)
+
+/** Celular: píldora flotante abajo, al alcance del pulgar, con «+» en el centro. */
+function BarraFlotante(props: { pathname: string; onRegistrar: () => void }) {
+  const [antes, despues] = [PRINCIPALES.slice(0, 2), PRINCIPALES.slice(2)]
+  const enSecundaria = SECUNDARIAS.some((s) => props.pathname.startsWith(s.ruta))
+
+  return (
+    <nav
+      aria-label="Secciones"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto max-w-md rounded-full border border-borde bg-tarjeta/90 px-2 py-1.5 shadow-flotante backdrop-blur lg:hidden"
+    >
+      <ul className="flex items-center gap-1">
+        {antes.map((seccion) => (
+          <ItemDeBarra key={seccion.ruta} {...seccion} />
+        ))}
+        <li className="flex flex-1 justify-center">
+          <Button
+            size="icon"
+            className="size-12 [&_svg]:size-6"
+            aria-label="Registrar movimiento"
+            onClick={props.onRegistrar}
+          >
+            <Plus />
+          </Button>
+        </li>
+        {despues.map((seccion) => (
+          <ItemDeBarra key={seccion.ruta} {...seccion} />
+        ))}
+        <li className="flex min-w-0 flex-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Más secciones"
+              className={cn(
+                ESTILO_DE_ITEM,
+                enSecundaria ? 'font-semibold text-texto' : 'text-secundario',
+              )}
+            >
+              <IconoDeItem Icono={Ellipsis} activo={enSecundaria} />
+              Más
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" sideOffset={12}>
+              {SECUNDARIAS.map(({ ruta, nombre, Icono }) => (
+                <DropdownMenuItem key={ruta} asChild>
+                  {/* `className` como texto: el `asChild` de Radix no combina funciones. */}
+                  <NavLink to={ruta} className="aria-[current=page]:font-semibold">
+                    <Icono className="size-4 text-secundario" aria-hidden="true" />
+                    {nombre}
+                  </NavLink>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </li>
+      </ul>
+    </nav>
+  )
+}
+
+function ItemDeBarra({ ruta, nombre, Icono }: (typeof SECCIONES)[number]) {
+  return (
+    <li className="flex min-w-0 flex-1">
+      <NavLink
+        to={ruta}
+        className={({ isActive }) =>
+          cn(ESTILO_DE_ITEM, isActive ? 'font-semibold text-texto' : 'text-secundario')
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <IconoDeItem Icono={Icono} activo={isActive} />
+            <span className="max-w-full truncate">{nombre}</span>
+          </>
+        )}
+      </NavLink>
+    </li>
+  )
+}
+
+/** El ícono de la sección activa va sobre una píldora: no depende solo del color. */
+function IconoDeItem({ Icono, activo }: { Icono: typeof Plus; activo: boolean }) {
+  return (
+    <span
+      className={cn(
+        'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+        activo && 'bg-hover',
+      )}
+    >
+      <Icono className="size-5" aria-hidden="true" />
+    </span>
   )
 }

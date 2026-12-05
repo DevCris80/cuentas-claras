@@ -64,8 +64,8 @@ Claro y oscuro. Sigue el del dispositivo, con un interruptor manual en ajustes.
 
 ## Navegación
 
-- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" para registrar un movimiento.
-- **PC (pantallas anchas)**: barra lateral fija a la izquierda, mismos íconos y paleta, con "Registrar movimiento" arriba; el contenido va centrado a ~1100px.
+- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" para registrar un movimiento en un drawer de Vaul. Lleva las secciones principales (Movimientos, Cuentas, Reportes); las demás (Transferir, Categorías) van en «Más». La sección activa se marca con una píldora detrás del ícono y texto en negrita, no solo con color.
+- **PC (pantallas anchas)**: barra lateral fija a la izquierda, mismos íconos y paleta, con "Registrar movimiento" arriba; el contenido va centrado a ~1100px. "Registrar movimiento" abre un `Dialog`. Pantalla ancha es desde el corte `lg` de Tailwind (64rem).
 
 ## Logo e imágenes
 
