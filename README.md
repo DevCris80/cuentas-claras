@@ -63,7 +63,7 @@ Los tests de la API van a un solo seam: HTTP contra la API real, con un JWT real
 el Supabase Auth local. Los tests usan su propia base de datos (`cuentas_claras_test`) dentro
 del mismo Postgres, así que nunca tocan los datos de desarrollo.
 
-Las funciones puras del frontend (formato, lectura y conversión de montos) son la excepción:
+Las funciones puras del frontend en `web/src/lib/` (montos, fechas, aparición y similares) son la excepción:
 tienen pruebas unitarias con el runner de Node (`npm --prefix web test`).
 
 ## Configuración
