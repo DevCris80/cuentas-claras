@@ -74,7 +74,8 @@ export function Estructura() {
 
       <div className="lg:pl-68">
         <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:max-w-275 lg:px-6">
-          <header className="flex items-center justify-between gap-3 px-4 py-4 lg:hidden">
+          {/* Encima de las manchas del inicio, que van en su propio contexto de apilamiento. */}
+          <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 lg:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               <Marca className="size-9 shrink-0" />
               <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>

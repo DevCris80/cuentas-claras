@@ -10,7 +10,8 @@ import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { FormularioDeMovimiento, RegistroRapido } from '../componentes/FormularioDeMovimiento'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
-import { IconoDeCategoria, IconoSuelto, NombreDeCuenta } from '../componentes/Paleta'
+import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
+import { IconoSuelto, NombreDeCuenta } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Badge } from '../componentes/ui/badge'
 import { Button } from '../componentes/ui/button'
@@ -375,64 +376,38 @@ function FilaDeMovimiento(props: {
   })
 
   const esIngreso = movimiento.tipo === 'ingreso'
-  const laCuenta = props.cuentas.find((c) => c.id === movimiento.cuenta_id)
-  const laCategoria = props.categorias.find((c) => c.id === movimiento.categoria_id)
-  const categoria = laCategoria?.nombre ?? ''
-  const titulo = movimiento.descripcion || categoria
+  const categoria = props.categorias.find((c) => c.id === movimiento.categoria_id)
+  const titulo = movimiento.descripcion || (categoria?.nombre ?? '')
 
   return (
-    <li className="flex gap-3 py-2 pr-2 pl-3">
-      {laCategoria && (
-        <IconoDeCategoria color={laCategoria.color} icono={laCategoria.icono} className="mt-1" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3 pt-1 pr-2">
-          <p className="min-w-0 font-medium break-words">{titulo}</p>
-          <p
-            className={`shrink-0 font-semibold tabular-nums ${
-              esIngreso ? 'text-ingreso' : 'text-gasto'
-            }`}
+    <MovimientoEnLista
+      movimiento={movimiento}
+      categoria={categoria}
+      cuenta={props.cuentas.find((c) => c.id === movimiento.cuenta_id)}
+      acciones={
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Editar ${titulo}`}
+            onClick={() => {
+              editar.reset()
+              setEditando(true)
+            }}
           >
-            <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
-            <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
-            {formatearCOP(movimiento.monto)}
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 text-sm break-words text-secundario">
-            {formatearFecha(movimiento.fecha)}
-            {movimiento.descripcion && ` · ${categoria}`}
-            {laCuenta && (
-              <>
-                {' · '}
-                <NombreDeCuenta cuenta={laCuenta} className="gap-1" punto="size-2" />
-              </>
-            )}
-          </p>
-          <div className="flex shrink-0 self-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Editar ${titulo}`}
-              onClick={() => {
-                editar.reset()
-                setEditando(true)
-              }}
-            >
-              Editar
-            </Button>
-            <Button
-              variant="ghost-destructive"
-              size="sm"
-              aria-label={`Eliminar ${titulo}`}
-              onClick={() => setEliminando(true)}
-            >
-              Eliminar
-            </Button>
-          </div>
-        </div>
-      </div>
-
+            Editar
+          </Button>
+          <Button
+            variant="ghost-destructive"
+            size="sm"
+            aria-label={`Eliminar ${titulo}`}
+            onClick={() => setEliminando(true)}
+          >
+            Eliminar
+          </Button>
+        </>
+      }
+    >
       <PanelAdaptable
         abierto={editando}
         onCambiarAbierto={(abierto) => !editar.isPending && setEditando(abierto)}
@@ -465,6 +440,6 @@ function FilaDeMovimiento(props: {
         {titulo} de <strong className="text-texto">{formatearCOP(movimiento.monto)}</strong>, del{' '}
         {formatearFecha(movimiento.fecha)}. No se puede deshacer.
       </ConfirmarEliminacion>
-    </li>
+    </MovimientoEnLista>
   )
 }

@@ -3,16 +3,18 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { Cargando } from '../componentes/Cargando'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
-import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
+import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
-import { formatearCOP, sumarMontos } from '../lib/dinero'
+import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
+import { sumarMontos } from '../lib/dinero'
 import { useAbrirRegistro } from '../lib/estructura'
-import { formatearFecha, nombreDelMes } from '../lib/fechas'
+import { nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
@@ -29,19 +31,16 @@ export function Inicio() {
   const mes = esteMes()
 
   // Las mismas claves que las otras pantallas: comparten caché y se refrescan juntas.
-  const cuentas = useQuery({ queryKey: ['cuentas'], queryFn: () => pedir(api.GET('/cuentas')) })
-  const categorias = useQuery({
-    queryKey: ['categorias'],
-    queryFn: () => pedir(api.GET('/categorias')),
-  })
+  const cuentas = useCuentas()
+  const categorias = useCategorias()
   const resumen = useQuery({
-    queryKey: ['reportes', mes.desde, mes.hasta],
+    queryKey: [...CLAVES.reportes, mes.desde, mes.hasta],
     queryFn: () => pedir(api.GET('/reportes/resumen', { params: { query: mes } })),
     staleTime: 0,
     refetchOnMount: 'always',
   })
   const movimientos = useQuery({
-    queryKey: ['movimientos', 'recientes'],
+    queryKey: [...CLAVES.movimientos, 'recientes'],
     queryFn: () => pedir(api.GET('/movimientos')),
   })
 
@@ -58,7 +57,7 @@ export function Inicio() {
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : !listo ? (
-        <p className="text-secundario">Cargando…</p>
+        <Cargando forma="inicio" />
       ) : cuentas.data.length === 0 ? (
         <EstadoVacio
           className="mt-6 max-w-lg"
@@ -218,7 +217,7 @@ function Recientes(props: {
         <Card className="overflow-hidden p-0">
           <ul className="divide-y divide-borde">
             {props.movimientos.map((movimiento) => (
-              <FilaReciente
+              <MovimientoEnLista
                 key={movimiento.id}
                 movimiento={movimiento}
                 categoria={props.categorias.find((c) => c.id === movimiento.categoria_id)}
@@ -229,42 +228,5 @@ function Recientes(props: {
         </Card>
       )}
     </section>
-  )
-}
-
-function FilaReciente(props: { movimiento: Movimiento; categoria?: Categoria; cuenta?: Cuenta }) {
-  const { movimiento } = props
-  const esIngreso = movimiento.tipo === 'ingreso'
-  const categoria = props.categoria?.nombre ?? ''
-
-  return (
-    <li className="flex items-center gap-3 py-3 pr-5 pl-4">
-      {props.categoria && (
-        <IconoDeCategoria color={props.categoria.color} icono={props.categoria.icono} />
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">{movimiento.descripcion || categoria}</p>
-        <p className="text-sm break-words text-secundario">
-          {formatearFecha(movimiento.fecha)}
-          {movimiento.descripcion && ` · ${categoria}`}
-          {props.cuenta && (
-            <>
-              {' · '}
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <PuntoDeColor color={props.cuenta.color} className="size-2" />
-                {props.cuenta.nombre}
-              </span>
-            </>
-          )}
-        </p>
-      </div>
-      <p
-        className={`shrink-0 font-semibold tabular-nums ${esIngreso ? 'text-ingreso' : 'text-gasto'}`}
-      >
-        <span aria-hidden="true">{esIngreso ? '+ ' : '− '}</span>
-        <span className="sr-only">{esIngreso ? 'Ingreso: ' : 'Gasto: '}</span>
-        {formatearCOP(movimiento.monto)}
-      </p>
-    </li>
   )
 }
