@@ -3,13 +3,16 @@ import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import type { components } from '../api/schema'
+import { Cargando } from '../componentes/Cargando'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
+import { Skeleton } from '../componentes/ui/skeleton'
 import { api, pedir } from '../lib/api'
+import { useCategorias, useCuentas } from '../lib/consultas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 
@@ -27,11 +30,8 @@ export function DetalleDeCuenta() {
     queryKey: ['cuentas', cuentaId, 'renglones'],
     queryFn: () => pedir(api.GET('/cuentas/{cuenta_id}/renglones', ruta)),
   })
-  const cuentas = useQuery({ queryKey: ['cuentas'], queryFn: () => pedir(api.GET('/cuentas')) })
-  const categorias = useQuery({
-    queryKey: ['categorias'],
-    queryFn: () => pedir(api.GET('/categorias')),
-  })
+  const cuentas = useCuentas()
+  const categorias = useCategorias()
 
   const error = cuenta.error ?? renglones.error
   const nombreDeCuenta = (id: string | null) =>
@@ -74,6 +74,16 @@ export function DetalleDeCuenta() {
         </Alert>
       )}
 
+      {cuenta.isPending && !error && (
+        <Card className="animate-asomar space-y-3 p-5" aria-hidden="true">
+          <div className="flex items-start justify-between gap-3">
+            <Skeleton className="h-6 w-2/5" />
+            <Skeleton className="h-6 w-28" />
+          </div>
+          <Skeleton className="h-3 w-3/5" />
+        </Card>
+      )}
+
       {cuenta.data && (
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
@@ -95,7 +105,7 @@ export function DetalleDeCuenta() {
         </Card>
       )}
 
-      {renglones.isPending && !error && <p className="text-secundario">Cargando…</p>}
+      {renglones.isPending && !error && <Cargando forma="lista" />}
 
       {renglones.data?.length === 0 && (
         <EstadoVacio>Esta cuenta aún no tiene movimientos ni transferencias.</EstadoVacio>

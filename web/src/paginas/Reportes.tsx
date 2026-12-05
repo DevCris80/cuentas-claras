@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
 import type { components } from '../api/schema'
+import { Cargando } from '../componentes/Cargando'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { IconoDeCategoria } from '../componentes/Paleta'
@@ -9,8 +10,10 @@ import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Card } from '../componentes/ui/card'
 import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
+import { Skeleton } from '../componentes/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
+import { CLAVES } from '../lib/consultas'
 import { formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 import { tonoDe } from '../lib/paleta'
@@ -43,7 +46,7 @@ export function Reportes() {
   const atajoElegido = ATAJOS.find((atajo) => esElMismoPeriodo(periodo, atajo.periodo()))
 
   const resumen = useQuery({
-    queryKey: ['reportes', periodo.desde, periodo.hasta],
+    queryKey: [...CLAVES.reportes, periodo.desde, periodo.hasta],
     queryFn: () => pedir(api.GET('/reportes/resumen', { params: { query: periodo } })),
     enabled: problema === null,
     // Las otras pantallas no invalidan esta clave al registrar o editar: el reporte se
@@ -105,7 +108,19 @@ export function Reportes() {
           <AlertDescription>{resumen.error.message}</AlertDescription>
         </Alert>
       )}
-      {!problema && resumen.isPending && <p className="text-secundario">Cargando…</p>}
+      {!problema && resumen.isPending && (
+        <div className="animate-asomar space-y-5">
+          <Card className="space-y-4 p-5" aria-hidden="true">
+            <Skeleton className="h-3 w-1/3" />
+            <Skeleton className="h-9 w-48" />
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-6 w-28" />
+            </div>
+          </Card>
+          <Cargando forma="lista" />
+        </div>
+      )}
       {!problema && resumen.data && <ResumenDelPeriodo resumen={resumen.data} />}
     </section>
   )
