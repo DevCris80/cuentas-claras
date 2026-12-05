@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { components } from '../api/schema'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -237,13 +238,24 @@ function FilaReciente(props: { movimiento: Movimiento; categoria?: Categoria; cu
   const categoria = props.categoria?.nombre ?? ''
 
   return (
-    <li className="flex items-baseline justify-between gap-3 px-5 py-3">
-      <div className="min-w-0">
+    <li className="flex items-center gap-3 py-3 pr-5 pl-4">
+      {props.categoria && (
+        <IconoDeCategoria color={props.categoria.color} icono={props.categoria.icono} />
+      )}
+      <div className="min-w-0 flex-1">
         <p className="font-medium break-words">{movimiento.descripcion || categoria}</p>
         <p className="text-sm break-words text-secundario">
           {formatearFecha(movimiento.fecha)}
           {movimiento.descripcion && ` · ${categoria}`}
-          {props.cuenta && ` · ${props.cuenta.nombre}`}
+          {props.cuenta && (
+            <>
+              {' · '}
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <PuntoDeColor color={props.cuenta.color} className="size-2" />
+                {props.cuenta.nombre}
+              </span>
+            </>
+          )}
         </p>
       </div>
       <p
