@@ -7,6 +7,7 @@ import {
   montoDesdeAPI,
   montoExcedeMaximo,
   montoParaAPI,
+  sumarMontos,
 } from './dinero.ts'
 
 test('formatearMontoAlEscribir pone los puntos de miles mientras se escribe', () => {
@@ -120,4 +121,17 @@ test('cursorTrasFormatear cuenta los ceros que se ponen o se quitan y la coma', 
   assert.equal(teclear('80,1|55'), '80,1|5')
   assert.equal(teclear('80,5,|5'), '80,5|5')
   assert.equal(teclear('-1234|.000'), '-1.234|.000')
+})
+
+test('sumarMontos suma los montos de la API sin perder centavos', () => {
+  assert.equal(sumarMontos(['1500000.00', '80000.50']), '1580000.50')
+  // Con números de punto flotante 0,10 + 0,20 da 0,30000000000000004.
+  assert.equal(sumarMontos(['0.10', '0.20']), '0.30')
+  assert.equal(sumarMontos(['999999999999.99', '999999999999.99']), '1999999999999.98')
+})
+
+test('sumarMontos resta los negativos y da cero sin montos', () => {
+  assert.equal(sumarMontos(['100000.00', '-250000.50']), '-150000.50')
+  assert.equal(sumarMontos(['-0.50', '0.20']), '-0.30')
+  assert.equal(sumarMontos([]), '0.00')
 })
