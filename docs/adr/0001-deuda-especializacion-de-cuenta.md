@@ -4,4 +4,4 @@ Una compra con tarjeta de crédito genera un `Movimiento` directamente contra la
 
 ## Consecuencias
 
-`Deuda` hereda los campos de `Cuenta` (saldo) y añade tasa, cuota y fecha de pago. El `Movimiento` de compra y el `Movimiento` de pago mensual son dos tipos de movimiento distintos sobre la misma `Deuda`.
+`Deuda` hereda los campos de `Cuenta` (saldo) y añade tasa, cuota y fecha de pago. Las compras, los intereses y la cuota de manejo son `Movimiento`s de gasto contra la `Deuda`. **Corregido en la Fase 2:** el pago de la `Deuda` no es un `Movimiento` sino una `Transferencia` desde la `Cuenta` con la que se paga (y el desembolso de un préstamo, una `Transferencia` desde la `Deuda`). Si el pago fuera un `Movimiento`, la compra se contaría dos veces como gasto en los reportes.

@@ -142,8 +142,8 @@ Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empeza
 ### Fase 1.6 — Identidad visual
 Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (paleta pizarra y malva en claro y oscuro, estilo "Softly"), campo de monto con separador de miles, navegación móvil y de escritorio, pantalla de inicio, color e ícono por categoría y cuenta, y pulido. Ver `docs/diseno.md` y `docs/adr/0006-identidad-visual-softly.md`.
 
-### Fase 2 — Presupuesto, bolsillos, metas y deudas
-Bolsillos recargables por categoría con ciclos flexibles, límites mensuales por categoría, metas de ahorro con seguimiento, módulo de tarjetas/préstamos con proyección de pago. Ver `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md`.
+### Fase 2 — Presupuesto, metas, bolsillos y deudas
+En este orden: límites mensuales por categoría (alertas al 80% y al 100%), metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md` y `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md`.
 
 ### Fase 3 — Importación de extractos
 Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimientos ya registrados manualmente.
@@ -174,6 +174,8 @@ Página pública de presentación de la app, con el estilo de `docs/diseno.md`. 
 - **Proveedor de IA**: qué modelo/API usar para el agente de categorización e insights, y su costo esperado con el volumen real de movimientos. (Fase 4, no bloquea Fase 1.)
 - **Dónde correr el servicio de importación en producción**: la API ya tiene destino (Cloud Run, ver `docs/adr/0005-despliegue-cloud-run-y-cloudflare-pages.md`); falta decidir si la importación vive en el mismo servicio o aparte. Se decide al llegar a la Fase 3.
 - **Backups de la base de datos**: no se hacen por ahora (riesgo aceptado, ver ADR-0005). Revisar cuando haya meses de historial cargado.
+- **Dinero que el usuario presta** (alguien le debe): fuera de la Fase 2.
+- **Notificaciones push** para alertas: por ahora solo dentro de la app.
 - **Modo offline**: registrar sin conexión y sincronizar después. Se decide tras usar la app unas semanas.
 
 Resuelto vía grilling — ver `CONTEXT.md` y `docs/adr/`: modelo de Deuda como especialización de Cuenta, Supabase para Postgres y Auth, React como frontend, y Transferencia como concepto separado de Movimiento.

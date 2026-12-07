@@ -40,17 +40,24 @@ Dibujo de un conjunto pequeño y fijo (etiqueta, comida, mercado, transporte, ho
 Una `Categoría` de ingreso, no un tipo de `Cuenta`. El dinero entra a una `Cuenta` real ya existente (efectivo o Lulo Bank) y se etiqueta con esta categoría para diferenciarlo de ingresos propios.
 
 **Presupuesto**:
-Límite de gasto mensual fijo por `Categoría`. Dispara alertas al acercarse o superar el límite, sin bloquear el registro de `Movimiento`s reales.
+Límite de gasto mensual fijo para una `Categoría` de gasto. Cambiar el límite vale desde ese mes: los meses anteriores conservan el suyo. Avisa al llegar al 80% y al 100% del límite, sin bloquear el registro de `Movimiento`s reales.
 
 **Bolsillo**:
-Cupo de gasto recargable con ciclos flexibles para una `Categoría` (opcionalmente filtrado a una o varias `Cuenta`s específicas), sin apartar ni bloquear el saldo real de las `Cuenta`s. Su consumo se calcula sobre los `Movimiento`s de gasto de esa `Categoría` desde el inicio del ciclo actual; puede recargarse manualmente o vincularse a un `Movimiento` de ingreso, conserva historial de ciclos cerrados con opción de arrastrar sobrantes, y emite alertas preventivas e informativas sin bloquear gastos.
+Cupo de gasto recargable para una `Categoría` de gasto, que no aparta ni bloquea saldo real. Lo consumen los `Movimiento`s de gasto vinculados a él desde el inicio del `Ciclo` actual: cada gasto se vincula a un solo `Bolsillo` como máximo, y al registrarlo se sugiere el `Bolsillo` cuya `Cuenta` sugerida coincide con la del gasto. Las `Transferencia`s no lo tocan. Se recarga a mano o al registrar un `Movimiento` de ingreso. El `Usuario` cierra el `Ciclo` cuando quiere y decide si el sobrante o el faltante pasa al siguiente; los ciclos cerrados quedan como historial. Avisa al 80% consumido y al agotarse, sin bloquear gastos. Una `Categoría` puede tener a la vez `Presupuesto` y uno o varios `Bolsillo`s.
+
+**Ciclo**:
+Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo.
 
 **Meta de ahorro**:
-Objetivo de ahorro con monto y fecha objetivo, separado de `Presupuesto` y `Bolsillo`.
+Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Presupuesto` y `Bolsillo`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
+
+**Abono**:
+Registro de dinero que el `Usuario` aparta para una `Meta de ahorro` (monto, fecha, nota). Es virtual: no cambia el saldo de ninguna `Cuenta` ni aparece en reportes de gasto. Un abono negativo es un retiro, cuando se usa lo ahorrado.
+_Avoid_: aporte (ya es `Aporte de los padres`), depósito
 
 **Deuda**:
-Especialización de `Cuenta` — tarjeta de crédito o préstamo, con saldo, tasa, cuota y fecha de pago. Una compra con tarjeta genera un `Movimiento` directamente contra la `Deuda`, porque es simultáneamente un gasto y un aumento del saldo pendiente; no hay doble registro contra otra cuenta.
-_Avoid_: crédito, préstamo (usar Deuda como término paraguas)
+Especialización de `Cuenta`: dinero que el `Usuario` debe. Es de uno de tres tipos: tarjeta de crédito, préstamo bancario o préstamo personal (alguien le prestó). Tasa, cuota y fecha de pago son opcionales; la tarjeta de crédito suma fecha de corte y valor de la cuota de manejo. Un gasto hecho con la `Deuda` (compra con tarjeta, almuerzo que pagó quien prestó) es un `Movimiento` de gasto directamente contra ella, igual que los intereses y la cuota de manejo. Recibir el dinero de un préstamo y pagar la `Deuda` son `Transferencia`s, no ingresos ni gastos. Se muestra como lo que se debe, aparte del dinero disponible.
+_Avoid_: crédito, préstamo (usar Deuda como término paraguas), pasivo
 
 **Inversión**:
 Activo o inversión: tipo, valor actual, histórico de valorizaciones. Alimenta el cálculo de patrimonio neto (activos − deudas).

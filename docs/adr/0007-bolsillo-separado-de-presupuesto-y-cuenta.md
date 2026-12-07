@@ -17,5 +17,9 @@ Decidimos así porque el `Presupuesto` mensual por calendario no se adapta a ing
 ## Consequences
 
 - `Bolsillo`, `Presupuesto` y `Meta de ahorro` conviven como conceptos separados en `CONTEXT.md`, todos dentro de la Fase 2.
-- El consumo de un `Bolsillo` se calcula dinámicamente sumando los `Movimiento`s de gasto de su `Categoría` (en las `Cuenta`s configuradas) desde la fecha de inicio del ciclo actual; nunca bloquea el registro de un gasto real y solo emite alertas preventivas e informativas.
+- El consumo de un `Bolsillo` es la suma de los `Movimiento`s de gasto **vinculados a él** desde el inicio del ciclo actual; nunca bloquea el registro de un gasto real y solo emite alertas preventivas e informativas.
+- **Corregido en la Fase 2: cada gasto se vincula a un Bolsillo, no se filtra por Cuenta.** Al registrar un gasto de una `Categoría` con `Bolsillo`(s), el formulario ofrece "Descontar de: [Bolsillo]". Viene preseleccionado el `Bolsillo` cuya `Cuenta` coincide con la del gasto y, si ninguna coincide, viene en "ninguno". Cada gasto descuenta de un solo `Bolsillo` como máximo, y el vínculo se puede cambiar al editarlo. Las `Transferencia`s nunca tocan un `Bolsillo`.
+  - *Descartado: consumo automático por `Categoría`*: cuenta gastos pagados con otra plata.
+  - *Descartado: filtro rígido por `Cuenta`*: deja de ver los gastos cuando la plata del `Bolsillo` se mueve de `Cuenta` (efectivo consignado en Lulo Bank, retiro de cajero).
+  - *Descartado: marcar el `Bolsillo` a mano en cada gasto, sin preselección*: agrega un paso a cada registro desde el celular.
 - Al registrar un `Movimiento` de ingreso se puede elegir opcionalmente recargar un `Bolsillo`: editar o borrar ese ingreso actualiza o revierte la recarga (con aviso al usuario), mientras que borrar el `Bolsillo` conserva intactos todos los `Movimiento`s reales de las `Cuenta`s.
