@@ -13,12 +13,19 @@ from cuentas_claras_api.bolsillos.peticiones import (
     CierreDeCiclo,
     RecargaNueva,
 )
-from cuentas_claras_api.bolsillos.respuestas import BolsilloDetalle, BolsilloLeido, CicloLeido
+from cuentas_claras_api.bolsillos.respuestas import (
+    BolsilloDetalle,
+    BolsilloLeido,
+    CicloLeido,
+    EstadoDeCiclo,
+    RecargaLeida,
+)
 from cuentas_claras_api.bolsillos.tablas import Bolsillo, Ciclo, CuentaSugerida, Recarga
 from cuentas_claras_api.categorias.tablas import Categoria, TipoDeCategoria
 from cuentas_claras_api.comun.propios import propio
 from cuentas_claras_api.cuentas.tablas import Cuenta
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.movimientos.tablas import Movimiento
 
 router = APIRouter(prefix="/bolsillos", tags=["bolsillos"])
 
@@ -39,8 +46,13 @@ def _ciclo_actual(sesion: Session, bolsillo: Bolsillo) -> Ciclo:
 
 def _resumen(sesion: Session, ciclo: Ciclo) -> CicloLeido:
     recargas = sesion.scalars(sa.select(Recarga.monto).where(Recarga.ciclo_id == ciclo.id))
-    # Todavía ningún `Movimiento` se vincula a un `Bolsillo`: no hay gastos que pasar.
-    return calculo.ciclo(ciclo.fecha_inicio, ciclo.fecha_cierre, ciclo.arrastre, recargas, [])
+    gastos = sesion.execute(
+        sa.select(Movimiento.fecha, Movimiento.monto).where(
+            Movimiento.bolsillo_id == ciclo.bolsillo_id,
+            Movimiento.tipo == TipoDeCategoria.GASTO,
+        )
+    )
+    return calculo.ciclo(ciclo.fecha_inicio, ciclo.fecha_cierre, ciclo.arrastre, recargas, gastos)
 
 
 def _leido(sesion: Session, bolsillo: Bolsillo) -> BolsilloLeido:
@@ -130,8 +142,17 @@ def listar_bolsillos(usuario: UsuarioActual, sesion: Sesion) -> list[BolsilloLei
         .where(Bolsillo.usuario_id == usuario.id)
         .order_by(Bolsillo.fecha_creacion, Bolsillo.id)
     )
-    # shortcut: tres consultas por Bolsillo; agrupar si llegan a ser decenas.
+    # shortcut: cuatro consultas por Bolsillo; agrupar si llegan a ser decenas.
     return [_leido(sesion, b) for b in bolsillos]
+
+
+@router.get("/alertas")
+def listar_alertas_de_bolsillos(usuario: UsuarioActual, sesion: Sesion) -> list[BolsilloLeido]:
+    """Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos."""
+    en_alerta = [
+        b for b in listar_bolsillos(usuario, sesion) if b.ciclo.estado != EstadoDeCiclo.BIEN
+    ]
+    return sorted(en_alerta, key=lambda b: b.ciclo.porcentaje, reverse=True)
 
 
 @router.get("/{bolsillo_id}")
@@ -143,8 +164,14 @@ def leer_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> 
         .where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_not(None))
         .order_by(Ciclo.fecha_inicio.desc())
     )
+    recargas = sesion.scalars(
+        sa.select(Recarga)
+        .where(Recarga.ciclo_id == _ciclo_actual(sesion, bolsillo).id)
+        .order_by(Recarga.fecha.desc(), Recarga.fecha_creacion.desc())
+    )
     return BolsilloDetalle(
         **_leido(sesion, bolsillo).model_dump(),
+        recargas=[RecargaLeida.model_validate(r, from_attributes=True) for r in recargas],
         historial=[_resumen(sesion, c) for c in cerrados],
     )
 
@@ -167,7 +194,7 @@ def editar_bolsillo(
 
 @router.delete("/{bolsillo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> None:
-    """Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Los `Movimiento`s no se tocan."""
+    """Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin vínculo."""
     sesion.delete(_bolsillo_del_usuario(sesion, usuario, bolsillo_id))
     sesion.commit()
 
@@ -182,6 +209,24 @@ def recargar_bolsillo(
     _recargar(sesion, _ciclo_actual(sesion, bolsillo), datos)
     sesion.commit()
     return _leido(sesion, bolsillo)
+
+
+@router.delete("/{bolsillo_id}/recargas/{recarga_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_recarga(
+    bolsillo_id: UUID, recarga_id: UUID, usuario: UsuarioActual, sesion: Sesion
+) -> None:
+    """Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas."""
+    bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id, bloquear=True)
+    recarga = sesion.get(Recarga, recarga_id)
+    if recarga is None or recarga.ciclo_id != _ciclo_actual(sesion, bolsillo).id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "La recarga no está en el ciclo actual")
+    if recarga.movimiento_id is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Esta recarga viene de un ingreso: edita o elimina ese ingreso",
+        )
+    sesion.delete(recarga)
+    sesion.commit()
 
 
 @router.post("/{bolsillo_id}/cierres", status_code=status.HTTP_201_CREATED)

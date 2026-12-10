@@ -1,0 +1,86 @@
+import type { components } from '../api/schema'
+import { formatearCOP, montoParaAPI } from './dinero.ts'
+import type { Color } from './paleta'
+
+export type TipoDeDeuda = components['schemas']['TipoDeDeuda']
+export type DeudaLeida = components['schemas']['DeudaLeida']
+
+export interface ValoresDeDeuda {
+  nombre: string
+  tipo_deuda: TipoDeDeuda
+  /** El saldo se escribe como monto positivo adeudado; se envía negativo. */
+  saldo_inicial: string
+  fecha_saldo_inicial: string
+  color: Color
+  /** Tasa E.A. en porcentaje visible (`24,5`); la API la guarda como fracción. */
+  tasa_ea: string
+  cuota: string
+  dia_de_pago: string
+  dia_de_corte: string
+  cuota_de_manejo: string
+}
+
+/** Los tres tipos de `Deuda`, en el orden en que se agrupan en la lista. */
+export const TIPOS_DE_DEUDA: { tipo: TipoDeDeuda; nombre: string }[] = [
+  { tipo: 'tarjeta_de_credito', nombre: 'Tarjetas de crédito' },
+  { tipo: 'prestamo_bancario', nombre: 'Préstamos bancarios' },
+  { tipo: 'prestamo_personal', nombre: 'Préstamos personales' },
+]
+
+export function nombreDeTipoDeDeuda(tipo: TipoDeDeuda): string {
+  return TIPOS_DE_DEUDA.find((t) => t.tipo === tipo)?.nombre ?? tipo
+}
+
+/** `"0.245"` → `"24,5 %"`. La API guarda la tasa E.A. como fracción. */
+export function formatearTasa(tasa: string): string {
+  const porcentaje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(
+    Number(tasa) * 100,
+  )
+  return `${porcentaje} %`
+}
+
+/** Las condiciones que el usuario configuró, para mostrarlas tal cual en una línea. */
+export function condicionesDeDeuda(deuda: DeudaLeida): string[] {
+  return [
+    deuda.tasa_ea != null && `Tasa E.A. ${formatearTasa(deuda.tasa_ea)}`,
+    deuda.cuota != null && `Cuota ${formatearCOP(deuda.cuota)}`,
+    deuda.dia_de_pago != null && `Paga el día ${deuda.dia_de_pago}`,
+    deuda.dia_de_corte != null && `Corte el día ${deuda.dia_de_corte}`,
+    deuda.cuota_de_manejo != null && `Cuota de manejo ${formatearCOP(deuda.cuota_de_manejo)}`,
+  ].filter((condicion): condicion is string => Boolean(condicion))
+}
+
+function montoOpcional(texto: string): string | null {
+  const monto = montoParaAPI(texto)
+  return monto === '' ? null : monto
+}
+
+function diaOpcional(texto: string): number | null {
+  return texto.trim() === '' ? null : Number(texto)
+}
+
+/** El cuerpo que espera la API, con el saldo negativo y la tasa como fracción. */
+export function cuerpoDeDeuda(
+  valores: ValoresDeDeuda,
+): components['schemas']['DeudaNueva'] {
+  const saldo = montoParaAPI(valores.saldo_inicial).replace('-', '')
+  return {
+    nombre: valores.nombre.trim(),
+    tipo_deuda: valores.tipo_deuda,
+    saldo_inicial: saldo === '' ? '0' : `-${saldo}`,
+    fecha_saldo_inicial: valores.fecha_saldo_inicial,
+    color: valores.color,
+    tasa_ea:
+      valores.tasa_ea.trim() === ''
+        ? null
+        : (Number(valores.tasa_ea.replace(',', '.')) / 100).toFixed(6),
+    cuota: montoOpcional(valores.cuota),
+    dia_de_pago: diaOpcional(valores.dia_de_pago),
+    dia_de_corte:
+      valores.tipo_deuda === 'tarjeta_de_credito' ? diaOpcional(valores.dia_de_corte) : null,
+    cuota_de_manejo:
+      valores.tipo_deuda === 'tarjeta_de_credito'
+        ? montoOpcional(valores.cuota_de_manejo)
+        : null,
+  }
+}

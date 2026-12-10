@@ -15,6 +15,7 @@ from cuentas_claras_api.db import Base
 class TipoDeCuenta(StrEnum):
     DIGITAL = "digital"
     EFECTIVO = "efectivo"
+    DEUDA = "deuda"
 
 
 class Cuenta(Base):

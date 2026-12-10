@@ -22,6 +22,11 @@ export function useCuentas() {
   return useQuery({ queryKey: CLAVES.cuentas, queryFn: () => pedir(api.GET('/cuentas')) })
 }
 
+/** Los `Bolsillo`s del usuario, con su `Ciclo` actual. */
+export function useBolsillos() {
+  return useQuery({ queryKey: CLAVES.bolsillos, queryFn: () => pedir(api.GET('/bolsillos')) })
+}
+
 /** Las `Categoría`s del usuario, de los dos tipos. */
 export function useCategorias() {
   return useQuery({

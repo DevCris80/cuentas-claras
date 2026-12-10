@@ -12,10 +12,16 @@ import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
+import { condicionesDeDeuda, nombreDeTipoDeDeuda } from '../lib/deudas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 
 type Renglon = components['schemas']['Renglon']
+
+/** El saldo de una `Deuda` es negativo cuando se debe; en pantalla se muestra en positivo. */
+function deudaEnPositivo(saldo: string): string {
+  return saldo.startsWith('-') ? saldo.slice(1) : saldo
+}
 
 /** Los `Movimiento`s y `Transferencia`s de una `Cuenta`, para explicar su saldo renglón a renglón. */
 export function DetalleDeCuenta() {
@@ -81,17 +87,42 @@ export function DetalleDeCuenta() {
             <h1 className="min-w-0 text-xl font-semibold">
               <NombreDeCuenta cuenta={cuenta.data} className="gap-2" punto="size-3" />
             </h1>
-            <MontoAnimado
-              valor={cuenta.data.saldo}
-              className={`shrink-0 text-xl font-semibold ${
-                esNegativo(cuenta.data.saldo) ? 'text-gasto' : ''
-              }`}
-            />
+            {cuenta.data.tipo === 'deuda' ? (
+              <p className="shrink-0 text-right">
+                <span className="block text-sm text-secundario">Debes</span>
+                <MontoAnimado
+                  valor={Number(deudaEnPositivo(cuenta.data.saldo))}
+                  className="text-xl font-semibold text-gasto"
+                />
+              </p>
+            ) : (
+              <MontoAnimado
+                valor={cuenta.data.saldo}
+                className={`shrink-0 text-xl font-semibold ${
+                  esNegativo(cuenta.data.saldo) ? 'text-gasto' : ''
+                }`}
+              />
+            )}
           </div>
           <p className="mt-1 text-sm text-secundario">
-            Saldo inicial de {formatearCOP(cuenta.data.saldo_inicial)} al{' '}
-            {formatearFecha(cuenta.data.fecha_saldo_inicial)}
+            {cuenta.data.tipo === 'deuda' ? 'Deuda inicial de' : 'Saldo inicial de'}{' '}
+            {formatearCOP(
+              cuenta.data.tipo === 'deuda'
+                ? deudaEnPositivo(cuenta.data.saldo_inicial)
+                : cuenta.data.saldo_inicial,
+            )}{' '}
+            al {formatearFecha(cuenta.data.fecha_saldo_inicial)}
           </p>
+          {cuenta.data.tipo === 'deuda' && cuenta.data.deuda && (
+            <div className="mt-3 space-y-1 text-sm text-secundario">
+              <p>{nombreDeTipoDeDeuda(cuenta.data.deuda.tipo_deuda)}</p>
+              {condicionesDeDeuda(cuenta.data.deuda).length > 0 && (
+                <p className="break-words">
+                  {condicionesDeDeuda(cuenta.data.deuda).join(' · ')}
+                </p>
+              )}
+            </div>
+          )}
         </Card>
       )}
 

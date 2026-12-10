@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 
 import type { components } from '@/api/schema'
 import { api, pedir } from '@/lib/api'
+import { bolsilloPreseleccionado } from '@/lib/bolsillos'
+import { useBolsillos } from '@/lib/consultas'
 import { formatearCOP, montoParaAPI } from '@/lib/dinero'
 import { hoy } from '@/lib/fechas'
 import {
@@ -16,7 +18,7 @@ import {
 } from '@/lib/movimientos'
 import { CampoMonto } from './CampoMonto'
 import { EstadoVacio } from './EstadoVacio'
-import { NombreDeCuenta, IconoSuelto } from './Paleta'
+import { NombreDeCuenta, IconoSuelto, PuntoDeColor } from './Paleta'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
@@ -84,7 +86,15 @@ export function RegistroRapido({
       )
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
       const fecha = valores.fecha === hoy() ? null : valores.fecha
-      setInicial({ ...valores, fecha, monto: '', descripcion: '' })
+      // El Bolsillo vuelve a preseleccionarse solo; recargar se elige cada vez.
+      setInicial({
+        ...valores,
+        fecha,
+        monto: '',
+        descripcion: '',
+        bolsillo_id: undefined,
+        recarga_bolsillo_id: undefined,
+      })
       setRegistrados((n) => n + 1)
       onRegistrado?.()
       await refrescar()
@@ -129,6 +139,22 @@ export function FormularioDeMovimiento(props: {
   const fecha = valores.fecha ?? hoy()
   const delTipo = props.categorias.filter((c) => c.tipo === valores.tipo)
   const categoriaElegida = delTipo.some((c) => c.id === valores.categoria_id)
+  const bolsillos = useBolsillos()
+  const delGasto =
+    valores.tipo === 'gasto'
+      ? (bolsillos.data?.filter((b) => b.categoria_id === valores.categoria_id) ?? [])
+      : []
+  // Sin elegir a mano, el sugerido por la Cuenta. Sin la lista cargada no se toca: mandar
+  // «ninguno» al editar borraría el vínculo.
+  const bolsilloId = !bolsillos.data
+    ? valores.bolsillo_id
+    : valores.bolsillo_id === undefined
+      ? bolsilloPreseleccionado(valores.categoria_id, cuentaId, delGasto)
+      : (delGasto.find((b) => b.id === valores.bolsillo_id)?.id ?? null)
+
+  // Al editar no se elige: la recarga sigue al ingreso que la originó.
+  const recargables = valores.tipo === 'ingreso' && !props.onCancelar ? (bolsillos.data ?? []) : []
+  const recargaId = recargables.find((b) => b.id === valores.recarga_bolsillo_id)?.id
 
   function cambiar(cambios: Partial<ValoresIniciales>) {
     setValores({ ...valores, ...cambios })
@@ -150,6 +176,8 @@ export function FormularioDeMovimiento(props: {
       monto,
       fecha,
       cuenta_id: cuentaId,
+      bolsillo_id: bolsilloId,
+      recarga_bolsillo_id: recargaId,
       descripcion: valores.descripcion.trim(),
     })
   }
@@ -166,7 +194,12 @@ export function FormularioDeMovimiento(props: {
           onValueChange={(valor) => {
             if (!valor) return
             // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
-            cambiar({ tipo: valor as Tipo, categoria_id: '' })
+            cambiar({
+              tipo: valor as Tipo,
+              categoria_id: '',
+              bolsillo_id: undefined,
+              recarga_bolsillo_id: undefined,
+            })
           }}
         >
           {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
@@ -216,7 +249,7 @@ export function FormularioDeMovimiento(props: {
             className="flex w-full flex-wrap"
             onValueChange={(valor) => {
               if (!valor) return
-              cambiar({ categoria_id: valor })
+              cambiar({ categoria_id: valor, bolsillo_id: undefined })
               setFaltaCategoria(false)
             }}
           >
@@ -267,6 +300,26 @@ export function FormularioDeMovimiento(props: {
         </div>
       </div>
 
+      {delGasto.length > 0 && (
+        <SelectorDeBolsillo
+          id={`${id}-bolsillo`}
+          etiqueta="Descontar de"
+          bolsillos={delGasto}
+          valor={bolsilloId ?? null}
+          onCambiar={(bolsillo_id) => cambiar({ bolsillo_id })}
+        />
+      )}
+
+      {recargables.length > 0 && (
+        <SelectorDeBolsillo
+          id={`${id}-recarga`}
+          etiqueta="Recargar Bolsillo"
+          bolsillos={recargables}
+          valor={recargaId ?? null}
+          onCambiar={(bolsillo) => cambiar({ recarga_bolsillo_id: bolsillo ?? undefined })}
+        />
+      )}
+
       <div>
         <Label htmlFor={`${id}-descripcion`}>
           Descripción <span className="font-normal text-secundario">(opcional)</span>
@@ -301,5 +354,38 @@ export function FormularioDeMovimiento(props: {
         </Button>
       )}
     </form>
+  )
+}
+
+function SelectorDeBolsillo(props: {
+  id: string
+  etiqueta: string
+  bolsillos: components['schemas']['BolsilloLeido'][]
+  valor: string | null
+  onCambiar: (bolsilloId: string | null) => void
+}) {
+  return (
+    <div>
+      <Label htmlFor={props.id}>{props.etiqueta}</Label>
+      <Select
+        value={props.valor ?? 'ninguno'}
+        onValueChange={(valor) => props.onCambiar(valor === 'ninguno' ? null : valor)}
+      >
+        <SelectTrigger id={props.id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ninguno">Ninguno</SelectItem>
+          {props.bolsillos.map((bolsillo) => (
+            <SelectItem key={bolsillo.id} value={bolsillo.id}>
+              <span className="flex min-w-0 items-center gap-2">
+                <PuntoDeColor color={bolsillo.color} className="size-3" />
+                <span className="truncate">{bolsillo.nombre}</span>
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   )
 }

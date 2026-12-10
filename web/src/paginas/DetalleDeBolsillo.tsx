@@ -41,6 +41,7 @@ export function DetalleDeBolsillo() {
   const [editando, setEditando] = useState(false)
   const [cerrando, setCerrando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  const [recargaPorEliminar, setRecargaPorEliminar] = useState<string | null>(null)
 
   const editar = useMutation({
     mutationFn: ({ nombre, color, cuenta_ids }: CamposDeBolsillo) =>
@@ -62,7 +63,24 @@ export function DetalleDeBolsillo() {
       toast.success('Bolsillo eliminado.')
       // Solo la lista: invalidar también este detalle lo pediría de nuevo y mostraría su 404.
       consultas.removeQueries({ queryKey: CLAVES.bolsillos, exact: true })
+      // Sus gastos quedaron sin vínculo.
+      void consultas.invalidateQueries({ queryKey: CLAVES.movimientos })
       navegar('/planear/bolsillos', { replace: true })
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  const eliminarRecarga = useMutation({
+    mutationFn: (recarga_id: string) =>
+      pedir(
+        api.DELETE('/bolsillos/{bolsillo_id}/recargas/{recarga_id}', {
+          params: { path: { bolsillo_id: bolsilloId, recarga_id } },
+        }),
+      ),
+    onSuccess: async () => {
+      toast.success('Recarga eliminada.')
+      await consultas.invalidateQueries({ queryKey: CLAVES.bolsillos })
+      setRecargaPorEliminar(null)
     },
     onError: (error) => toast.error(error.message),
   })
@@ -133,6 +151,39 @@ export function DetalleDeBolsillo() {
             </div>
           </Card>
 
+          {datos.recargas.length > 0 && (
+            <>
+              <h2 className="font-semibold">Recargas de este ciclo</h2>
+              <Card className="overflow-hidden p-0">
+                <ul className="divide-y divide-borde">
+                  {datos.recargas.map((recarga) => (
+                    <li key={recarga.id} className="flex items-center gap-3 px-4 py-2">
+                      <span className="text-sm text-secundario">
+                        {formatearFecha(recarga.fecha)}
+                      </span>
+                      <span className="ml-auto font-medium tabular-nums">
+                        {formatearCOP(Number(recarga.monto))}
+                      </span>
+                      {recarga.movimiento_id ? (
+                        // Se revierte editando o eliminando el ingreso.
+                        <span className="text-sm text-secundario">De un ingreso</span>
+                      ) : (
+                        <Button
+                          variant="ghost-destructive"
+                          size="sm"
+                          aria-label={`Eliminar la recarga del ${formatearFecha(recarga.fecha)}`}
+                          onClick={() => setRecargaPorEliminar(recarga.id)}
+                        >
+                          Eliminar
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </>
+          )}
+
           <h2 className="font-semibold">Ciclos cerrados</h2>
           {datos.historial.length === 0 ? (
             <EstadoVacio>Todavía no has cerrado ningún ciclo.</EstadoVacio>
@@ -182,6 +233,16 @@ export function DetalleDeBolsillo() {
             abierto={cerrando}
             onCambiarAbierto={setCerrando}
           />
+
+          <ConfirmarEliminacion
+            abierto={recargaPorEliminar !== null}
+            onCambiarAbierto={(abierto) => !abierto && setRecargaPorEliminar(null)}
+            titulo="¿Eliminar la recarga?"
+            eliminando={eliminarRecarga.isPending}
+            onConfirmar={() => recargaPorEliminar && eliminarRecarga.mutate(recargaPorEliminar)}
+          >
+            El cupo de este ciclo baja en ese monto.
+          </ConfirmarEliminacion>
 
           <ConfirmarEliminacion
             abierto={eliminando}

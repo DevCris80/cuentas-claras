@@ -60,6 +60,8 @@ export interface paths {
         /**
          * Crear Cuenta
          * @description Crea una `Cuenta` con su `Saldo inicial` y su fecha de corte.
+         *
+         *     Una `Deuda` se crea por `/deudas`, que además guarda sus datos propios.
          */
         post: operations["crear_cuenta_cuentas_post"];
         delete?: never;
@@ -120,6 +122,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deudas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Deudas
+         * @description Las `Deuda`s del usuario con su saldo, de la más antigua a la más reciente.
+         */
+        get: operations["listar_deudas_deudas_get"];
+        put?: never;
+        /**
+         * Crear Deuda
+         * @description Crea una `Deuda`: su `Cuenta` y sus datos propios (tipo, tasa, cuota, días).
+         */
+        post: operations["crear_deuda_deudas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deudas/{cuenta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Deuda
+         * @description Una `Deuda` del usuario con su saldo y sus datos propios.
+         */
+        get: operations["leer_deuda_deudas__cuenta_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Deuda
+         * @description Elimina una `Deuda` del usuario, salvo que tenga `Movimiento`s o `Transferencia`s: 409.
+         */
+        delete: operations["eliminar_deuda_deudas__cuenta_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Deuda
+         * @description Cambia los datos propios de la `Deuda` o los atributos de su `Cuenta`.
+         *
+         *     Lo que no se envía no cambia; los campos opcionales se quitan enviándolos en `null`.
+         */
+        patch: operations["editar_deuda_deudas__cuenta_id__patch"];
+        trace?: never;
+    };
     "/categorias": {
         parameters: {
             query?: never;
@@ -158,7 +214,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Categoria
-         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409.
+         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409.
          */
         delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
         options?: never;
@@ -499,6 +555,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bolsillos/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Alertas De Bolsillos
+         * @description Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos.
+         */
+        get: operations["listar_alertas_de_bolsillos_bolsillos_alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bolsillos/{bolsillo_id}": {
         parameters: {
             query?: never;
@@ -515,7 +591,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Bolsillo
-         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Los `Movimiento`s no se tocan.
+         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin vínculo.
          */
         delete: operations["eliminar_bolsillo_bolsillos__bolsillo_id__delete"];
         options?: never;
@@ -542,6 +618,26 @@ export interface paths {
          */
         post: operations["recargar_bolsillo_bolsillos__bolsillo_id__recargas_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bolsillos/{bolsillo_id}/recargas/{recarga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Recarga
+         * @description Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas.
+         */
+        delete: operations["eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -633,6 +729,8 @@ export interface components {
             /** Cuenta Ids */
             cuenta_ids: string[];
             ciclo: components["schemas"]["CicloLeido"];
+            /** Recargas */
+            recargas: components["schemas"]["RecargaLeida"][];
             /** Historial */
             historial: components["schemas"]["CicloLeido"][];
         };
@@ -792,6 +890,7 @@ export interface components {
             color: components["schemas"]["Color"] | string;
             /** Saldo */
             saldo: string;
+            deuda?: components["schemas"]["DeudaLeida"] | null;
         };
         /** CuentaEditada */
         CuentaEditada: {
@@ -824,6 +923,76 @@ export interface components {
              * @default pizarra
              */
             color: string;
+        };
+        /** DeudaEditada */
+        DeudaEditada: {
+            /** Nombre */
+            nombre?: string | null;
+            tipo_deuda?: components["schemas"]["TipoDeDeuda"] | null;
+            /** Saldo Inicial */
+            saldo_inicial?: number | string | null;
+            /** Fecha Saldo Inicial */
+            fecha_saldo_inicial?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Tasa Ea */
+            tasa_ea?: number | string | null;
+            /** Cuota */
+            cuota?: number | string | null;
+            /** Dia De Pago */
+            dia_de_pago?: number | null;
+            /** Dia De Corte */
+            dia_de_corte?: number | null;
+            /** Cuota De Manejo */
+            cuota_de_manejo?: number | string | null;
+        };
+        /**
+         * DeudaLeida
+         * @description Los datos de una `Deuda` que acompañan a su `Cuenta`; el saldo va en la `Cuenta`.
+         */
+        DeudaLeida: {
+            tipo_deuda: components["schemas"]["TipoDeDeuda"];
+            /** Tasa Ea */
+            tasa_ea: string | null;
+            /** Cuota */
+            cuota: string | null;
+            /** Dia De Pago */
+            dia_de_pago: number | null;
+            /** Dia De Corte */
+            dia_de_corte: number | null;
+            /** Cuota De Manejo */
+            cuota_de_manejo: string | null;
+        };
+        /** DeudaNueva */
+        DeudaNueva: {
+            /** Nombre */
+            nombre: string;
+            tipo_deuda: components["schemas"]["TipoDeDeuda"];
+            /**
+             * Saldo Inicial
+             * @default 0
+             */
+            saldo_inicial: number | string;
+            /**
+             * Fecha Saldo Inicial
+             * Format: date
+             */
+            fecha_saldo_inicial?: string;
+            /**
+             * Color
+             * @default pizarra
+             */
+            color: string;
+            /** Tasa Ea */
+            tasa_ea?: number | string | null;
+            /** Cuota */
+            cuota?: number | string | null;
+            /** Dia De Pago */
+            dia_de_pago?: number | null;
+            /** Dia De Corte */
+            dia_de_corte?: number | null;
+            /** Cuota De Manejo */
+            cuota_de_manejo?: number | string | null;
         };
         /**
          * Estado
@@ -944,6 +1113,8 @@ export interface components {
             fecha?: string | null;
             /** Descripcion */
             descripcion?: string | null;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
         };
         /** MovimientoLeido */
         MovimientoLeido: {
@@ -972,6 +1143,10 @@ export interface components {
             fecha: string;
             /** Descripcion */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id: string | null;
         };
         /** MovimientoNuevo */
         MovimientoNuevo: {
@@ -998,6 +1173,10 @@ export interface components {
              * @default
              */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id?: string | null;
         };
         /** PresupuestoDetalle */
         PresupuestoDetalle: {
@@ -1075,6 +1254,23 @@ export interface components {
              * Format: date
              */
             mes: string;
+        };
+        /** RecargaLeida */
+        RecargaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Movimiento Id */
+            movimiento_id: string | null;
         };
         /** RecargaNueva */
         RecargaNueva: {
@@ -1157,7 +1353,12 @@ export interface components {
          * TipoDeCuenta
          * @enum {string}
          */
-        TipoDeCuenta: "digital" | "efectivo";
+        TipoDeCuenta: "digital" | "efectivo" | "deuda";
+        /**
+         * TipoDeDeuda
+         * @enum {string}
+         */
+        TipoDeDeuda: "tarjeta_de_credito" | "prestamo_bancario" | "prestamo_personal";
         /**
          * TotalDeCategoria
          * @description Lo que suman los `Movimiento`s de una `Categoría` en el período.
@@ -1479,6 +1680,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Renglon"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_deudas_deudas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"][];
+                };
+            };
+        };
+    };
+    crear_deuda_deudas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeudaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leer_deuda_deudas__cuenta_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_deuda_deudas__cuenta_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_deuda_deudas__cuenta_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeudaEditada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"];
                 };
             };
             /** @description Validation Error */
@@ -2458,6 +2807,26 @@ export interface operations {
             };
         };
     };
+    listar_alertas_de_bolsillos_bolsillos_alertas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"][];
+                };
+            };
+        };
+    };
     leer_bolsillo_bolsillos__bolsillo_id__get: {
         parameters: {
             query?: never;
@@ -2576,6 +2945,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BolsilloLeido"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+                recarga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

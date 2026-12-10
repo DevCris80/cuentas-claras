@@ -41,6 +41,16 @@ class BolsilloLeido(BaseModel):
     ciclo: CicloLeido
 
 
+class RecargaLeida(BaseModel):
+    id: UUID
+    monto: Decimal
+    fecha: date
+    # El ingreso que la originó: entonces se revierte editándolo o eliminándolo.
+    movimiento_id: UUID | None
+
+
 class BolsilloDetalle(BolsilloLeido):
+    # Las del `Ciclo` actual, de la más reciente a la más antigua.
+    recargas: list[RecargaLeida]
     # Los `Ciclo`s cerrados, del más reciente al más antiguo.
     historial: list[CicloLeido]

@@ -8,6 +8,7 @@ import { CampoMonto } from '../componentes/CampoMonto'
 import { Cargando } from '../componentes/Cargando'
 import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { FormularioDeDeuda } from '../componentes/FormularioDeDeuda'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { NombreDeCuenta, SelectorDeColor } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
@@ -25,6 +26,14 @@ import {
 } from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCuentas } from '../lib/consultas'
+import {
+  condicionesDeDeuda,
+  cuerpoDeDeuda,
+  nombreDeTipoDeDeuda,
+  TIPOS_DE_DEUDA,
+  type TipoDeDeuda,
+  type ValoresDeDeuda,
+} from '../lib/deudas'
 import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 import { type Color, colorLibre } from '../lib/paleta'
@@ -32,11 +41,39 @@ import { type Color, colorLibre } from '../lib/paleta'
 type Cuenta = components['schemas']['CuentaConSaldo']
 type TipoDeCuenta = components['schemas']['TipoDeCuenta']
 
-const TIPOS: Record<TipoDeCuenta, string> = { digital: 'Digital', efectivo: 'Efectivo' }
+const TIPOS: Record<TipoDeCuenta, string> = {
+  digital: 'Digital',
+  efectivo: 'Efectivo',
+  deuda: 'Deuda',
+}
+
+/** El saldo de una `Deuda` es negativo cuando se debe; en pantalla se muestra en positivo. */
+function deudaEnPositivo(saldo: string): string {
+  return saldo.startsWith('-') ? saldo.slice(1) : saldo
+}
+
+function valoresParaEditarDeuda(cuenta: Cuenta): ValoresDeDeuda {
+  const deuda = cuenta.deuda
+  return {
+    nombre: cuenta.nombre,
+    tipo_deuda: deuda?.tipo_deuda ?? 'prestamo_personal',
+    saldo_inicial: montoDesdeAPI(deudaEnPositivo(cuenta.saldo_inicial)),
+    fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
+    color: cuenta.color,
+    tasa_ea: deuda?.tasa_ea != null ? String(Number((Number(deuda.tasa_ea) * 100).toFixed(4))) : '',
+    cuota: deuda?.cuota != null ? montoDesdeAPI(deuda.cuota) : '',
+    dia_de_pago: deuda?.dia_de_pago != null ? String(deuda.dia_de_pago) : '',
+    dia_de_corte: deuda?.dia_de_corte != null ? String(deuda.dia_de_corte) : '',
+    cuota_de_manejo:
+      deuda?.cuota_de_manejo != null ? montoDesdeAPI(deuda.cuota_de_manejo) : '',
+  }
+}
+
 
 export function Cuentas() {
   const consultas = useQueryClient()
   const [creando, setCreando] = useState(false)
+  const [creandoDeuda, setCreandoDeuda] = useState(false)
   const cuentas = useCuentas()
 
   const crear = useMutation({
@@ -49,13 +86,34 @@ export function Cuentas() {
     onError: (error) => toast.error(error.message),
   })
 
+  const crearDeuda = useMutation({
+    mutationFn: (valores: ValoresDeDeuda) =>
+      pedir(api.POST('/deudas', { body: cuerpoDeDeuda(valores) })),
+    onSuccess: async () => {
+      toast.success('Deuda creada.')
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
+      setCreandoDeuda(false)
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  const deDinero = cuentas.data?.filter((cuenta) => cuenta.tipo !== 'deuda') ?? []
+  const deudas = cuentas.data?.filter((cuenta) => cuenta.tipo === 'deuda') ?? []
+  const deudasPorTipo = (tipo: TipoDeDeuda) =>
+    deudas.filter((cuenta) => cuenta.deuda?.tipo_deuda === tipo)
+
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Cuentas</h1>
-        <Button size="sm" onClick={() => setCreando(true)}>
-          Nueva cuenta
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => setCreando(true)}>
+            Nueva cuenta
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setCreandoDeuda(true)}>
+            Nueva deuda
+          </Button>
+        </div>
       </div>
 
       <PanelAdaptable
@@ -80,6 +138,32 @@ export function Cuentas() {
         />
       </PanelAdaptable>
 
+      <PanelAdaptable
+        abierto={creandoDeuda}
+        onCambiarAbierto={setCreandoDeuda}
+        ocupado={crearDeuda.isPending}
+        titulo="Nueva deuda"
+      >
+        <FormularioDeDeuda
+          inicial={{
+            nombre: '',
+            tipo_deuda: 'tarjeta_de_credito',
+            saldo_inicial: '',
+            fecha_saldo_inicial: hoy(),
+            color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
+            tasa_ea: '',
+            cuota: '',
+            dia_de_pago: '',
+            dia_de_corte: '',
+            cuota_de_manejo: '',
+          }}
+          textoDeGuardar="Crear deuda"
+          enviando={crearDeuda.isPending}
+          onGuardar={crearDeuda.mutate}
+          onCancelar={() => setCreandoDeuda(false)}
+        />
+      </PanelAdaptable>
+
       {cuentas.isPending && <Cargando forma="tarjetas" />}
       {cuentas.isError && (
         <Alert variant="destructivo">
@@ -93,16 +177,141 @@ export function Cuentas() {
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
         </EstadoVacio>
       )}
-      {cuentas.data && cuentas.data.length > 0 && (
+      {deDinero.length > 0 && (
         <ul className="space-y-3">
-          {cuentas.data.map((cuenta) => (
+          {deDinero.map((cuenta) => (
             <li key={cuenta.id}>
               <TarjetaDeCuenta cuenta={cuenta} />
             </li>
           ))}
         </ul>
       )}
+      {deudas.length > 0 && (
+        <div className="space-y-4 pt-2">
+          <h2 className="text-sm font-semibold text-secundario">Deudas</h2>
+          {TIPOS_DE_DEUDA.map(({ tipo, nombre }) => {
+            const delTipo = deudasPorTipo(tipo)
+            if (delTipo.length === 0) return null
+            return (
+              <section key={tipo} aria-labelledby={`deudas-${tipo}`} className="space-y-2">
+                <h3 id={`deudas-${tipo}`} className="pl-1 text-sm text-secundario">
+                  {nombre}
+                </h3>
+                <ul className="space-y-3">
+                  {delTipo.map((cuenta) => (
+                    <li key={cuenta.id}>
+                      <TarjetaDeDeuda cuenta={cuenta} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
     </section>
+  )
+}
+
+function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
+  const consultas = useQueryClient()
+  const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+  const deuda = cuenta.deuda
+
+  const editar = useMutation({
+    mutationFn: (valores: ValoresDeDeuda) =>
+      pedir(
+        api.PATCH('/deudas/{cuenta_id}', {
+          params: { path: { cuenta_id: cuenta.id } },
+          body: cuerpoDeDeuda(valores),
+        }),
+      ),
+    onSuccess: async () => {
+      toast.success('Deuda actualizada.')
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
+      setEditando(false)
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  const eliminar = useMutation({
+    mutationFn: () =>
+      pedir(api.DELETE('/deudas/{cuenta_id}', { params: { path: { cuenta_id: cuenta.id } } })),
+    onSuccess: async () => {
+      setEliminando(false)
+      toast.success('Deuda eliminada.')
+      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
+    },
+    onError: (error) => toast.error(error.message),
+  })
+
+  const condiciones = deuda ? condicionesDeDeuda(deuda) : []
+
+  return (
+    <Card className="space-y-3 p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="font-semibold">
+            <NombreDeCuenta cuenta={cuenta} className="gap-2" punto="size-3" />
+          </h4>
+          {deuda && (
+            <p className="text-sm text-secundario">{nombreDeTipoDeDeuda(deuda.tipo_deuda)}</p>
+          )}
+        </div>
+        <p className="shrink-0 text-right">
+          <span className="block text-sm text-secundario">Debes</span>
+          <MontoAnimado
+            valor={Number(deudaEnPositivo(cuenta.saldo))}
+            className="text-lg font-semibold text-gasto"
+          />
+        </p>
+      </div>
+      {condiciones.length > 0 && (
+        <p className="text-sm break-words text-secundario">{condiciones.join(' · ')}</p>
+      )}
+      <p className="text-sm text-secundario">
+        Deuda inicial de {formatearCOP(deudaEnPositivo(cuenta.saldo_inicial))} al{' '}
+        {formatearFecha(cuenta.fecha_saldo_inicial)}
+      </p>
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
+          Editar
+        </Button>
+        <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>
+          Eliminar
+        </Button>
+      </div>
+
+      <PanelAdaptable
+        abierto={editando}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending}
+        titulo="Editar deuda"
+      >
+        <FormularioDeDeuda
+          inicial={valoresParaEditarDeuda(cuenta)}
+          textoDeGuardar="Guardar"
+          enviando={editar.isPending}
+          onGuardar={editar.mutate}
+          onCancelar={() => setEditando(false)}
+        />
+      </PanelAdaptable>
+
+      <ConfirmarEliminacion
+        abierto={eliminando}
+        onCambiarAbierto={setEliminando}
+        titulo={`¿Eliminar la deuda ${cuenta.nombre}?`}
+        eliminando={eliminar.isPending}
+        onConfirmar={() => eliminar.mutate()}
+      >
+        No se puede deshacer.
+      </ConfirmarEliminacion>
+    </Card>
   )
 }
 
@@ -266,9 +475,9 @@ function FormularioDeCuenta(props: {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(TIPOS).map(([tipo, nombre]) => (
+              {(['digital', 'efectivo'] as const).map((tipo) => (
                 <SelectItem key={tipo} value={tipo}>
-                  {nombre}
+                  {TIPOS[tipo]}
                 </SelectItem>
               ))}
             </SelectContent>
