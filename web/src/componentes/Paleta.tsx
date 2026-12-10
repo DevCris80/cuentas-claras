@@ -1,6 +1,6 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
-import { Check, ChevronDown } from 'lucide-react'
-import { createElement, type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
+import { createElement, type CSSProperties, type ReactNode, useRef } from 'react'
 
 import { Button } from './ui/button'
 import {
@@ -9,7 +9,16 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
-import { type Color, COLORES, dibujoDe, type Icono, ICONOS, tonoDe } from '@/lib/paleta'
+import { useCategorias, useCuentas } from '@/lib/consultas'
+import {
+  type Color,
+  COLORES,
+  dibujoDe,
+  type Icono,
+  ICONOS_DE,
+  nombreDeIcono,
+  tonoDe,
+} from '@/lib/paleta'
 import { cn } from '@/lib/utilidades'
 
 /** Fondo del tono al 16 %, para que el ícono encima se lea en claro y en oscuro. */
@@ -98,12 +107,13 @@ export function NombreDeCuenta({
   )
 }
 
-/** Desplegable con una cuadrícula de círculos pequeños: cerrado ocupa una sola línea. */
+/** Desplegable con las opciones en cuadrícula: cerrado ocupa una sola línea. */
 function SelectorEnCuadricula(props: {
   etiqueta: string
   valor: string
   elegido: string
-  muestra: ReactNode
+  boton: ReactNode
+  columnas: string
   onCambiar: (valor: string) => void
   children: ReactNode
 }) {
@@ -116,16 +126,19 @@ function SelectorEnCuadricula(props: {
           className="w-full min-w-0 justify-start"
           aria-label={`${props.etiqueta}: ${props.elegido}`}
         >
-          {props.muestra}
-          <span className="min-w-0 flex-1 truncate text-left">{props.elegido}</span>
-          <ChevronDown aria-hidden="true" />
+          {props.boton}
+          <ChevronDown aria-hidden="true" className="ml-auto" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" aria-label={props.etiqueta}>
+      <DropdownMenuContent
+        align="start"
+        aria-label={props.etiqueta}
+        className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto"
+      >
         <DropdownMenuRadioGroup
           value={props.valor}
           onValueChange={props.onCambiar}
-          className="grid grid-cols-6 gap-1 p-1"
+          className={cn('grid gap-1 p-1', props.columnas)}
         >
           {props.children}
         </DropdownMenuRadioGroup>
@@ -134,10 +147,13 @@ function SelectorEnCuadricula(props: {
   )
 }
 
-const ESTILO_DE_CIRCULO =
-  'flex size-8 cursor-pointer items-center justify-center rounded-full outline-none focus:bg-hover focus:ring-2 focus:ring-acento/40'
+const ESTILO_DE_OPCION =
+  'flex cursor-pointer items-center rounded-full outline-none focus:bg-hover focus:ring-2 focus:ring-acento/40'
 
-/** Elige un color de la paleta fija (no hay selector libre). */
+/**
+ * Elige un color: los de la paleta, los propios que ya use alguna `Categoría` o `Cuenta`,
+ * o uno nuevo con «+». En pantalla solo se ve el color; el nombre queda para lectores.
+ */
 export function SelectorDeColor({
   valor,
   onCambiar,
@@ -147,71 +163,106 @@ export function SelectorDeColor({
   onCambiar: (color: Color) => void
   etiqueta?: string
 }) {
+  const categorias = useCategorias()
+  const cuentas = useCuentas()
+  const selectorDelSistema = useRef<HTMLInputElement>(null)
+  const usados = [...(categorias.data ?? []), ...(cuentas.data ?? [])].map((x) => x.color)
+  const propios = [...new Set([...usados, valor])].filter((c) => c.startsWith('#'))
+  const opciones = [
+    ...COLORES,
+    ...propios.map((c) => ({ valor: c, nombre: `Color propio ${c}` })),
+  ]
+
   return (
-    <SelectorEnCuadricula
-      etiqueta={etiqueta}
-      valor={valor}
-      elegido={COLORES.find((c) => c.valor === valor)?.nombre ?? valor}
-      muestra={<PuntoDeColor color={valor} className="size-4" />}
-      onCambiar={(nuevo) => onCambiar(nuevo as Color)}
-    >
-      {COLORES.map((color) => (
-        <DropdownMenuPrimitive.RadioItem
-          key={color.valor}
-          value={color.valor}
-          textValue={color.nombre}
-          aria-label={color.nombre}
-          title={color.nombre}
-          className={ESTILO_DE_CIRCULO}
-        >
-          <span
-            className="flex size-5 items-center justify-center rounded-full text-tarjeta"
-            style={{ backgroundColor: tonoDe(color.valor) }}
+    <>
+      <SelectorEnCuadricula
+        etiqueta={etiqueta}
+        valor={valor}
+        elegido={opciones.find((c) => c.valor === valor)?.nombre ?? valor}
+        boton={<PuntoDeColor color={valor} className="size-5" />}
+        columnas="grid-cols-6"
+        onCambiar={onCambiar}
+      >
+        {opciones.map((color) => (
+          <DropdownMenuPrimitive.RadioItem
+            key={color.valor}
+            value={color.valor}
+            aria-label={color.nombre}
+            className={cn(ESTILO_DE_OPCION, 'size-8 justify-center')}
           >
-            {valor === color.valor && <Check className="size-3" strokeWidth={3} />}
-          </span>
-        </DropdownMenuPrimitive.RadioItem>
-      ))}
-    </SelectorEnCuadricula>
+            <span
+              className="flex size-5 items-center justify-center rounded-full text-tarjeta"
+              style={{ backgroundColor: tonoDe(color.valor) }}
+            >
+              {valor === color.valor && <Check className="size-3" strokeWidth={3} />}
+            </span>
+          </DropdownMenuPrimitive.RadioItem>
+        ))}
+        <DropdownMenuPrimitive.Item
+          aria-label="Agregar un color"
+          className={cn(ESTILO_DE_OPCION, 'size-8 justify-center text-secundario')}
+          onSelect={() => selectorDelSistema.current?.click()}
+        >
+          <Plus className="size-5" />
+        </DropdownMenuPrimitive.Item>
+      </SelectorEnCuadricula>
+      {/* Fuera del menú: al elegir «+» el menú se cierra y el campo tiene que seguir ahí. */}
+      <input
+        ref={selectorDelSistema}
+        type="color"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        value={valor.startsWith('#') ? valor : '#808080'}
+        onChange={(e) => onCambiar(e.target.value)}
+      />
+    </>
   )
 }
 
-/**
- * Elige el ícono de una `Categoría`. El elegido se ve ya como quedará: con el color
- * elegido, sobre su píldora al 16 % y con un aro del mismo tono.
- */
+/** Elige el ícono de una `Categoría` entre los de su tipo, cada uno con su nombre al lado. */
 export function SelectorDeIcono({
   valor,
+  tipo,
   color,
   onCambiar,
 }: {
   valor: Icono
+  tipo: keyof typeof ICONOS_DE
   color: Color
   onCambiar: (icono: Icono) => void
 }) {
+  // Una categoría anterior puede tener un ícono del otro tipo: sigue apareciendo.
+  const opciones = ICONOS_DE[tipo].includes(valor) ? ICONOS_DE[tipo] : [valor, ...ICONOS_DE[tipo]]
   return (
     <SelectorEnCuadricula
       etiqueta="Ícono"
       valor={valor}
-      elegido={ICONOS.find((i) => i.valor === valor)?.nombre ?? valor}
-      muestra={<IconoDeCategoria color={color} icono={valor} className="size-7" />}
+      elegido={nombreDeIcono(valor)}
+      boton={
+        <>
+          <IconoDeCategoria color={color} icono={valor} className="size-7" />
+          <span className="min-w-0 truncate">{nombreDeIcono(valor)}</span>
+        </>
+      }
+      columnas="grid-cols-2"
       onCambiar={(nuevo) => onCambiar(nuevo as Icono)}
     >
-      {ICONOS.map(({ valor: icono, nombre, Dibujo }) => (
+      {opciones.map((icono) => (
         <DropdownMenuPrimitive.RadioItem
           key={icono}
           value={icono}
-          textValue={nombre}
-          aria-label={nombre}
-          title={nombre}
+          textValue={nombreDeIcono(icono)}
           // `inset-ring` y no un `boxShadow` en línea: este taparía el aro de foco.
           className={cn(
-            ESTILO_DE_CIRCULO,
-            valor === icono ? 'inset-ring-2 inset-ring-current' : 'text-secundario',
+            ESTILO_DE_OPCION,
+            'gap-2 py-1.5 pr-3 pl-2 text-sm',
+            valor === icono && 'inset-ring-2 inset-ring-current',
           )}
           style={valor === icono ? fondoDe(color) : undefined}
         >
-          <Dibujo className="size-4" />
+          {createElement(dibujoDe(icono), { className: 'size-4 shrink-0' })}
+          {nombreDeIcono(icono)}
         </DropdownMenuPrimitive.RadioItem>
       ))}
     </SelectorEnCuadricula>

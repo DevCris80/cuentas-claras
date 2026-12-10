@@ -15,7 +15,7 @@ import httpx2 as httpx
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, insert, text
 from sqlalchemy.engine import make_url
 
 RAIZ_API = Path(__file__).resolve().parent.parent
@@ -37,6 +37,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from cuentas_claras_api.config import get_settings  # noqa: E402
 from cuentas_claras_api.db import Base, get_engine  # noqa: E402
 from cuentas_claras_api.main import app  # noqa: E402
+from cuentas_claras_api.modelos import CategoriasIniciales  # noqa: E402
 
 
 @cache
@@ -117,6 +118,17 @@ def usuario() -> UsuarioDePrueba:
 @pytest.fixture(scope="session")
 def otro_usuario() -> UsuarioDePrueba:
     return _usuario_de_prueba("prueba-b@cuentasclaras.test")
+
+
+@pytest.fixture(autouse=True)
+def _sin_categorias_predefinidas(
+    _tablas_limpias: None, usuario: UsuarioDePrueba, otro_usuario: UsuarioDePrueba
+) -> None:
+    """Los dos usuarios de siempre empiezan sin `Categoría`s: ya "recibieron" las suyas."""
+    with get_engine().begin() as conexion:
+        conexion.execute(
+            insert(CategoriasIniciales), [{"usuario_id": u.id} for u in (usuario, otro_usuario)]
+        )
 
 
 def _cliente(token: str | None) -> TestClient:

@@ -16,7 +16,7 @@ import { Label } from '../componentes/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias } from '../lib/consultas'
-import { type Color, colorLibre, type Icono } from '../lib/paleta'
+import { type Color, colorLibre, type Icono, ICONOS_DE } from '../lib/paleta'
 
 type Categoria = components['schemas']['CategoriaLeida']
 type Tipo = components['schemas']['TipoDeCategoria']
@@ -124,6 +124,7 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
             onValueChange={(valor) => {
               if (!valor) return
               setTipo(valor as Tipo)
+              if (!ICONOS_DE[valor as Tipo].includes(icono)) setIcono('etiqueta')
             }}
           >
             {GRUPOS.map((grupo) => (
@@ -133,14 +134,19 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
             ))}
           </ToggleGroup>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[6rem_1fr] gap-2">
           <div className="min-w-0">
             <p className="mb-1 text-sm font-medium text-secundario">Color</p>
             <SelectorDeColor valor={colorElegido} onCambiar={setColor} />
           </div>
           <div className="min-w-0">
             <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
-            <SelectorDeIcono valor={icono} color={colorElegido} onCambiar={setIcono} />
+            <SelectorDeIcono
+              valor={icono}
+              tipo={tipo}
+              color={colorElegido}
+              onCambiar={setIcono}
+            />
           </div>
         </div>
         <Button className="w-full" type="submit" disabled={crear.isPending || nombre.trim() === ''}>
@@ -239,7 +245,7 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
               onChange={(e) => setNombre(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[6rem_1fr] gap-2">
             <div className="min-w-0">
               <p className="mb-1 text-sm font-medium text-secundario">Color</p>
               <SelectorDeColor
@@ -250,7 +256,12 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
             </div>
             <div className="min-w-0">
               <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
-              <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
+              <SelectorDeIcono
+                valor={icono}
+                tipo={categoria.tipo}
+                color={color}
+                onCambiar={setIcono}
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

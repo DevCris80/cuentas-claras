@@ -27,14 +27,13 @@ Una línea del detalle de una `Cuenta`: un `Movimiento` suyo o una `Transferenci
 _Avoid_: extracto (es el archivo del banco, ver `ImportaciónExtracto`), línea, asiento
 
 **Categoría**:
-Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. Lleva un `Color` y un `Ícono`, que la identifican en listas y en las gráficas de reportes. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
+Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. Lleva un `Color` y un `Ícono`, que la identifican en listas y en las gráficas de reportes. Todo `Usuario` recibe una sola vez un juego de `Categoría`s predefinidas, que puede editar o eliminar como las demás. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
 
 **Color**:
-Tono de la paleta fija de doce (pizarra, malva, salvia, terracota, ocre, lavanda, ciruela, musgo, cielo, durazno, petróleo, grafito) que lleva una `Categoría` o una `Cuenta`. Se guarda el nombre, no el tono: cada nombre tiene un tono para el tema claro y otro para el oscuro (`docs/diseno.md`). No es un selector libre. Lo creado sin elegir color recibe pizarra. No indica ingreso ni gasto: eso lo dicen el signo y los colores semánticos.
-_Avoid_: hex, tono libre
+Tono que lleva una `Categoría` o una `Cuenta`: uno de la paleta base de doce (pizarra, malva, salvia, terracota, ocre, lavanda, ciruela, musgo, cielo, durazno, petróleo, grafito), guardado por su nombre, o uno propio del `Usuario`, guardado en hex. Cada uno se ve con un tono para el tema claro y otro para el oscuro (`docs/diseno.md`). Lo creado sin elegir color recibe pizarra. No indica ingreso ni gasto: eso lo dicen el signo y los colores semánticos.
 
 **Ícono**:
-Dibujo de un conjunto pequeño y fijo (etiqueta, comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, trabajo, ahorro, familia, mascotas, viajes) que lleva una `Categoría`. Sin elegir, es etiqueta. Las `Cuenta`s no llevan ícono.
+Dibujo de un conjunto pequeño y fijo que lleva una `Categoría`. La app ofrece unos para gasto (comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, familia, mascotas, viajes) y otros para ingreso (trabajo, extra, ventas, inversiones, ahorro, regalos, familia); etiqueta sirve para ambos y es el que queda sin elegir. Las `Cuenta`s no llevan ícono.
 
 **Aporte de los padres**:
 Una `Categoría` de ingreso, no un tipo de `Cuenta`. El dinero entra a una `Cuenta` real ya existente (efectivo o Lulo Bank) y se etiqueta con esta categoría para diferenciarlo de ingresos propios.

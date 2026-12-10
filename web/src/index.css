@@ -122,6 +122,9 @@
    * Paleta fija de Categorías y Cuentas (el color que guarda la API es el nombre).
    * En claro, tonos oscuros; en oscuro, claros: todos pasan 4,5:1 sobre fondo y tarjeta.
    */
+  /* Luminosidad a la que se ajustan los colores propios para que se lean (`tonoDe`). */
+  --luz-min: 0;
+  --luz-max: 0.5;
   --paleta-pizarra: #4a626b;
   --paleta-malva: #7a5c77;
   --paleta-salvia: #4b7258;
@@ -165,6 +168,8 @@
   --seleccion-fondo: #c5bac4;
   --seleccion-texto: #191d23;
 
+  --luz-min: 0.75;
+  --luz-max: 1;
   --paleta-pizarra: #8fa3b0;
   --paleta-malva: #c9b3c6;
   --paleta-salvia: #9cc4a8;

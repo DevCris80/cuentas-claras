@@ -16,6 +16,7 @@ __all__ = [
     "COLOR_POR_DEFECTO",
     "ICONO_POR_DEFECTO",
     "Categoria",
+    "CategoriasIniciales",
     "Color",
     "Cuenta",
     "Icono",
@@ -68,6 +69,9 @@ class Icono(StrEnum):
     FAMILIA = "familia"
     MASCOTAS = "mascotas"
     VIAJES = "viajes"
+    EXTRA = "extra"
+    VENTAS = "ventas"
+    INVERSIONES = "inversiones"
 
 
 COLOR_POR_DEFECTO = Color.PIZARRA
@@ -100,8 +104,9 @@ class Cuenta(Base):
     saldo_inicial: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha_saldo_inicial: Mapped[date] = mapped_column(sa.Date)
     # Con valor por defecto en la base: la API anterior sigue creando Cuentas durante el despliegue.
-    color: Mapped[Color] = mapped_column(
-        _texto(Color), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
+    # Texto libre y no el enum: también guarda colores propios en hex.
+    color: Mapped[str] = mapped_column(
+        sa.String(20), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
     )
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
@@ -136,12 +141,24 @@ class Categoria(Base):
     usuario_id: Mapped[UUID] = mapped_column(index=True)
     nombre: Mapped[str] = mapped_column(sa.String(60))
     tipo: Mapped[TipoDeCategoria] = mapped_column(_texto(TipoDeCategoria))
-    color: Mapped[Color] = mapped_column(
-        _texto(Color), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
+    # Texto libre y no el enum: también guarda colores propios en hex.
+    color: Mapped[str] = mapped_column(
+        sa.String(20), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
     )
     icono: Mapped[Icono] = mapped_column(
         _texto(Icono), default=ICONO_POR_DEFECTO, server_default=ICONO_POR_DEFECTO.value
     )
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
+
+
+class CategoriasIniciales(Base):
+    """Marca de que al usuario ya se le crearon las predefinidas: las que borre no vuelven."""
+
+    __tablename__ = "categorias_iniciales"
+
+    usuario_id: Mapped[UUID] = mapped_column(primary_key=True)
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

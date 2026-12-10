@@ -130,6 +130,8 @@ export interface paths {
         /**
          * Listar Categorias
          * @description Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre.
+         *
+         *     La primera vez le crea las predefinidas.
          */
         get: operations["listar_categorias_categorias_get"];
         put?: never;
@@ -364,7 +366,8 @@ export interface components {
         CategoriaEditada: {
             /** Nombre */
             nombre?: string | null;
-            color?: components["schemas"]["Color"] | null;
+            /** Color */
+            color?: string | null;
             icono?: components["schemas"]["Icono"] | null;
         };
         /** CategoriaLeida */
@@ -377,7 +380,8 @@ export interface components {
             /** Nombre */
             nombre: string;
             tipo: components["schemas"]["TipoDeCategoria"];
-            color: components["schemas"]["Color"];
+            /** Color */
+            color: string;
             icono: components["schemas"]["Icono"];
         };
         /** CategoriaNueva */
@@ -385,19 +389,14 @@ export interface components {
             /** Nombre */
             nombre: string;
             tipo: components["schemas"]["TipoDeCategoria"];
-            /** @default pizarra */
-            color: components["schemas"]["Color"];
+            /**
+             * Color
+             * @default pizarra
+             */
+            color: string;
             /** @default etiqueta */
             icono: components["schemas"]["Icono"];
         };
-        /**
-         * Color
-         * @description Paleta fija de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
-         *
-         *     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
-         * @enum {string}
-         */
-        Color: "pizarra" | "malva" | "salvia" | "terracota" | "ocre" | "lavanda" | "ciruela" | "musgo" | "cielo" | "durazno" | "petroleo" | "grafito";
         /** CuentaConSaldo */
         CuentaConSaldo: {
             /**
@@ -415,7 +414,8 @@ export interface components {
              * Format: date
              */
             fecha_saldo_inicial: string;
-            color: components["schemas"]["Color"];
+            /** Color */
+            color: string;
             /** Saldo */
             saldo: string;
         };
@@ -427,7 +427,8 @@ export interface components {
             saldo_inicial?: number | string | null;
             /** Fecha Saldo Inicial */
             fecha_saldo_inicial?: string | null;
-            color?: components["schemas"]["Color"] | null;
+            /** Color */
+            color?: string | null;
         };
         /** CuentaNueva */
         CuentaNueva: {
@@ -444,8 +445,11 @@ export interface components {
              * Format: date
              */
             fecha_saldo_inicial?: string;
-            /** @default pizarra */
-            color: components["schemas"]["Color"];
+            /**
+             * Color
+             * @default pizarra
+             */
+            color: string;
         };
         /**
          * Estado
@@ -462,7 +466,7 @@ export interface components {
          * @description Íconos que puede llevar una `Categoría`: cada uno es un ícono de lucide en el frontend.
          * @enum {string}
          */
-        Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes";
+        Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes" | "extra" | "ventas" | "inversiones";
         /**
          * MesDePresupuesto
          * @description Lo gastado en un mes frente al límite que regía en él.
@@ -710,7 +714,8 @@ export interface components {
             categoria_id: string;
             /** Nombre */
             nombre: string;
-            color: components["schemas"]["Color"];
+            /** Color */
+            color: string;
             icono: components["schemas"]["Icono"];
             /** Total */
             total: string;

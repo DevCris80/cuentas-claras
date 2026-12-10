@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Color, Cuenta, TipoDeCuenta
+from cuentas_claras_api.esquemas import ColorElegido
+from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Cuenta, TipoDeCuenta
 from cuentas_claras_api.propios import propio
 from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
 
@@ -36,7 +37,7 @@ class CuentaNueva(BaseModel):
     tipo: TipoDeCuenta
     saldo_inicial: Dinero = Decimal(0)
     fecha_saldo_inicial: date = Field(default_factory=_hoy)
-    color: Color = COLOR_POR_DEFECTO
+    color: ColorElegido = COLOR_POR_DEFECTO
 
 
 class CuentaEditada(BaseModel):
@@ -46,7 +47,7 @@ class CuentaEditada(BaseModel):
     nombre: Nombre | None = None
     saldo_inicial: Dinero | None = None
     fecha_saldo_inicial: date | None = None
-    color: Color | None = None
+    color: ColorElegido | None = None
 
 
 class CuentaConSaldo(BaseModel):
@@ -55,7 +56,7 @@ class CuentaConSaldo(BaseModel):
     tipo: TipoDeCuenta
     saldo_inicial: Decimal
     fecha_saldo_inicial: date
-    color: Color
+    color: str
     saldo: Decimal
 
 

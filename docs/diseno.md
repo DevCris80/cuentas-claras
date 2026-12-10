@@ -44,7 +44,7 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 ## Color e ícono de Categorías y Cuentas
 
 - Cada `Categoría` tiene un **color** y un **ícono**; cada `Cuenta` tiene un **color**.
-- El color se elige de una **paleta fija de 12 tonos** armonizados con la paleta base (no un selector libre), para que siempre se lea en claro y en oscuro. Las gráficas de Reportes usan esos mismos colores.
+- El color se elige de una **paleta base de 12 tonos** o se crea uno propio con «+»; al propio se le ajusta la luminosidad según el tema (`tonoDe`) para que se lea en claro y en oscuro. En pantalla se ve solo el color, sin su nombre. Las gráficas de Reportes usan esos mismos colores.
 - La API guarda el nombre del color; el tono vive en `--paleta-<nombre>` de `web/src/index.css`. En claro el tono es oscuro y en oscuro es claro: todos pasan 4,5:1 sobre el fondo y la tarjeta de su tema (y 3,9:1 o más sobre la tarjeta elevada, suficiente para íconos).
 
 | Nombre | Claro | Oscuro |
@@ -62,7 +62,7 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 | petroleo | `#2D6B6B` | `#88C5C1` |
 | grafito | `#5A606B` | `#AAB0BB` |
 
-- El ícono se elige de un conjunto pequeño de `lucide` (16: etiqueta, comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, trabajo, ahorro, familia, mascotas, viajes). El nombre que guarda la API se traduce a su dibujo en `web/src/lib/paleta.ts`.
+- El ícono se elige de un conjunto pequeño de `lucide`, distinto para gasto y para ingreso, en un desplegable con el nombre al lado. El nombre que guarda la API se traduce a su dibujo en `web/src/lib/paleta.ts`.
 - El ícono va sobre una píldora del color al 16 % (`IconoDeCategoria` en listas, `IconoSuelto` más pequeño dentro de opciones); el color de la `Cuenta`, como un punto junto a su nombre (`NombreDeCuenta`, que baja de línea si el nombre es largo). Siempre al lado del nombre: el color nunca es lo único que identifica.
 - En el selector de ícono, el elegido se ve como quedará: con el color elegido, sobre su píldora al 16 % y con un aro del mismo tono.
 - Lo que ya existía recibe un color por defecto: la migración los reparte en orden de creación para que las gráficas no salgan de un solo tono. Lo nuevo propone el primer color que nadie usa.

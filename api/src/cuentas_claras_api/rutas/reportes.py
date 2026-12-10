@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from cuentas_claras_api.auth import UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.modelos import Categoria, Color, Icono, Movimiento, TipoDeCategoria
+from cuentas_claras_api.modelos import Categoria, Icono, Movimiento, TipoDeCategoria
 
 router = APIRouter(prefix="/reportes", tags=["reportes"])
 
@@ -22,7 +22,7 @@ class TotalDeCategoria(BaseModel):
     categoria_id: UUID
     nombre: str
     # Los de la `Categoría`, para que la gráfica la pinte igual que en el resto de la app.
-    color: Color
+    color: str
     icono: Icono
     total: Decimal
 

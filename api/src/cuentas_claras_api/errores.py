@@ -37,7 +37,7 @@ def _mensaje(tipo: str, campo: str | None, contexto: dict[str, Any]) -> str:
     if tipo == "string_too_long":
         return f"{c} no puede tener más de {contexto['max_length']} caracteres"
     # Listar los doce colores o los dieciséis íconos no le dice nada útil a quien usa la app.
-    if tipo == "enum" and campo == "color":
+    if tipo == "string_pattern_mismatch" and campo == "color":
         return f"{c} no es un color de la paleta"
     if tipo == "enum" and campo == "icono":
         return f"{c} no es uno de los íconos disponibles"

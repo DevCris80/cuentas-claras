@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   Bus,
+  CirclePlus,
   Gamepad2,
   Gift,
   GraduationCap,
@@ -13,21 +14,34 @@ import {
   Plane,
   Shirt,
   ShoppingCart,
+  Store,
   Tag,
+  TrendingUp,
   Users,
   UtensilsCrossed,
 } from 'lucide-react'
 
 import type { components } from '../api/schema'
 
-export type Color = components['schemas']['Color']
+/** El nombre de un color de la paleta, o uno propio en hex (`#a1b2c3`). */
+export type Color = string
+type ColorDePaleta =
+  | 'pizarra'
+  | 'malva'
+  | 'salvia'
+  | 'terracota'
+  | 'ocre'
+  | 'lavanda'
+  | 'ciruela'
+  | 'musgo'
+  | 'cielo'
+  | 'durazno'
+  | 'petroleo'
+  | 'grafito'
 export type Icono = components['schemas']['Icono']
 
-/**
- * La paleta fija, en el orden en que se ofrece. El tono de cada uno vive en `index.css`.
- * Un `Record` y no una lista: si la API agrega un color, el typecheck pide su nombre.
- */
-const NOMBRES_DE_COLOR: Record<Color, string> = {
+/** La paleta base, en el orden en que se ofrece. El tono de cada uno vive en `index.css`. */
+const NOMBRES_DE_COLOR: Record<ColorDePaleta, string> = {
   pizarra: 'Pizarra',
   malva: 'Malva',
   salvia: 'Salvia',
@@ -59,25 +73,61 @@ const DIBUJOS: Record<Icono, { nombre: string; Dibujo: LucideIcon }> = {
   familia: { nombre: 'Familia', Dibujo: Users },
   mascotas: { nombre: 'Mascotas', Dibujo: PawPrint },
   viajes: { nombre: 'Viajes', Dibujo: Plane },
+  extra: { nombre: 'Extra', Dibujo: CirclePlus },
+  ventas: { nombre: 'Ventas', Dibujo: Store },
+  inversiones: { nombre: 'Inversiones', Dibujo: TrendingUp },
 }
 
-export const COLORES = (Object.keys(NOMBRES_DE_COLOR) as Color[]).map((valor) => ({
+export const COLORES = (Object.keys(NOMBRES_DE_COLOR) as ColorDePaleta[]).map((valor) => ({
   valor,
   nombre: NOMBRES_DE_COLOR[valor],
 }))
 
-export const ICONOS = (Object.keys(DIBUJOS) as Icono[]).map((valor) => ({
-  valor,
-  ...DIBUJOS[valor],
-}))
+/** Los íconos que se ofrecen para cada tipo de `Categoría`, en orden. */
+export const ICONOS_DE: Record<components['schemas']['TipoDeCategoria'], Icono[]> = {
+  gasto: [
+    'etiqueta',
+    'comida',
+    'mercado',
+    'transporte',
+    'hogar',
+    'servicios',
+    'salud',
+    'educacion',
+    'ocio',
+    'ropa',
+    'regalos',
+    'familia',
+    'mascotas',
+    'viajes',
+  ],
+  ingreso: [
+    'etiqueta',
+    'trabajo',
+    'extra',
+    'ventas',
+    'inversiones',
+    'ahorro',
+    'regalos',
+    'familia',
+  ],
+}
+
+export function nombreDeIcono(icono: Icono): string {
+  return DIBUJOS[icono]?.nombre ?? 'Etiqueta'
+}
 
 /** El dibujo de lucide de un ícono. Uno que la app aún no conozca se ve como etiqueta. */
 export function dibujoDe(icono: Icono): LucideIcon {
   return DIBUJOS[icono]?.Dibujo ?? Tag
 }
 
-/** El tono de un color de la paleta, ya resuelto para el tema activo. */
+/** El tono de un color, ya resuelto para el tema activo. */
 export function tonoDe(color: Color): string {
+  // A un color propio se le conserva el matiz y se le ajusta la luminosidad al tema.
+  if (color.startsWith('#')) {
+    return `oklch(from ${color} clamp(var(--luz-min), l, var(--luz-max)) c h)`
+  }
   return `var(--paleta-${color})`
 }
 

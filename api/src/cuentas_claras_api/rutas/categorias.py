@@ -9,13 +9,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.categorias_iniciales import crear_si_es_la_primera_vez
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.esquemas import ColorElegido
 from cuentas_claras_api.modelos import (
     CATEGORIA_NOMBRE_UNICO,
     COLOR_POR_DEFECTO,
     ICONO_POR_DEFECTO,
     Categoria,
-    Color,
     Icono,
     TipoDeCategoria,
 )
@@ -29,7 +30,7 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 class CategoriaNueva(BaseModel):
     nombre: Nombre
     tipo: TipoDeCategoria
-    color: Color = COLOR_POR_DEFECTO
+    color: ColorElegido = COLOR_POR_DEFECTO
     icono: Icono = ICONO_POR_DEFECTO
 
 
@@ -38,7 +39,7 @@ class CategoriaEditada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     nombre: Nombre | None = None
-    color: Color | None = None
+    color: ColorElegido | None = None
     icono: Icono | None = None
 
 
@@ -48,7 +49,7 @@ class CategoriaLeida(BaseModel):
     id: UUID
     nombre: str
     tipo: TipoDeCategoria
-    color: Color
+    color: str
     icono: Icono
 
 
@@ -89,7 +90,11 @@ def crear_categoria(datos: CategoriaNueva, usuario: UsuarioActual, sesion: Sesio
 def listar_categorias(
     usuario: UsuarioActual, sesion: Sesion, tipo: TipoDeCategoria | None = None
 ) -> Sequence[Categoria]:
-    """Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre."""
+    """Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre.
+
+    La primera vez le crea las predefinidas.
+    """
+    crear_si_es_la_primera_vez(sesion, usuario.id)
     consulta = (
         select(Categoria)
         .where(Categoria.usuario_id == usuario.id)

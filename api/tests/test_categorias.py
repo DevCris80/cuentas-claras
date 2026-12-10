@@ -471,7 +471,7 @@ def test_renombrar_una_categoria_conserva_su_color_y_su_icono(cliente: TestClien
     ("cuerpo", "mensaje"),
     [
         pytest.param({"color": "fucsia"}, "«color» no es un color de la paleta", id="color"),
-        pytest.param({"color": "#ff0000"}, "«color» no es un color de la paleta", id="hex"),
+        pytest.param({"color": "#ff00"}, "«color» no es un color de la paleta", id="hex-corto"),
         pytest.param(
             {"icono": "cohete"}, "«ícono» no es uno de los íconos disponibles", id="ícono"
         ),
@@ -497,3 +497,12 @@ def test_editar_una_categoria_con_un_color_o_icono_fuera_de_la_lista_se_rechaza(
 
     assert respuesta.status_code == 422
     assert cliente.get("/categorias").json() == [categoria]
+
+
+def test_un_color_propio_en_hex_se_guarda_y_llega_a_los_reportes(cliente: TestClient):
+    categoria = cliente.post(
+        "/categorias", json={"nombre": "Comida", "tipo": "gasto", "color": "#ff0000"}
+    )
+    assert categoria.status_code == 201, categoria.text
+
+    assert [c["color"] for c in cliente.get("/categorias").json()] == ["#ff0000"]
