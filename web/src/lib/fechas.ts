@@ -3,12 +3,6 @@
 /** Tope de los campos de fecha: evita años de cinco cifras. */
 export const FECHA_MAXIMA = '9999-12-31'
 
-const formatoCorto = new Intl.DateTimeFormat('es-CO', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-
 const formatoDeMes = new Intl.DateTimeFormat('es-CO', { month: 'long' })
 
 /** La fecha de hoy según el reloj del dispositivo (no en UTC). */
@@ -19,11 +13,10 @@ export function hoy(): string {
   return `${ahora.getFullYear()}-${mes}-${dia}`
 }
 
-/** `"2026-01-31"` → `"31 de ene de 2026"`. */
+/** `"2026-01-31"` → `"31/01/26"`. */
 export function formatearFecha(fecha: string): string {
-  // `new Date("2026-01-31")` sería medianoche UTC: en Colombia, el día anterior.
-  const [anio, mes, dia] = fecha.split('-').map(Number)
-  return formatoCorto.format(new Date(anio, mes - 1, dia))
+  const [anio, mes, dia] = fecha.split('-')
+  return `${dia}/${mes}/${anio.slice(2)}`
 }
 
 /** `"2026-12-01"` → `"diciembre"`. */

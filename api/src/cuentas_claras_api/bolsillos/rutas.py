@@ -257,7 +257,7 @@ def cerrar_ciclo(
     if datos.fecha_cierre < actual.fecha_inicio:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"El ciclo actual empieza el {actual.fecha_inicio:%d/%m/%Y}: no se puede cerrar antes",
+            f"El ciclo actual empieza el {actual.fecha_inicio:%d/%m/%y}: no se puede cerrar antes",
         )
     actual.fecha_cierre = datos.fecha_cierre
     # Antes de insertar el nuevo: solo puede haber un `Ciclo` abierto por `Bolsillo`.

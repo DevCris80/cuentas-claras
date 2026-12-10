@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
@@ -62,6 +62,12 @@ export function Transferencias() {
   })
 
   const error = cuentas.error ?? transferencias.error
+  // «Registrar pago» llega con la deuda en la dirección; se paga con una cuenta de dinero.
+  const [parametros] = useSearchParams()
+  const destino = cuentas.data?.find((c) => c.id === parametros.get('destino'))
+  const origen =
+    cuentas.data?.find((c) => c.id !== destino?.id && c.tipo !== 'deuda') ??
+    cuentas.data?.find((c) => c.id !== destino?.id)
 
   return (
     <section className="space-y-5">
@@ -101,8 +107,8 @@ export function Transferencias() {
             key={altas}
             cuentas={cuentas.data}
             inicial={{
-              cuenta_origen_id: cuentas.data[0].id,
-              cuenta_destino_id: cuentas.data[1].id,
+              cuenta_origen_id: destino ? (origen?.id ?? '') : cuentas.data[0].id,
+              cuenta_destino_id: destino?.id ?? cuentas.data[1].id,
               monto: '',
               fecha: hoy(),
               descripcion: '',

@@ -17,6 +17,7 @@ import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { condicionesDeDeuda, nombreDeTipoDeDeuda } from '../lib/deudas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
+import { EditarCuenta } from './Cuentas'
 
 type Renglon = components['schemas']['Renglon']
 
@@ -151,6 +152,9 @@ export function DetalleDeCuenta() {
               <CuotaDeManejo cuenta={deuda.data} />
             </div>
           )}
+          <div className="mt-4 flex justify-end">
+            <EditarCuenta cuenta={cuenta.data} />
+          </div>
         </Card>
       )}
 

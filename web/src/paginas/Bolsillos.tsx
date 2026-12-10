@@ -39,7 +39,6 @@ export function Bolsillos() {
           body: {
             ...valores,
             recarga_inicial: Number(monto) > 0 ? monto : null,
-            fecha_inicio: hoy(),
           },
         }),
       )
@@ -128,6 +127,7 @@ export function Bolsillos() {
               color: colorLibre(bolsillos.data?.map((b) => b.color) ?? []),
               cuenta_ids: [],
               recarga_inicial: '',
+            fecha_inicio: hoy(),
             }}
             categorias={deGasto}
             textoDeGuardar="Crear bolsillo"

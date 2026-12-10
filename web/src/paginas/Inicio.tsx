@@ -262,7 +262,7 @@ function AlertasDeDeudas({ deudas }: { deudas: components['schemas']['CuentaDeDe
                 {cuenta.deuda.corte && ` · ${formatearCOP(cuenta.deuda.corte.a_pagar)}`}
               </p>
               <Button variant="secondary" size="sm" asChild>
-                <Link to="/transferencias">Registrar pago</Link>
+                <Link to={`/transferencias?destino=${cuenta.id}`}>Registrar pago</Link>
               </Button>
             </div>
           )}

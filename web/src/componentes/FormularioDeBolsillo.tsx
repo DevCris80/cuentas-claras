@@ -18,11 +18,13 @@ export interface CamposDeBolsillo {
   cuenta_ids: string[]
   /** Como se escribe en el campo; vacío si no hay recarga inicial. */
   recarga_inicial: string
+  /** Desde cuándo cuenta el primer `Ciclo`; solo al crear. */
+  fecha_inicio: string
 }
 
 /**
- * Formulario de crear y editar un `Bolsillo`. Con `categorias` es el de crear: la `Categoría`
- * y la recarga inicial no se pueden cambiar después.
+ * Formulario de crear y editar un `Bolsillo`. Con `categorias` es el de crear: la `Categoría`,
+ * el inicio del ciclo y la recarga inicial no se pueden cambiar después.
  */
 export function FormularioDeBolsillo(props: {
   inicial: CamposDeBolsillo
@@ -104,6 +106,20 @@ export function FormularioDeBolsillo(props: {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+        </div>
+      )}
+      {props.categorias && (
+        <div>
+          <Label htmlFor={`${id}-inicio`}>El ciclo empieza el</Label>
+          <Input
+            id={`${id}-inicio`}
+            type="date"
+            required
+            min="2000-01-01"
+            max="2100-12-31"
+            value={valores.fecha_inicio}
+            onChange={(e) => cambiar({ fecha_inicio: e.target.value })}
+          />
         </div>
       )}
       {props.categorias && (

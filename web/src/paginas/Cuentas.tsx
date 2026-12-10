@@ -215,25 +215,8 @@ export function Cuentas() {
 
 function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
   const consultas = useQueryClient()
-  const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const deuda = cuenta.deuda
-
-  const editar = useMutation({
-    mutationFn: (valores: ValoresDeDeuda) =>
-      pedir(
-        api.PATCH('/deudas/{cuenta_id}', {
-          params: { path: { cuenta_id: cuenta.id } },
-          body: cuerpoDeDeuda(valores),
-        }),
-      ),
-    onSuccess: async () => {
-      toast.success('Deuda actualizada.')
-      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
-      setEditando(false)
-    },
-    onError: (error) => toast.error(error.message),
-  })
 
   const eliminar = useMutation({
     mutationFn: () =>
@@ -279,28 +262,11 @@ function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
-          Editar
-        </Button>
+        <EditarCuenta cuenta={cuenta} />
         <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>
           Eliminar
         </Button>
       </div>
-
-      <PanelAdaptable
-        abierto={editando}
-        onCambiarAbierto={setEditando}
-        ocupado={editar.isPending}
-        titulo="Editar deuda"
-      >
-        <FormularioDeDeuda
-          inicial={valoresParaEditarDeuda(cuenta)}
-          textoDeGuardar="Guardar"
-          enviando={editar.isPending}
-          onGuardar={editar.mutate}
-          onCancelar={() => setEditando(false)}
-        />
-      </PanelAdaptable>
 
       <ConfirmarEliminacion
         abierto={eliminando}
@@ -317,24 +283,7 @@ function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
 
 function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
   const consultas = useQueryClient()
-  const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
-
-  const editar = useMutation({
-    mutationFn: ({ nombre, saldo_inicial, fecha_saldo_inicial, color }: ValoresDeCuenta) =>
-      pedir(
-        api.PATCH('/cuentas/{cuenta_id}', {
-          params: { path: { cuenta_id: cuenta.id } },
-          body: { nombre, saldo_inicial, fecha_saldo_inicial, color },
-        }),
-      ),
-    onSuccess: async () => {
-      toast.success('Cuenta actualizada.')
-      await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
-      setEditando(false)
-    },
-    onError: (error) => toast.error(error.message),
-  })
 
   const eliminar = useMutation({
     mutationFn: () =>
@@ -372,34 +321,11 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
-          Editar
-        </Button>
+        <EditarCuenta cuenta={cuenta} />
         <Button variant="ghost-destructive" size="sm" onClick={() => setEliminando(true)}>
           Eliminar
         </Button>
       </div>
-
-      <PanelAdaptable
-        abierto={editando}
-        onCambiarAbierto={setEditando}
-        ocupado={editar.isPending}
-        titulo="Editar cuenta"
-      >
-        <FormularioDeCuenta
-          inicial={{
-            nombre: cuenta.nombre,
-            tipo: cuenta.tipo,
-            saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
-            fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
-            color: cuenta.color,
-          }}
-          textoDeGuardar="Guardar"
-          enviando={editar.isPending}
-          onGuardar={editar.mutate}
-          onCancelar={() => setEditando(false)}
-        />
-      </PanelAdaptable>
 
       <ConfirmarEliminacion
         abierto={eliminando}
@@ -411,6 +337,75 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
         No se puede deshacer.
       </ConfirmarEliminacion>
     </Card>
+  )
+}
+
+/** El botón «Editar» de una `Cuenta` o `Deuda`, con su formulario. */
+export function EditarCuenta({ cuenta }: { cuenta: Cuenta }) {
+  const consultas = useQueryClient()
+  const [editando, setEditando] = useState(false)
+  const esDeuda = cuenta.tipo === 'deuda'
+  const ruta = { params: { path: { cuenta_id: cuenta.id } } }
+
+  async function alGuardar() {
+    toast.success(esDeuda ? 'Deuda actualizada.' : 'Cuenta actualizada.')
+    await consultas.invalidateQueries({ queryKey: CLAVES.cuentas })
+    setEditando(false)
+  }
+  const editar = useMutation({
+    mutationFn: ({ nombre, saldo_inicial, fecha_saldo_inicial, color }: ValoresDeCuenta) =>
+      pedir(
+        api.PATCH('/cuentas/{cuenta_id}', {
+          ...ruta,
+          body: { nombre, saldo_inicial, fecha_saldo_inicial, color },
+        }),
+      ),
+    onSuccess: alGuardar,
+    onError: (error) => toast.error(error.message),
+  })
+  const editarDeuda = useMutation({
+    mutationFn: (valores: ValoresDeDeuda) =>
+      pedir(api.PATCH('/deudas/{cuenta_id}', { ...ruta, body: cuerpoDeDeuda(valores) })),
+    onSuccess: alGuardar,
+    onError: (error) => toast.error(error.message),
+  })
+
+  return (
+    <>
+      <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
+        Editar
+      </Button>
+      <PanelAdaptable
+        abierto={editando}
+        onCambiarAbierto={setEditando}
+        ocupado={editar.isPending || editarDeuda.isPending}
+        titulo={esDeuda ? 'Editar deuda' : 'Editar cuenta'}
+      >
+        {esDeuda ? (
+          <FormularioDeDeuda
+            inicial={valoresParaEditarDeuda(cuenta)}
+            textoDeGuardar="Guardar"
+            enviando={editarDeuda.isPending}
+            onGuardar={editarDeuda.mutate}
+            onCancelar={() => setEditando(false)}
+          />
+        ) : (
+          <FormularioDeCuenta
+            inicial={{
+              nombre: cuenta.nombre,
+              tipo: cuenta.tipo,
+              saldo_inicial: montoDesdeAPI(cuenta.saldo_inicial),
+              fecha_saldo_inicial: cuenta.fecha_saldo_inicial,
+              color: cuenta.color,
+            }}
+            textoDeGuardar="Guardar"
+            enviando={editar.isPending}
+            onGuardar={editar.mutate}
+            onCancelar={() => setEditando(false)}
+          />
+        )}
+      </PanelAdaptable>
+    </>
   )
 }
 

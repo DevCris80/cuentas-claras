@@ -218,6 +218,7 @@ export function DetalleDeBolsillo() {
                   color: datos.color,
                   cuenta_ids: datos.cuenta_ids,
                   recarga_inicial: '',
+                  fecha_inicio: datos.ciclo.fecha_inicio,
                 }}
                 textoDeGuardar="Guardar"
                 enviando={editar.isPending}
