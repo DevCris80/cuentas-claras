@@ -453,7 +453,7 @@ export interface paths {
         head?: never;
         /**
          * Editar Meta
-         * @description Cambia los campos enviados de una `MetaDeAhorro`; `null` quita el monto o la fecha objetivo.
+         * @description Cambia los campos enviados de una `MetaDeAhorro`; `null` quita monto o fecha objetivo.
          */
         patch: operations["editar_meta_metas__meta_id__patch"];
         trace?: never;
