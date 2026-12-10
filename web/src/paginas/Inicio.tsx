@@ -214,15 +214,16 @@ function MesEnCurso({ resumen }: { resumen: Resumen }) {
       {vacio ? (
         <p className="text-secundario">Este mes aún no hay gastos ni ingresos.</p>
       ) : (
-        <dl className="flex flex-wrap items-end gap-x-10 gap-y-4">
-          <div className="min-w-0">
+        // Cuadrícula de dos filas: las etiquetas quedan a una altura y los montos sobre una línea.
+        <dl className="grid auto-cols-[minmax(0,max-content)] grid-flow-col grid-rows-[auto_auto] items-baseline gap-x-10">
+          <div className="contents">
             <dt className="text-sm text-secundario">Gastado</dt>
             <dd className="text-3xl font-semibold break-words text-gasto">
               <span aria-hidden="true">− </span>
               <MontoAnimado valor={resumen.total_gastos} />
             </dd>
           </div>
-          <div className="min-w-0 pb-1">
+          <div className="contents">
             <dt className="text-sm text-secundario">Ingresado</dt>
             <dd className="text-lg font-semibold break-words text-ingreso">
               <span aria-hidden="true">+ </span>
