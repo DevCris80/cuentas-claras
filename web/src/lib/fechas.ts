@@ -1,5 +1,8 @@
 /** Fechas sin hora, en el formato de la API (`"2026-01-31"`) y en la hora local del dispositivo. */
 
+/** Tope de los campos de fecha: evita años de cinco cifras. */
+export const FECHA_MAXIMA = '9999-12-31'
+
 const formatoCorto = new Intl.DateTimeFormat('es-CO', {
   day: 'numeric',
   month: 'short',

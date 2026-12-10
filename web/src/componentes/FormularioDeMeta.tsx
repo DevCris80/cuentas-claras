@@ -2,13 +2,12 @@ import { type FormEvent, useId, useState } from 'react'
 
 import type { Color } from '../lib/paleta'
 import { montoParaAPI } from '../lib/dinero'
+import { FECHA_MAXIMA } from '../lib/fechas'
 import { CampoMonto } from './CampoMonto'
 import { SelectorDeColor } from './Paleta'
-import { Button } from './ui/button'
+import { AvisoDeMonto, BotonesDeFormulario } from './PartesDeFormulario'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
-
-const FECHA_MAXIMA = '9999-12-31'
 
 export interface ValoresDeMeta {
   nombre: string
@@ -100,11 +99,7 @@ export function FormularioDeMeta(props: {
               setFaltaMonto(false)
             }}
           />
-          {faltaMonto && (
-            <p className="mt-2 text-sm text-gasto" role="alert">
-              Escribe un monto mayor que cero.
-            </p>
-          )}
+          {faltaMonto && <AvisoDeMonto />}
         </div>
         <div>
           <Label htmlFor={`${id}-fecha`}>
@@ -119,19 +114,11 @@ export function FormularioDeMeta(props: {
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={props.onCancelar}
-          disabled={props.enviando}
-        >
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={props.enviando}>
-          {props.enviando ? 'Guardando…' : props.textoDeGuardar}
-        </Button>
-      </div>
+      <BotonesDeFormulario
+        textoDeGuardar={props.textoDeGuardar}
+        enviando={props.enviando}
+        onCancelar={props.onCancelar}
+      />
     </form>
   )
 }

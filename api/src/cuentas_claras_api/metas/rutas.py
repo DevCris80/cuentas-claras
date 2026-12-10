@@ -37,8 +37,8 @@ def _meta_del_usuario(
 
 def _abono_de_la_meta(sesion: Session, usuario: Usuario, meta_id: UUID, abono_id: UUID) -> Abono:
     """El `Abono` pedido si pertenece a esa `MetaDeAhorro` y al usuario; si no, 404."""
-    abono = sesion.get(Abono, abono_id)
-    if abono is None or abono.usuario_id != usuario.id or abono.meta_id != meta_id:
+    abono = propio(sesion, Abono, usuario, abono_id, "El abono no existe")
+    if abono.meta_id != meta_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "El abono no existe")
     return abono
 
@@ -55,8 +55,7 @@ def _avances(sesion: Session, meta_ids: Sequence[UUID]) -> dict[UUID, Decimal]:
 
 
 def _avance_de(sesion: Session, meta_id: UUID) -> Decimal:
-    total = sesion.scalar(select(func.sum(Abono.monto)).where(Abono.meta_id == meta_id))
-    return Decimal("0.00") if total is None else total
+    return _avances(sesion, [meta_id]).get(meta_id, Decimal("0.00"))
 
 
 def _verificar_avance(sesion: Session, meta_id: UUID, delta: Decimal) -> None:
@@ -109,9 +108,8 @@ def leer_meta(meta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> MetaDeta
         .where(Abono.meta_id == meta.id)
         .order_by(Abono.fecha.desc(), Abono.fecha_creacion.desc(), Abono.id.desc())
     ).all()
-    avance = sum((a.monto for a in abonos), Decimal("0.00"))
     return MetaDetalle(
-        **_meta_leida(meta, avance).model_dump(),
+        **_meta_leida(meta, _avance_de(sesion, meta.id)).model_dump(),
         abonos=[AbonoLeido.model_validate(a) for a in abonos],
     )
 

@@ -30,7 +30,7 @@ _Avoid_: extracto (es el archivo del banco, ver `ImportaciónExtracto`), línea,
 Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. Lleva un `Color` y un `Ícono`, que la identifican en listas y en las gráficas de reportes. Todo `Usuario` recibe una sola vez un juego de `Categoría`s predefinidas, que puede editar o eliminar como las demás. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
 
 **Color**:
-Tono que lleva una `Categoría` o una `Cuenta`: uno de la paleta base de doce (pizarra, malva, salvia, terracota, ocre, lavanda, ciruela, musgo, cielo, durazno, petróleo, grafito), guardado por su nombre, o uno propio del `Usuario`, guardado en hex. Cada uno se ve con un tono para el tema claro y otro para el oscuro (`docs/diseno.md`). Lo creado sin elegir color recibe pizarra. No indica ingreso ni gasto: eso lo dicen el signo y los colores semánticos.
+Tono que lleva una `Categoría`, una `Cuenta`, una `Meta de ahorro` o un `Bolsillo`: uno de la paleta base de doce (pizarra, malva, salvia, terracota, ocre, lavanda, ciruela, musgo, cielo, durazno, petróleo, grafito), guardado por su nombre, o uno propio del `Usuario`, guardado en hex. Cada uno se ve con un tono para el tema claro y otro para el oscuro (`docs/diseno.md`). Lo creado sin elegir color recibe pizarra. No indica ingreso ni gasto: eso lo dicen el signo y los colores semánticos.
 
 **Ícono**:
 Dibujo de un conjunto pequeño y fijo que lleva una `Categoría`. La app ofrece unos para gasto (comida, mercado, transporte, hogar, servicios, salud, educación, ocio, ropa, regalos, familia, mascotas, viajes) y otros para ingreso (trabajo, extra, ventas, inversiones, ahorro, regalos, familia); etiqueta sirve para ambos y es el que queda sin elegir. Las `Cuenta`s no llevan ícono.
@@ -48,7 +48,7 @@ Cupo de gasto recargable para una `Categoría` de gasto, que no aparta ni bloque
 Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo.
 
 **Meta de ahorro**:
-Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Presupuesto` y `Bolsillo`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
+Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Presupuesto` y `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
 
 **Abono**:
 Registro de dinero que el `Usuario` aparta para una `Meta de ahorro` (monto, fecha, nota). Es virtual: no cambia el saldo de ninguna `Cuenta` ni aparece en reportes de gasto. Un abono negativo es un retiro, cuando se usa lo ahorrado.
