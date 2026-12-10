@@ -44,6 +44,11 @@ def _deuda(cliente: TestClient, datos: dict, **cambios: object) -> dict:
     return respuesta.json()
 
 
+def _datos_propios(cuenta: dict) -> dict:
+    """Los datos guardados de la `Deuda`, sin lo que depende del día de la consulta."""
+    return {k: v for k, v in cuenta["deuda"].items() if k not in ("corte", "pago_proximo")}
+
+
 def _categoria(cliente: TestClient, nombre: str = "Comida", tipo: str = "gasto") -> str:
     respuesta = cliente.post("/categorias", json={"nombre": nombre, "tipo": tipo})
     assert respuesta.status_code == 201, respuesta.text
@@ -89,7 +94,7 @@ def test_crear_los_tres_tipos_los_devuelve_con_sus_datos_propios(cliente: TestCl
 
     assert tarjeta["tipo"] == "deuda"
     assert tarjeta["saldo"] == "-500000.00"
-    assert tarjeta["deuda"] == {
+    assert _datos_propios(tarjeta) == {
         "tipo_deuda": "tarjeta_de_credito",
         "tasa_ea": "0.245000",
         "cuota": "150000.00",
@@ -156,7 +161,7 @@ def test_editar_cambia_los_datos_de_la_cuenta_y_los_de_la_deuda(cliente: TestCli
     assert editada["saldo_inicial"] == "-450000.00"
     assert editada["saldo"] == "-450000.00"
     assert editada["color"] == "malva"
-    assert editada["deuda"] == {
+    assert _datos_propios(editada) == {
         "tipo_deuda": "tarjeta_de_credito",
         "tasa_ea": "0.300000",
         "cuota": "200000.00",
@@ -350,3 +355,126 @@ def test_sin_jwt_la_api_rechaza_cualquier_operacion_sobre_deudas(
     respuesta = anonimo.request(metodo, ruta, json=PERSONAL)
 
     assert respuesta.status_code == 401
+
+
+def _pagar(cliente: TestClient, origen: str, destino: str, monto: str, fecha: str) -> None:
+    respuesta = cliente.post(
+        "/transferencias",
+        json={
+            "cuenta_origen_id": origen,
+            "cuenta_destino_id": destino,
+            "monto": monto,
+            "fecha": fecha,
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+
+
+def _leer(cliente: TestClient, cuenta_id: str, hoy: str) -> dict:
+    respuesta = cliente.get(f"/deudas/{cuenta_id}", params={"hoy": hoy})
+    assert respuesta.status_code == 200, respuesta.text
+    return respuesta.json()["deuda"]
+
+
+def _alertas(cliente: TestClient, hoy: str) -> list[dict]:
+    respuesta = cliente.get("/deudas/alertas", params={"hoy": hoy})
+    assert respuesta.status_code == 200, respuesta.text
+    return respuesta.json()
+
+
+def test_a_pagar_en_este_corte_descuenta_los_pagos_posteriores_al_corte(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+    comida = _categoria(cliente)
+    _gasto(cliente, tarjeta, comida, "100000")  # 10 de febrero: entra en el corte del 20
+    _pagar(cliente, banco, tarjeta, "50000", "2026-02-20")  # el día del corte: ya en su saldo
+    _pagar(cliente, banco, tarjeta, "200000", "2026-02-21")
+
+    corte = _leer(cliente, tarjeta, "2026-03-01")["corte"]
+
+    assert corte["fecha"] == "2026-02-20"
+    assert corte["a_pagar"] == "350000.00"
+
+    _pagar(cliente, banco, tarjeta, "900000", "2026-02-25")
+    assert _leer(cliente, tarjeta, "2026-03-01")["corte"]["a_pagar"] == "0.00"
+
+
+def test_el_corte_del_dia_31_cae_en_el_ultimo_dia_de_un_mes_corto(cliente: TestClient):
+    tarjeta = _deuda(cliente, TARJETA, dia_de_corte=31)["id"]
+    comida = _categoria(cliente)
+    _gasto(cliente, tarjeta, comida, "100000")
+
+    assert _leer(cliente, tarjeta, "2026-02-28")["corte"]["fecha"] == "2026-02-28"
+    assert _leer(cliente, tarjeta, "2026-02-27")["corte"]["fecha"] == "2026-01-31"
+    # Al 31 de enero el gasto de febrero aún no existía.
+    assert _leer(cliente, tarjeta, "2026-02-27")["corte"]["a_pagar"] == "500000.00"
+    assert _leer(cliente, tarjeta, "2026-05-01")["corte"]["fecha"] == "2026-04-30"
+
+
+def test_atender_la_cuota_de_manejo_la_quita_hasta_el_siguiente_corte(cliente: TestClient):
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+    assert _leer(cliente, tarjeta, "2026-02-20")["corte"]["cuota_de_manejo_pendiente"] is True
+    assert [a["id"] for a in _alertas(cliente, "2026-02-25")] == [tarjeta]
+
+    respuesta = cliente.post(
+        f"/deudas/{tarjeta}/cuota-de-manejo/atendida", params={"hoy": "2026-02-25"}
+    )
+
+    assert respuesta.status_code == 204, respuesta.text
+    assert _leer(cliente, tarjeta, "2026-03-19")["corte"]["cuota_de_manejo_pendiente"] is False
+    assert _alertas(cliente, "2026-02-25") == []
+    # Omitir no crea ningún gasto.
+    assert _saldo(cliente, tarjeta) == "-500000.00"
+    assert _leer(cliente, tarjeta, "2026-03-20")["corte"]["cuota_de_manejo_pendiente"] is True
+
+
+def test_un_corte_anterior_al_saldo_inicial_no_pide_cuota_de_manejo(cliente: TestClient):
+    tarjeta = _deuda(cliente, TARJETA, fecha_saldo_inicial="2026-02-25")["id"]
+
+    assert _leer(cliente, tarjeta, "2026-03-01")["corte"]["cuota_de_manejo_pendiente"] is False
+    assert _leer(cliente, tarjeta, "2026-03-20")["corte"]["cuota_de_manejo_pendiente"] is True
+
+
+def test_alerta_de_pago_proximo_en_los_3_dias_anteriores(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    prestamo = _deuda(cliente, BANCARIO)["id"]  # paga el día 5
+
+    assert _alertas(cliente, "2026-03-01") == []
+    for hoy in ("2026-03-02", "2026-03-05"):
+        [alerta] = _alertas(cliente, hoy)
+        assert alerta["id"] == prestamo
+        assert alerta["deuda"]["pago_proximo"] == "2026-03-05"
+    assert _alertas(cliente, "2026-03-06") == []
+
+    _pagar(cliente, banco, prestamo, "30000000", "2026-03-02")
+    assert _alertas(cliente, "2026-03-02") == []
+
+
+def test_una_tarjeta_con_el_corte_ya_pagado_no_alerta_su_pago(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    tarjeta = _deuda(cliente, TARJETA, cuota_de_manejo=None)["id"]  # corte 20, paga el 15
+    [alerta] = _alertas(cliente, "2026-03-13")
+    assert alerta["deuda"]["pago_proximo"] == "2026-03-15"
+
+    _pagar(cliente, banco, tarjeta, "500000", "2026-03-13")
+
+    assert _alertas(cliente, "2026-03-13") == []
+
+
+def test_las_alertas_y_la_cuota_de_manejo_son_de_cada_usuario(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+
+    assert _alertas(cliente_de_otro, "2026-02-25") == []
+    ajena = cliente_de_otro.post(f"/deudas/{tarjeta}/cuota-de-manejo/atendida")
+    assert ajena.status_code == 404
+    assert _leer(cliente, tarjeta, "2026-02-25")["corte"]["cuota_de_manejo_pendiente"] is True
+
+
+def test_sin_dia_de_corte_no_hay_cuota_de_manejo_que_atender(cliente: TestClient):
+    prestamo = _deuda(cliente, BANCARIO)["id"]
+
+    respuesta = cliente.post(f"/deudas/{prestamo}/cuota-de-manejo/atendida")
+
+    assert respuesta.status_code == 422

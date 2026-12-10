@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useCategorias, useCuentas } from '@/lib/consultas'
 import { Cargando } from './Cargando'
 import { EstadoVacio } from './EstadoVacio'
-import { RegistroRapido } from './FormularioDeMovimiento'
+import { type Prellenado, RegistroRapido } from './FormularioDeMovimiento'
 import { PanelAdaptable } from './PanelAdaptable'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
@@ -15,6 +15,10 @@ import { Button } from './ui/button'
 export function RegistroDeMovimiento(props: {
   abierto: boolean
   onCambiarAbierto: (abierto: boolean) => void
+  /** Un gasto ya empezado; solo falta lo demás (la `Categoría`). */
+  prellenado?: Prellenado
+  /** Tras guardar, no al cerrar sin guardar. */
+  onRegistrado?: () => void
 }) {
   return (
     <PanelAdaptable
@@ -22,12 +26,24 @@ export function RegistroDeMovimiento(props: {
       onCambiarAbierto={props.onCambiarAbierto}
       titulo="Registrar movimiento"
     >
-      <ContenidoDelRegistro onRegistrado={() => props.onCambiarAbierto(false)} />
+      <ContenidoDelRegistro
+        prellenado={props.prellenado}
+        onRegistrado={() => {
+          props.onCambiarAbierto(false)
+          props.onRegistrado?.()
+        }}
+      />
     </PanelAdaptable>
   )
 }
 
-function ContenidoDelRegistro({ onRegistrado }: { onRegistrado: () => void }) {
+function ContenidoDelRegistro({
+  prellenado,
+  onRegistrado,
+}: {
+  prellenado?: Prellenado
+  onRegistrado: () => void
+}) {
   const cuentas = useCuentas()
   const categorias = useCategorias()
   const error = cuentas.error ?? categorias.error
@@ -57,6 +73,7 @@ function ContenidoDelRegistro({ onRegistrado }: { onRegistrado: () => void }) {
     <RegistroRapido
       cuentas={cuentas.data}
       categorias={categorias.data}
+      prellenado={prellenado}
       onRegistrado={onRegistrado}
     />
   )

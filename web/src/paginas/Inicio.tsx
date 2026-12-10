@@ -7,6 +7,7 @@ import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
 import { AvanceDeBolsillo } from '../componentes/AvanceDeBolsillo'
 import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
+import { CuotaDeManejo } from '../componentes/CuotaDeManejo'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
@@ -16,9 +17,9 @@ import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
-import { sumarMontos } from '../lib/dinero'
+import { formatearCOP, sumarMontos } from '../lib/dinero'
 import { useAbrirRegistro } from '../lib/estructura'
-import { nombreDelMes } from '../lib/fechas'
+import { formatearFecha, hoy, nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
@@ -71,7 +72,16 @@ export function Inicio() {
     refetchOnMount: 'always',
   })
 
+  // Bajo la clave de las cuentas: pagar, gastar o atender la cuota la refresca.
+  const deudas = useQuery({
+    queryKey: [...CLAVES.cuentas, 'alertas-de-deuda', hoy()],
+    queryFn: () => pedir(api.GET('/deudas/alertas', { params: { query: { hoy: hoy() } } })),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+
   const error =
+    deudas.error ??
     cuentas.error ??
     categorias.error ??
     resumen.error ??
@@ -84,7 +94,8 @@ export function Inicio() {
     resumen.data &&
     movimientos.data &&
     alertas.data &&
-    bolsillos.data
+    bolsillos.data &&
+    deudas.data
 
   return (
     <section className="isolate">
@@ -115,6 +126,7 @@ export function Inicio() {
               cuentas={cuentas.data}
               onRegistrar={movimientos.data.length > 0 ? abrirRegistro : undefined}
             />
+            {deudas.data.length > 0 && <AlertasDeDeudas deudas={deudas.data} />}
             {alertas.data.length > 0 && (
               <Alertas alertas={alertas.data} categorias={categorias.data} />
             )}
@@ -224,6 +236,39 @@ function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
           )
         )
       })}
+    </SeccionDeAlertas>
+  )
+}
+
+/** Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por registrar. */
+function AlertasDeDeudas({ deudas }: { deudas: Cuenta[] }) {
+  return (
+    <SeccionDeAlertas titulo="Deudas por atender" ruta="/cuentas" enlace="Ver deudas">
+      {deudas.map((cuenta) => (
+        <li key={cuenta.id} className="space-y-2 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <PuntoDeColor color={cuenta.color} className="size-3" />
+            <Link
+              to={`/cuentas/${cuenta.id}`}
+              className="min-w-0 font-medium break-words underline-offset-4 hover:underline"
+            >
+              {cuenta.nombre}
+            </Link>
+          </div>
+          {cuenta.deuda?.pago_proximo && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-secundario">
+                Paga antes del {formatearFecha(cuenta.deuda.pago_proximo)}
+                {cuenta.deuda.corte && ` · ${formatearCOP(cuenta.deuda.corte.a_pagar)}`}
+              </p>
+              <Button variant="secondary" size="sm" asChild>
+                <Link to="/transferencias">Registrar pago</Link>
+              </Button>
+            </div>
+          )}
+          <CuotaDeManejo cuenta={cuenta} />
+        </li>
+      ))}
     </SeccionDeAlertas>
   )
 }

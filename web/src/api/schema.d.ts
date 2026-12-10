@@ -146,6 +146,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deudas/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Alertas De Deudas
+         * @description Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por atender.
+         */
+        get: operations["listar_alertas_de_deudas_deudas_alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deudas/{cuenta_id}": {
         parameters: {
             query?: never;
@@ -174,6 +194,28 @@ export interface paths {
          *     Lo que no se envía no cambia; los campos opcionales se quitan enviándolos en `null`.
          */
         patch: operations["editar_deuda_deudas__cuenta_id__patch"];
+        trace?: never;
+    };
+    "/deudas/{cuenta_id}/cuota-de-manejo/atendida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atender Cuota De Manejo
+         * @description Da por atendida (registrada u omitida) la cuota de manejo del último corte.
+         *
+         *     No crea ningún gasto: ese se registra como cualquier `Movimiento`.
+         */
+        post: operations["atender_cuota_de_manejo_deudas__cuenta_id__cuota_de_manejo_atendida_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/categorias": {
@@ -869,6 +911,21 @@ export interface components {
          * @enum {string}
          */
         Color: "pizarra" | "malva" | "salvia" | "terracota" | "ocre" | "lavanda" | "ciruela" | "musgo" | "cielo" | "durazno" | "petroleo" | "grafito";
+        /**
+         * CorteLeido
+         * @description El último corte de una tarjeta de crédito.
+         */
+        CorteLeido: {
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** A Pagar */
+            a_pagar: string;
+            /** Cuota De Manejo Pendiente */
+            cuota_de_manejo_pendiente: boolean;
+        };
         /** CuentaConSaldo */
         CuentaConSaldo: {
             /**
@@ -962,6 +1019,9 @@ export interface components {
             dia_de_corte: number | null;
             /** Cuota De Manejo */
             cuota_de_manejo: string | null;
+            corte?: components["schemas"]["CorteLeido"] | null;
+            /** Pago Proximo */
+            pago_proximo?: string | null;
         };
         /** DeudaNueva */
         DeudaNueva: {
@@ -1695,7 +1755,9 @@ export interface operations {
     };
     listar_deudas_deudas_get: {
         parameters: {
-            query?: never;
+            query?: {
+                hoy?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1709,6 +1771,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CuentaConSaldo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1746,9 +1817,42 @@ export interface operations {
             };
         };
     };
+    listar_alertas_de_deudas_deudas_alertas_get: {
+        parameters: {
+            query?: {
+                hoy?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConSaldo"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     leer_deuda_deudas__cuenta_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                hoy?: string | null;
+            };
             header?: never;
             path: {
                 cuenta_id: string;
@@ -1829,6 +1933,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CuentaConSaldo"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    atender_cuota_de_manejo_deudas__cuenta_id__cuota_de_manejo_atendida_post: {
+        parameters: {
+            query?: {
+                hoy?: string | null;
+            };
+            header?: never;
+            path: {
+                cuenta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

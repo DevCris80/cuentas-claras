@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -7,14 +8,19 @@ from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.cuentas.consultas import calcular_saldos, recibido_despues_de
 from cuentas_claras_api.cuentas.respuestas import CuentaConSaldo
 from cuentas_claras_api.cuentas.rutas import con_saldo
 from cuentas_claras_api.cuentas.tablas import Cuenta, TipoDeCuenta
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.deudas.peticiones import DeudaEditada, DeudaNueva
+from cuentas_claras_api.deudas.calculo import a_pagar, proximo_dia, ultimo_corte
+from cuentas_claras_api.deudas.peticiones import DeudaEditada, DeudaNueva, hoy_en_colombia
+from cuentas_claras_api.deudas.respuestas import CorteLeido
 from cuentas_claras_api.deudas.tablas import Deuda, TipoDeDeuda
 
 router = APIRouter(prefix="/deudas", tags=["deudas"])
+
+DIAS_DE_AVISO = 3
 
 # Los campos de `Deuda` y los de su `Cuenta` se editan en una sola petición.
 CAMPOS_DE_CUENTA = {"nombre", "saldo_inicial", "fecha_saldo_inicial", "color"}
@@ -35,6 +41,37 @@ def _deuda_propia(sesion: Session, usuario: Usuario, cuenta_id: UUID) -> tuple[C
         raise HTTPException(status.HTTP_404_NOT_FOUND, "La deuda no existe")
     cuenta = propio(sesion, Cuenta, usuario, cuenta_id, "La deuda no existe")
     return cuenta, deuda
+
+
+def _con_vencimientos(
+    sesion: Session, cuentas: list[Cuenta], hoy: date | None
+) -> list[CuentaConSaldo]:
+    """Las `Deuda`s con su último corte y su pago próximo vistos desde `hoy`."""
+    hoy = hoy or hoy_en_colombia()
+    leidas = con_saldo(sesion, cuentas)
+    for cuenta, leida in zip(cuentas, leidas, strict=True):
+        deuda = leida.deuda
+        assert deuda is not None  # todas las `cuentas` son `Deuda`s
+        if deuda.dia_de_corte is not None:
+            fecha = ultimo_corte(deuda.dia_de_corte, hoy)
+            atendido = sesion.get_one(Deuda, cuenta.id).ultimo_corte_atendido
+            deuda.corte = CorteLeido(
+                fecha=fecha,
+                a_pagar=a_pagar(
+                    calcular_saldos(sesion, [cuenta], hasta=fecha)[cuenta.id],
+                    recibido_despues_de(sesion, cuenta, fecha),
+                ),
+                # Un corte anterior al `Saldo inicial` ya trae su cuota incluida.
+                cuota_de_manejo_pendiente=deuda.cuota_de_manejo is not None
+                and fecha >= cuenta.fecha_saldo_inicial
+                and (atendido is None or atendido < fecha),
+            )
+        if deuda.dia_de_pago is not None:
+            pago = proximo_dia(deuda.dia_de_pago, hoy)
+            debe = deuda.corte.a_pagar > 0 if deuda.corte else leida.saldo < 0
+            if debe and (pago - hoy).days <= DIAS_DE_AVISO:
+                deuda.pago_proximo = pago
+    return leidas
 
 
 def _validar_campos_de_tarjeta(
@@ -72,11 +109,13 @@ def crear_deuda(datos: DeudaNueva, usuario: UsuarioActual, sesion: Sesion) -> Cu
         )
     )
     sesion.commit()
-    return con_saldo(sesion, [cuenta])[0]
+    return _con_vencimientos(sesion, [cuenta], None)[0]
 
 
 @router.get("", response_model_exclude_none=True)
-def listar_deudas(usuario: UsuarioActual, sesion: Sesion) -> list[CuentaConSaldo]:
+def listar_deudas(
+    usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
+) -> list[CuentaConSaldo]:
     """Las `Deuda`s del usuario con su saldo, de la más antigua a la más reciente."""
     cuentas = sesion.scalars(
         select(Cuenta)
@@ -84,14 +123,44 @@ def listar_deudas(usuario: UsuarioActual, sesion: Sesion) -> list[CuentaConSaldo
         .where(Cuenta.usuario_id == usuario.id)
         .order_by(Cuenta.fecha_creacion, Cuenta.id)
     ).all()
-    return con_saldo(sesion, list(cuentas))
+    return _con_vencimientos(sesion, list(cuentas), hoy)
+
+
+@router.get("/alertas", response_model_exclude_none=True)
+def listar_alertas_de_deudas(
+    usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
+) -> list[CuentaConSaldo]:
+    """Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por atender."""
+    return [
+        cuenta
+        for cuenta in listar_deudas(usuario, sesion, hoy)
+        if (deuda := cuenta.deuda)
+        and (deuda.pago_proximo or (deuda.corte and deuda.corte.cuota_de_manejo_pendiente))
+    ]
 
 
 @router.get("/{cuenta_id}", response_model_exclude_none=True)
-def leer_deuda(cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> CuentaConSaldo:
+def leer_deuda(
+    cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
+) -> CuentaConSaldo:
     """Una `Deuda` del usuario con su saldo y sus datos propios."""
     cuenta, _ = _deuda_propia(sesion, usuario, cuenta_id)
-    return con_saldo(sesion, [cuenta])[0]
+    return _con_vencimientos(sesion, [cuenta], hoy)[0]
+
+
+@router.post("/{cuenta_id}/cuota-de-manejo/atendida", status_code=status.HTTP_204_NO_CONTENT)
+def atender_cuota_de_manejo(
+    cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
+) -> None:
+    """Da por atendida (registrada u omitida) la cuota de manejo del último corte.
+
+    No crea ningún gasto: ese se registra como cualquier `Movimiento`.
+    """
+    _, deuda = _deuda_propia(sesion, usuario, cuenta_id)
+    if deuda.dia_de_corte is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La deuda no tiene día de corte")
+    deuda.ultimo_corte_atendido = ultimo_corte(deuda.dia_de_corte, hoy or hoy_en_colombia())
+    sesion.commit()
 
 
 @router.patch("/{cuenta_id}", response_model_exclude_none=True)
@@ -110,7 +179,7 @@ def editar_deuda(
             setattr(deuda, campo, getattr(datos, campo))
     _validar_campos_de_tarjeta(deuda.tipo_deuda, deuda.dia_de_corte, deuda.cuota_de_manejo)
     sesion.commit()
-    return con_saldo(sesion, [cuenta])[0]
+    return _con_vencimientos(sesion, [cuenta], None)[0]
 
 
 @router.delete("/{cuenta_id}", status_code=status.HTTP_204_NO_CONTENT)

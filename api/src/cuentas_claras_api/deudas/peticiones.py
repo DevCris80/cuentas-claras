@@ -27,7 +27,7 @@ Tasa = Annotated[Decimal, Field(ge=0, max_digits=8, decimal_places=6)]
 Dia = Annotated[int, Field(ge=1, le=31)]
 
 
-def _hoy() -> date:
+def hoy_en_colombia() -> date:
     """La fecha de hoy en Colombia, no la del reloj del servidor (que suele estar en UTC)."""
     return datetime.now(ZoneInfo("America/Bogota")).date()
 
@@ -42,7 +42,7 @@ class DeudaNueva(BaseModel):
     nombre: Nombre
     tipo_deuda: TipoDeDeuda
     saldo_inicial: Dinero = Decimal(0)
-    fecha_saldo_inicial: date = Field(default_factory=_hoy)
+    fecha_saldo_inicial: date = Field(default_factory=hoy_en_colombia)
     color: ColorElegido = COLOR_POR_DEFECTO
     tasa_ea: Tasa | None = None
     cuota: MontoPositivo | None = None

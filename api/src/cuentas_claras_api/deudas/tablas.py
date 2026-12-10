@@ -1,5 +1,6 @@
 """Tabla de los datos propios de una `Deuda`, en relación 1:1 con `Cuenta`."""
 
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
@@ -54,3 +55,5 @@ class Deuda(Base):
     # Solo en tarjeta de crédito.
     dia_de_corte: Mapped[int | None] = mapped_column(sa.SmallInteger)
     cuota_de_manejo: Mapped[Decimal | None] = mapped_column(sa.Numeric(14, 2))
+    # La fecha del último corte cuya cuota de manejo se registró u omitió.
+    ultimo_corte_atendido: Mapped[date | None]

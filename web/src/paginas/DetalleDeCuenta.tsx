@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 
 import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
+import { CuotaDeManejo } from '../componentes/CuotaDeManejo'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { IconoDeCategoria, NombreDeCuenta } from '../componentes/Paleta'
@@ -14,7 +15,7 @@ import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { condicionesDeDeuda, nombreDeTipoDeDeuda } from '../lib/deudas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
-import { formatearFecha } from '../lib/fechas'
+import { formatearFecha, hoy } from '../lib/fechas'
 
 type Renglon = components['schemas']['Renglon']
 
@@ -35,10 +36,22 @@ export function DetalleDeCuenta() {
     queryKey: [...CLAVES.cuentas, cuentaId, 'renglones'],
     queryFn: () => pedir(api.GET('/cuentas/{cuenta_id}/renglones', ruta)),
   })
+  // El corte depende del día de hoy y solo lo calcula `/deudas`.
+  const deuda = useQuery({
+    queryKey: [...CLAVES.cuentas, cuentaId, 'deuda', hoy()],
+    queryFn: () =>
+      pedir(
+        api.GET('/deudas/{cuenta_id}', {
+          params: { path: { cuenta_id: cuentaId }, query: { hoy: hoy() } },
+        }),
+      ),
+    enabled: cuenta.data?.tipo === 'deuda',
+  })
+  const corte = deuda.data?.deuda?.corte
   const cuentas = useCuentas()
   const categorias = useCategorias()
 
-  const error = cuenta.error ?? renglones.error
+  const error = cuenta.error ?? renglones.error ?? deuda.error
   const nombreDeCuenta = (id: string | null) =>
     cuentas.data?.find((c) => c.id === id)?.nombre ?? 'otra cuenta'
   const categoriaDe = (id: string | null) => categorias.data?.find((c) => c.id === id)
@@ -121,6 +134,20 @@ export function DetalleDeCuenta() {
                   {condicionesDeDeuda(cuenta.data.deuda).join(' · ')}
                 </p>
               )}
+            </div>
+          )}
+          {corte && (
+            <div className="mt-4 border-t border-borde pt-4">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-medium">A pagar en este corte</span>
+                <MontoAnimado valor={corte.a_pagar} className="text-lg font-semibold" />
+              </p>
+              <p className="text-sm text-secundario">Corte del {formatearFecha(corte.fecha)}</p>
+            </div>
+          )}
+          {deuda.data && corte?.cuota_de_manejo_pendiente && (
+            <div className="mt-4 border-t border-borde pt-4">
+              <CuotaDeManejo cuenta={deuda.data} />
             </div>
           )}
         </Card>

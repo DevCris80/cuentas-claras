@@ -5,6 +5,7 @@ nunca se guarda en una columna: se calcula al consultar.
 """
 
 from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -20,8 +21,10 @@ from cuentas_claras_api.movimientos.tablas import Movimiento
 from cuentas_claras_api.transferencias.tablas import Transferencia
 
 
-def calcular_saldos(sesion: Session, cuentas: Iterable[Cuenta]) -> dict[UUID, Decimal]:
-    """El saldo actual de cada `Cuenta`, por su id.
+def calcular_saldos(
+    sesion: Session, cuentas: Iterable[Cuenta], hasta: date | None = None
+) -> dict[UUID, Decimal]:
+    """El saldo de cada `Cuenta`, por su id: el actual, o el que tenía al terminar `hasta`.
 
     Es `Saldo inicial` + ingresos − gastos + Transferencias recibidas − Transferencias
     enviadas, contando solo los de fecha igual o posterior a `fecha_saldo_inicial`: lo
@@ -29,13 +32,30 @@ def calcular_saldos(sesion: Session, cuentas: Iterable[Cuenta]) -> dict[UUID, De
     """
     cuentas = list(cuentas)
     saldos = {cuenta.id: cuenta.saldo_inicial for cuenta in cuentas}
-    for neto in (_neto_de_movimientos(sesion, cuentas), _neto_de_transferencias(sesion, cuentas)):
+    netos = (
+        _neto_de_movimientos(sesion, cuentas, hasta),
+        _neto_de_transferencias(sesion, cuentas, hasta),
+    )
+    for neto in netos:
         for cuenta_id, monto in neto.items():
             saldos[cuenta_id] += monto
     return saldos
 
 
-def _neto_de_movimientos(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID, Decimal]:
+def recibido_despues_de(sesion: Session, cuenta: Cuenta, fecha: date) -> Decimal:
+    """Lo que entró a la `Cuenta` por `Transferencia`s posteriores a `fecha` y que ya cuenta."""
+    return sesion.scalars(
+        sa.select(sa.func.coalesce(sa.func.sum(Transferencia.monto), 0)).where(
+            Transferencia.cuenta_destino_id == cuenta.id,
+            Transferencia.fecha > fecha,
+            Transferencia.fecha >= cuenta.fecha_saldo_inicial,
+        )
+    ).one()
+
+
+def _neto_de_movimientos(
+    sesion: Session, cuentas: list[Cuenta], hasta: date | None
+) -> dict[UUID, Decimal]:
     """Ingresos − gastos de cada `Cuenta` desde su fecha de corte, en una sola consulta.
 
     Las `Cuenta`s sin `Movimiento`s que cuenten no aparecen en el resultado.
@@ -51,13 +71,16 @@ def _neto_de_movimientos(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID, D
         .where(
             Movimiento.cuenta_id.in_([cuenta.id for cuenta in cuentas]),
             Movimiento.fecha >= Cuenta.fecha_saldo_inicial,
+            Movimiento.fecha <= (hasta or date.max),
         )
         .group_by(Movimiento.cuenta_id)
     )
     return {cuenta_id: neto for cuenta_id, neto in filas}
 
 
-def _neto_de_transferencias(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID, Decimal]:
+def _neto_de_transferencias(
+    sesion: Session, cuentas: list[Cuenta], hasta: date | None
+) -> dict[UUID, Decimal]:
     """Transferencias recibidas − enviadas de cada `Cuenta`, por su id.
 
     Cada lado se compara con la fecha de corte de SU `Cuenta`: una misma `Transferencia`
@@ -71,7 +94,11 @@ def _neto_de_transferencias(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID
         totales = sesion.execute(
             sa.select(Cuenta.id, sa.func.sum(Transferencia.monto))
             .join(Transferencia, cuenta_del_lado == Cuenta.id)
-            .where(Cuenta.id.in_(neto), Transferencia.fecha >= Cuenta.fecha_saldo_inicial)
+            .where(
+                Cuenta.id.in_(neto),
+                Transferencia.fecha >= Cuenta.fecha_saldo_inicial,
+                Transferencia.fecha <= (hasta or date.max),
+            )
             .group_by(Cuenta.id)
         )
         for cuenta_id, total in totales:

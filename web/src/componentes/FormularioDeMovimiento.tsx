@@ -30,6 +30,8 @@ type Categoria = components['schemas']['CategoriaLeida']
 /** Con `fecha: null` es la de hoy, aunque el formulario lleve abierto desde ayer. */
 type ValoresIniciales = Omit<ValoresDeMovimiento, 'fecha'> & { fecha: string | null }
 
+export type Prellenado = Pick<ValoresIniciales, 'cuenta_id' | 'monto' | 'descripcion'>
+
 /** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
 const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
 
@@ -56,10 +58,12 @@ function recordarCuenta(cuentaId: string) {
 export function RegistroRapido({
   cuentas,
   categorias,
+  prellenado,
   onRegistrado,
 }: {
   cuentas: Cuenta[]
   categorias: Categoria[]
+  prellenado?: Prellenado
   onRegistrado?: () => void
 }) {
   const refrescar = useRefrescarMovimientos()
@@ -70,6 +74,7 @@ export function RegistroRapido({
     categoria_id: '',
     fecha: null,
     descripcion: '',
+    ...prellenado,
   }))
   // Cada registro guardado vuelve a montar el formulario con sus nuevos valores iniciales.
   const [registrados, setRegistrados] = useState(0)
@@ -80,7 +85,8 @@ export function RegistroRapido({
         pedir(api.POST('/movimientos', { body: valores })),
       ),
     onSuccess: async (data, valores) => {
-      recordarCuenta(valores.cuenta_id)
+      // Con la cuenta ya puesta no la eligió el usuario: no se recuerda.
+      if (!prellenado) recordarCuenta(valores.cuenta_id)
       toast.success(
         `${data.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de ${formatearCOP(data.monto)} registrado.`,
       )
