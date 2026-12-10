@@ -121,6 +121,6 @@ Reglas negativas obligatorias al diseñar o construir pantallas:
 
 - **Sin grids uniformes de tarjetas**: nunca poner 4 tarjetas KPI idénticas en fila; variar jerarquía visual, pesos tipográficos y contenedores según la importancia del dato.
 - **Sin copy de relleno**: prohibidos saludos genéricos (*"¡Buenos días!"*), subtítulos vacíos o badges/pills decorativos sin dato real.
-- **Sin controles ad-hoc**: botones, inputs, selects, modales y menús salen de `shadcn/ui` / `Vaul` / `Sonner`, nunca `div`s clickeables ni clases sueltas improvisadas. Única excepción: «+» en el selector de color abre el del sistema (`<input type="color">` oculto), porque `shadcn/ui` no trae uno.
+- **Sin controles ad-hoc**: botones, inputs, selects, modales y menús salen de `shadcn/ui` / `Vaul` / `Sonner`, nunca `div`s clickeables ni clases sueltas improvisadas. Única excepción: las barras del color propio (`ColorPropio`, dos `<input type="range">`), porque `shadcn/ui` no trae un selector de color y el del sistema cambia mucho entre celulares.
 - **Sin depender solo del color**: todo estado o signo financiero lleva indicador textual, signo (`+`/`−`) o ícono además del color.
 - **Sin gradientes ni glows genéricos**: mantener la paleta pizarra y malva plana y sobria.

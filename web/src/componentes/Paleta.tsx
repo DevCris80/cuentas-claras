@@ -1,7 +1,9 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronDown, Plus } from 'lucide-react'
-import { createElement, type CSSProperties, type ReactNode, useRef } from 'react'
+import { createElement, type CSSProperties, type ReactNode, useState } from 'react'
 
+import { ColorPropio } from './ColorPropio'
+import { PanelAdaptable } from './PanelAdaptable'
 import { Button } from './ui/button'
 import {
   DropdownMenu,
@@ -165,7 +167,7 @@ export function SelectorDeColor({
 }) {
   const categorias = useCategorias()
   const cuentas = useCuentas()
-  const selectorDelSistema = useRef<HTMLInputElement>(null)
+  const [creando, setCreando] = useState(false)
   const usados = [...(categorias.data ?? []), ...(cuentas.data ?? [])].map((x) => x.color)
   const propios = [...new Set([...usados, valor])].filter((c) => c.startsWith('#'))
   const opciones = [
@@ -201,28 +203,20 @@ export function SelectorDeColor({
         <DropdownMenuPrimitive.Item
           aria-label="Agregar un color"
           className={cn(ESTILO_DE_OPCION, 'size-8 justify-center text-secundario')}
-          onSelect={() => {
-            const campo = selectorDelSistema.current
-            if (!campo) return
-            // El selector abre en el color actual; uno de la paleta se lee de su variable.
-            campo.value = valor.startsWith('#')
-              ? valor
-              : getComputedStyle(campo).getPropertyValue(`--paleta-${valor}`).trim()
-            campo.click()
-          }}
+          onSelect={() => setCreando(true)}
         >
           <Plus className="size-5" />
         </DropdownMenuPrimitive.Item>
       </SelectorEnCuadricula>
-      {/* Fuera del menú: al elegir «+» el menú se cierra y el campo tiene que seguir ahí. */}
-      <input
-        ref={selectorDelSistema}
-        type="color"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(e) => onCambiar(e.target.value)}
-      />
+      <PanelAdaptable abierto={creando} onCambiarAbierto={setCreando} titulo="Color propio">
+        <ColorPropio
+          inicial={valor}
+          onElegir={(color) => {
+            onCambiar(color)
+            setCreando(false)
+          }}
+        />
+      </PanelAdaptable>
     </>
   )
 }
