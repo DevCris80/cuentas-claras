@@ -28,5 +28,6 @@ export function useRefrescarMovimientos() {
       consultas.invalidateQueries({ queryKey: CLAVES.cuentas }),
       // El inicio muestra el reporte del mes: se actualiza al registrar desde el «+».
       consultas.invalidateQueries({ queryKey: CLAVES.reportes }),
+      consultas.invalidateQueries({ queryKey: CLAVES.presupuestos }),
     ])
 }

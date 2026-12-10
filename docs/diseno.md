@@ -83,7 +83,7 @@ Claro y oscuro. Sigue el del dispositivo, con un interruptor manual en ajustes.
 
 ## Navegación
 
-- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" para registrar un movimiento en un drawer de Vaul. Lleva las secciones principales (Inicio, Movimientos, Cuentas); las demás (Reportes, Transferir, Categorías) van en «Más»: el inicio ya muestra lo gastado e ingresado en el mes. La sección activa se marca con una píldora detrás del ícono y texto en negrita, no solo con color.
+- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" para registrar un movimiento en un drawer de Vaul. Lleva las secciones principales (Inicio, Movimientos, Cuentas); las demás (Reportes, Planear, Transferir, Categorías) van en «Más»: el inicio ya muestra lo gastado e ingresado en el mes. La sección activa se marca con una píldora detrás del ícono y texto en negrita, no solo con color.
 - **PC (pantallas anchas)**: barra lateral fija a la izquierda, mismos íconos y paleta, con "Registrar movimiento" arriba; el contenido va centrado a ~1100px. "Registrar movimiento" abre un `Dialog`. Pantalla ancha es desde el corte `lg` de Tailwind (64rem).
 - **Inicio** (`/`, la entrada de la app): manda el saldo total de las `Cuenta`s, grande y sin tarjeta; debajo, el mes en curso con lo gastado más grande que lo ingresado; al lado en PC (debajo en móvil), los últimos 5 `Movimiento`s. Es la única pantalla con manchas de fondo.
 

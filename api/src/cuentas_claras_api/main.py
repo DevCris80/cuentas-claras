@@ -8,6 +8,7 @@ from cuentas_claras_api.rutas import (
     categorias,
     cuentas,
     movimientos,
+    presupuestos,
     reportes,
     salud,
     transferencias,
@@ -33,6 +34,7 @@ def crear_app() -> FastAPI:
     app.include_router(movimientos.router)
     app.include_router(transferencias.router)
     app.include_router(reportes.router)
+    app.include_router(presupuestos.router)
     return app
 
 

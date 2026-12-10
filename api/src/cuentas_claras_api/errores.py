@@ -20,6 +20,7 @@ _NOMBRES = {
     "saldo_inicial": "saldo inicial",
     "fecha_saldo_inicial": "fecha de corte",
     "icono": "ícono",
+    "limite": "límite",
 }
 
 

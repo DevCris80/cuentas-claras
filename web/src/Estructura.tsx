@@ -5,6 +5,7 @@ import {
   Ellipsis,
   House,
   LogOut,
+  PiggyBank,
   Plus,
   ReceiptText,
   Tags,
@@ -40,6 +41,7 @@ const SECCIONES = [
   { ruta: '/movimientos', nombre: 'Movimientos', Icono: ReceiptText, principal: true },
   { ruta: '/cuentas', nombre: 'Cuentas', Icono: WalletMinimal, principal: true },
   { ruta: '/reportes', nombre: 'Reportes', Icono: ChartPie, principal: false },
+  { ruta: '/planear', nombre: 'Planear', Icono: PiggyBank, principal: false },
   { ruta: '/transferencias', nombre: 'Transferir', Icono: ArrowLeftRight, principal: false },
   { ruta: '/categorias', nombre: 'Categorías', Icono: Tags, principal: false },
 ]

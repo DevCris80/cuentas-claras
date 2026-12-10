@@ -10,6 +10,7 @@ import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
 import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
 import { Movimientos } from './paginas/Movimientos'
+import { Presupuestos } from './paginas/Presupuestos'
 import { Reportes } from './paginas/Reportes'
 import { Transferencias } from './paginas/Transferencias'
 import { ProveedorDeSesion } from './sesion'
@@ -34,6 +35,7 @@ export function App() {
                 <Route path="movimientos" element={<Movimientos />} />
                 <Route path="transferencias" element={<Transferencias />} />
                 <Route path="reportes" element={<Reportes />} />
+                <Route path="planear" element={<Presupuestos />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

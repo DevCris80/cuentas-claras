@@ -6,10 +6,10 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario
-from cuentas_claras_api.modelos import Categoria, Cuenta, Movimiento, Transferencia
+from cuentas_claras_api.modelos import Categoria, Cuenta, Movimiento, Presupuesto, Transferencia
 
 
-def propio[T: Cuenta | Categoria | Movimiento | Transferencia](
+def propio[T: Cuenta | Categoria | Movimiento | Presupuesto | Transferencia](
     sesion: Session, modelo: type[T], usuario: Usuario, registro_id: UUID, no_existe: str
 ) -> T:
     """El registro pedido, o 404 con `no_existe` si no existe o es de otro usuario.
