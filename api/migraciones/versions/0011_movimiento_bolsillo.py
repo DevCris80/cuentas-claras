@@ -1,7 +1,7 @@
 """vínculo opcional de un movimiento a un bolsillo
 
 Revision ID: 0011_movimiento_bolsillo
-Revises: 0009_bolsillos
+Revises: 0010_deudas
 
 Aditiva: solo agrega una columna nula.
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0011_movimiento_bolsillo"
-down_revision: str | None = "0009_bolsillos"
+down_revision: str | None = "0010_deudas"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

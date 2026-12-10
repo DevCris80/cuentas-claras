@@ -1,7 +1,7 @@
 """datos propios de las deudas
 
 Revision ID: 0010_deudas
-Revises: 0008_metas_de_ahorro
+Revises: 0009_bolsillos
 
 Aditiva: solo crea la tabla. La columna `cuenta.tipo` es texto y ya admite `deuda` (ADR-0001).
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0010_deudas"
-down_revision: str | None = "0008_metas_de_ahorro"
+down_revision: str | None = "0009_bolsillos"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
