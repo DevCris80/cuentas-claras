@@ -14,6 +14,14 @@ export function AvanceDeMeta({ meta }: { meta: components['schemas']['MetaLeida'
   const estado = estadoDeMeta(meta, fechaHoy)
   const mensual = abonoMensualSugerido(meta, fechaHoy)
 
+  if (meta.monto_objetivo === null || meta.porcentaje === null) {
+    return (
+      <p className="text-sm text-secundario tabular-nums">
+        <MontoAnimado valor={meta.avance} className="font-semibold text-texto" /> ahorrado
+      </p>
+    )
+  }
+
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2 text-sm text-secundario tabular-nums">

@@ -151,7 +151,9 @@ export function DetalleDeMeta() {
               <FormularioDeMeta
                 inicial={{
                   nombre: meta.data.nombre,
-                  monto_objetivo: montoDesdeAPI(meta.data.monto_objetivo),
+                  monto_objetivo: meta.data.monto_objetivo
+                    ? montoDesdeAPI(meta.data.monto_objetivo)
+                    : '',
                   fecha_objetivo: meta.data.fecha_objetivo ?? '',
                   color: meta.data.color,
                 }}

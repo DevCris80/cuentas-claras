@@ -28,7 +28,7 @@ export function Metas() {
   const crear = useMutation({
     mutationFn: (valores: ValoresDeMeta) => pedir(api.POST('/metas', { body: valores })),
     onSuccess: async () => {
-      toast.success('Meta creada.')
+      toast.success('Ahorro creado.')
       await consultas.invalidateQueries({ queryKey: CLAVES.metas })
       setCreando(false)
     },
@@ -40,7 +40,7 @@ export function Metas() {
       <NavegacionDePlanear />
 
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Metas de ahorro</h1>
+        <h1 className="text-xl font-semibold">Ahorros</h1>
         {!!metas.data?.length && (
           <Button size="sm" className="shrink-0" onClick={() => setCreando(true)}>
             Nueva
@@ -55,8 +55,8 @@ export function Metas() {
         </Alert>
       )}
       {metas.data?.length === 0 && (
-        <EstadoVacio accion={<Button onClick={() => setCreando(true)}>Crear meta</Button>}>
-          Aún no tienes metas de ahorro.
+        <EstadoVacio accion={<Button onClick={() => setCreando(true)}>Crear ahorro</Button>}>
+          Aún no tienes ahorros. Pueden tener una meta o solo llevar la cuenta.
         </EstadoVacio>
       )}
       {metas.data && metas.data.length > 0 && (
@@ -84,7 +84,7 @@ export function Metas() {
         abierto={creando}
         onCambiarAbierto={setCreando}
         ocupado={crear.isPending}
-        titulo="Nueva meta"
+        titulo="Nuevo ahorro"
       >
         {creando && (
           <FormularioDeMeta
@@ -92,9 +92,10 @@ export function Metas() {
               nombre: '',
               monto_objetivo: '',
               fecha_objetivo: '',
+              ahorrado: '',
               color: colorLibre(metas.data?.map((m) => m.color) ?? []),
             }}
-            textoDeGuardar="Crear meta"
+            textoDeGuardar="Crear ahorro"
             enviando={crear.isPending}
             onGuardar={crear.mutate}
             onCancelar={() => setCreando(false)}

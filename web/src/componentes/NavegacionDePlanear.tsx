@@ -4,10 +4,10 @@ import { cn } from '../lib/utilidades'
 
 const ENLACES = [
   { ruta: '/planear/bolsillos', nombre: 'Bolsillos' },
-  { ruta: '/planear/metas', nombre: 'Metas' },
+  { ruta: '/planear/metas', nombre: 'Ahorros' },
 ] as const
 
-/** Navegación entre las pantallas de Planear: Bolsillos y Metas. */
+/** Navegación entre las pantallas de Planear: Bolsillos y Ahorros (las Metas de ahorro). */
 export function NavegacionDePlanear() {
   return (
     <nav

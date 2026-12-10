@@ -12,7 +12,7 @@ from cuentas_claras_api.db import Base
 
 
 class MetaDeAhorro(Base):
-    """Objetivo de ahorro con monto y fecha objetivo opcional; avanza solo con sus `Abono`s."""
+    """Ahorro con monto objetivo y fecha objetivo opcionales; avanza solo con sus `Abono`s."""
 
     __tablename__ = "meta_de_ahorro"
     __table_args__ = (
@@ -22,7 +22,8 @@ class MetaDeAhorro(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     usuario_id: Mapped[UUID] = mapped_column(index=True)
     nombre: Mapped[str] = mapped_column(sa.String(80))
-    monto_objetivo: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+    # Sin él es un ahorro sin meta: no hay porcentaje ni fecha objetivo.
+    monto_objetivo: Mapped[Decimal | None] = mapped_column(sa.Numeric(14, 2))
     fecha_objetivo: Mapped[date | None] = mapped_column(sa.Date)
     color: Mapped[str] = mapped_column(
         sa.String(20), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value

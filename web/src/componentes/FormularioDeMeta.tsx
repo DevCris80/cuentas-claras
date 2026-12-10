@@ -11,9 +11,12 @@ import { Label } from './ui/label'
 
 export interface ValoresDeMeta {
   nombre: string
-  monto_objetivo: string
+  /** `null`: ahorro sin meta. */
+  monto_objetivo: string | null
   fecha_objetivo: string | null
   color: Color
+  /** Solo al crear: lo que ya estaba ahorrado. */
+  ahorrado?: string
 }
 
 export interface CamposDeMeta {
@@ -21,6 +24,8 @@ export interface CamposDeMeta {
   monto_objetivo: string
   fecha_objetivo: string
   color: Color
+  /** Con él, el formulario pide lo ya ahorrado (solo al crear). */
+  ahorrado?: string
 }
 
 /** Formulario compartido por crear y editar una `MetaDeAhorro`. */
@@ -35,6 +40,7 @@ export function FormularioDeMeta(props: {
   const [valores, setValores] = useState(props.inicial)
   const [faltaNombre, setFaltaNombre] = useState(false)
   const [faltaMonto, setFaltaMonto] = useState(false)
+  const conAhorrado = props.inicial.ahorrado !== undefined
 
   function cambiar(cambios: Partial<CamposDeMeta>) {
     setValores({ ...valores, ...cambios })
@@ -44,19 +50,22 @@ export function FormularioDeMeta(props: {
     evento.preventDefault()
     const nombre = valores.nombre.trim()
     const monto = montoParaAPI(valores.monto_objetivo)
+    const ahorrado = montoParaAPI(valores.ahorrado ?? '')
     if (!nombre) {
       setFaltaNombre(true)
       return
     }
-    if (monto === '' || Number(monto) <= 0) {
+    // Vacío es un ahorro sin meta; con fecha objetivo, el monto hace falta.
+    if ((monto !== '' && Number(monto) <= 0) || (monto === '' && valores.fecha_objetivo)) {
       setFaltaMonto(true)
       return
     }
     props.onGuardar({
       nombre,
-      monto_objetivo: monto,
+      monto_objetivo: monto || null,
       fecha_objetivo: valores.fecha_objetivo || null,
       color: valores.color,
+      ...(conAhorrado && Number(ahorrado) > 0 && { ahorrado }),
     })
   }
 
@@ -88,10 +97,11 @@ export function FormularioDeMeta(props: {
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor={`${id}-monto`}>Monto objetivo (COP)</Label>
+          <Label htmlFor={`${id}-monto`}>
+            Monto objetivo <span className="font-normal text-secundario">(opcional)</span>
+          </Label>
           <CampoMonto
             id={`${id}-monto`}
-            required
             placeholder="1.500.000"
             valor={valores.monto_objetivo}
             onCambiar={(monto_objetivo) => {
@@ -99,7 +109,14 @@ export function FormularioDeMeta(props: {
               setFaltaMonto(false)
             }}
           />
-          {faltaMonto && <AvisoDeMonto />}
+          {faltaMonto &&
+            (valores.monto_objetivo ? (
+              <AvisoDeMonto />
+            ) : (
+              <p className="mt-2 text-sm text-gasto" role="alert">
+                Con fecha objetivo, escribe cuánto quieres ahorrar.
+              </p>
+            ))}
         </div>
         <div>
           <Label htmlFor={`${id}-fecha`}>
@@ -110,10 +127,29 @@ export function FormularioDeMeta(props: {
             type="date"
             max={FECHA_MAXIMA}
             value={valores.fecha_objetivo}
-            onChange={(e) => cambiar({ fecha_objetivo: e.target.value })}
+            onChange={(e) => {
+              cambiar({ fecha_objetivo: e.target.value })
+              setFaltaMonto(false)
+            }}
           />
         </div>
       </div>
+      <p className="text-sm text-secundario">
+        Sin monto objetivo es un ahorro sin meta: solo lleva la cuenta de lo que tienes.
+      </p>
+      {conAhorrado && (
+        <div>
+          <Label htmlFor={`${id}-ahorrado`}>
+            Ya tengo ahorrado <span className="font-normal text-secundario">(opcional)</span>
+          </Label>
+          <CampoMonto
+            id={`${id}-ahorrado`}
+            placeholder="0"
+            valor={valores.ahorrado ?? ''}
+            onCambiar={(ahorrado) => cambiar({ ahorrado })}
+          />
+        </div>
+      )}
       <BotonesDeFormulario
         textoDeGuardar={props.textoDeGuardar}
         enviando={props.enviando}

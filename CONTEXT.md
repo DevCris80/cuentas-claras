@@ -46,7 +46,7 @@ _Avoid_: presupuesto, sobre
 Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo. Al cerrarlo, el `Usuario` elige si lo disponible (sobrante o faltante) pasa al siguiente; ese arrastre se ajusta solo si después cambia algo del ciclo cerrado.
 
 **Meta de ahorro**:
-Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
+Plata que el `Usuario` lleva apartada, con monto objetivo opcional: sin él es un ahorro sin meta, que solo lleva la cuenta de lo ahorrado. Con monto puede tener fecha objetivo, y entonces indica cuánto abonar al mes para llegar; sin monto no hay fecha. Al crearla se puede anotar lo que ya estaba ahorrado, que entra como su primer `Abono`. En pantalla se llama «Ahorro». Separada de `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
 
 **Abono**:
 Registro de dinero que el `Usuario` aparta para una `Meta de ahorro` (monto, fecha, nota). Es virtual: no cambia el saldo de ninguna `Cuenta` ni aparece en reportes de gasto. Un abono negativo es un retiro, cuando se usa lo ahorrado.

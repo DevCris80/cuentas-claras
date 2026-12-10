@@ -156,7 +156,43 @@ def test_editar_una_meta_cambia_solo_lo_que_se_manda_y_permite_quitar_la_fecha(
     assert sin_fecha.json()["nombre"] == "Viaje"
 
 
-@pytest.mark.parametrize("campo", ["nombre", "monto_objetivo", "color"])
+def test_un_ahorro_sin_objetivo_arranca_con_lo_ya_ahorrado(cliente: TestClient):
+    respuesta = cliente.post("/metas", json={"nombre": "Colchón", "ahorrado": "2500000"})
+
+    assert respuesta.status_code == 201, respuesta.text
+    creada = respuesta.json()
+    assert (creada["monto_objetivo"], creada["avance"], creada["porcentaje"]) == (
+        None,
+        "2500000.00",
+        None,
+    )
+    assert [a["monto"] for a in _leer(cliente, creada["id"])["abonos"]] == ["2500000.00"]
+
+
+@pytest.mark.parametrize("ahorrado", ["0", "-1"])
+def test_lo_ya_ahorrado_debe_ser_positivo(cliente: TestClient, ahorrado: str):
+    respuesta = cliente.post("/metas", json={"nombre": "Colchón", "ahorrado": ahorrado})
+
+    assert respuesta.status_code == 422
+    assert cliente.get("/metas").json() == []
+
+
+def test_una_fecha_objetivo_pide_monto_objetivo(cliente: TestClient):
+    sin_monto = cliente.post("/metas", json={"nombre": "x", "fecha_objetivo": "2027-01-01"})
+    assert sin_monto.status_code == 422
+
+    meta = _meta(cliente, fecha_objetivo="2027-01-01")
+    assert cliente.patch(f"/metas/{meta}", json={"monto_objetivo": None}).status_code == 422
+    assert _leer(cliente, meta)["monto_objetivo"] == "1000000.00"
+
+    quitados = cliente.patch(
+        f"/metas/{meta}", json={"monto_objetivo": None, "fecha_objetivo": None}
+    )
+    assert quitados.status_code == 200, quitados.text
+    assert (quitados.json()["monto_objetivo"], quitados.json()["porcentaje"]) == (None, None)
+
+
+@pytest.mark.parametrize("campo", ["nombre", "color"])
 def test_editar_una_meta_no_permite_vaciar_un_campo_obligatorio(cliente: TestClient, campo: str):
     meta = _meta(cliente)
 

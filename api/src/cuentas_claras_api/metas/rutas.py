@@ -7,9 +7,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.comun.propios import propio
 from cuentas_claras_api.db import Sesion
 from cuentas_claras_api.metas.peticiones import (
+    FECHA_SIN_MONTO,
     AbonoEditado,
     AbonoNuevo,
     MetaEditada,
@@ -74,17 +76,30 @@ def _meta_leida(meta: MetaDeAhorro, avance: Decimal) -> MetaLeida:
         fecha_objetivo=meta.fecha_objetivo,
         color=meta.color,
         avance=avance,
-        porcentaje=int(avance * 100 // meta.monto_objetivo),
+        porcentaje=(
+            None if meta.monto_objetivo is None else int(avance * 100 // meta.monto_objetivo)
+        ),
     )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def crear_meta(datos: MetaNueva, usuario: UsuarioActual, sesion: Sesion) -> MetaLeida:
-    """Crea una `MetaDeAhorro` del usuario, sin `Abono`s todavía."""
-    meta = MetaDeAhorro(usuario_id=usuario.id, **datos.model_dump())
+    """Crea una `MetaDeAhorro` del usuario; con `ahorrado`, ese es su primer `Abono`."""
+    meta = MetaDeAhorro(usuario_id=usuario.id, **datos.model_dump(exclude={"ahorrado"}))
     sesion.add(meta)
+    if datos.ahorrado is not None:
+        sesion.flush()
+        sesion.add(
+            Abono(
+                usuario_id=usuario.id,
+                meta_id=meta.id,
+                monto=datos.ahorrado,
+                fecha=hoy_en_colombia(),
+                nota="Lo que ya tenía ahorrado",
+            )
+        )
     sesion.commit()
-    return _meta_leida(meta, Decimal("0.00"))
+    return _meta_leida(meta, _avance_de(sesion, meta.id))
 
 
 @router.get("")
@@ -118,10 +133,12 @@ def leer_meta(meta_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> MetaDeta
 def editar_meta(
     meta_id: UUID, datos: MetaEditada, usuario: UsuarioActual, sesion: Sesion
 ) -> MetaLeida:
-    """Cambia los campos enviados de una `MetaDeAhorro`; `fecha_objetivo: null` quita la fecha."""
+    """Cambia los campos enviados de una `MetaDeAhorro`; `null` quita monto o fecha objetivo."""
     meta = _meta_del_usuario(sesion, usuario, meta_id)
     for campo in datos.model_fields_set:
         setattr(meta, campo, getattr(datos, campo))
+    if meta.fecha_objetivo and meta.monto_objetivo is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, FECHA_SIN_MONTO)
     sesion.commit()
     return _meta_leida(meta, _avance_de(sesion, meta.id))
 

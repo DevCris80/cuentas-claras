@@ -24,11 +24,12 @@ class AbonoLeido(BaseModel):
 class MetaLeida(BaseModel):
     id: UUID
     nombre: str
-    monto_objetivo: Decimal
+    monto_objetivo: Decimal | None
     fecha_objetivo: date | None
     color: ColorLeido
     avance: Decimal
-    porcentaje: int
+    # Nulo sin monto objetivo.
+    porcentaje: int | None
 
 
 class MetaDetalle(MetaLeida):

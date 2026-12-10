@@ -1,5 +1,6 @@
 export type MetaConAvance = {
-  monto_objetivo: string
+  /** `null` en un ahorro sin meta: siempre está en curso. */
+  monto_objetivo: string | null
   avance: string
   fecha_objetivo?: string | null
 }
@@ -11,6 +12,7 @@ const centavos = (monto: string) => Math.round(Number(monto) * 100)
 
 /** Si el avance ya alcanzó el objetivo, la meta está cumplida aunque la fecha haya pasado. */
 export function estadoDeMeta(meta: MetaConAvance, hoy: string): EstadoDeMeta {
+  if (meta.monto_objetivo === null) return 'en_curso'
   if (centavos(meta.avance) >= centavos(meta.monto_objetivo)) return 'cumplida'
   const fecha = meta.fecha_objetivo
   if (fecha && fecha < hoy) return 'vencida'
@@ -20,7 +22,7 @@ export function estadoDeMeta(meta: MetaConAvance, hoy: string): EstadoDeMeta {
 /** Lo que falta repartido entre los meses que quedan, en pesos enteros y hacia arriba. */
 export function abonoMensualSugerido(meta: MetaConAvance, hoy: string): string | null {
   const fecha = meta.fecha_objetivo
-  if (!fecha || estadoDeMeta(meta, hoy) !== 'en_curso') return null
+  if (!fecha || meta.monto_objetivo === null || estadoDeMeta(meta, hoy) !== 'en_curso') return null
   const meses = Math.max(
     1,
     (Number(fecha.slice(0, 4)) - Number(hoy.slice(0, 4))) * 12 +

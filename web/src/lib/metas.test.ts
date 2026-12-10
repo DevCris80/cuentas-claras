@@ -35,3 +35,9 @@ test('no sugiere nada sin fecha, vencida o cumplida', () => {
   assert.equal(abonoMensualSugerido(meta('0.00', '2026-12-09'), '2026-12-10'), null)
   assert.equal(abonoMensualSugerido(meta('1000000.00', '2027-03-01'), '2026-12-10'), null)
 })
+
+test('un ahorro sin meta sigue en curso y no sugiere abono mensual', () => {
+  const sinMeta = { monto_objetivo: null, avance: '2500000.00', fecha_objetivo: null }
+  assert.equal(estadoDeMeta(sinMeta, '2026-12-10'), 'en_curso')
+  assert.equal(abonoMensualSugerido(sinMeta, '2026-12-10'), null)
+})

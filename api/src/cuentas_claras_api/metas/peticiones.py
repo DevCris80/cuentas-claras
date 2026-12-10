@@ -11,10 +11,13 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 from cuentas_claras_api.comun.peticiones import ColorElegido, Descripcion, Monto, exigir_no_nulo
 from cuentas_claras_api.comun.tablas import COLOR_POR_DEFECTO
+
+FECHA_SIN_MONTO = "Una fecha objetivo necesita un monto objetivo"
 
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
@@ -34,9 +37,17 @@ MontoDeAbono = Annotated[
 
 class MetaNueva(BaseModel):
     nombre: Nombre
-    monto_objetivo: Monto
+    monto_objetivo: Monto | None = None
     fecha_objetivo: date | None = None
     color: ColorElegido = COLOR_POR_DEFECTO
+    # Lo que ya estaba ahorrado: entra como primer `Abono`, con fecha de hoy.
+    ahorrado: Monto | None = None
+
+    @model_validator(mode="after")
+    def _fecha_con_monto(self) -> MetaNueva:
+        if self.fecha_objetivo and self.monto_objetivo is None:
+            raise ValueError(FECHA_SIN_MONTO)
+        return self
 
 
 class MetaEditada(BaseModel):
@@ -47,7 +58,7 @@ class MetaEditada(BaseModel):
     fecha_objetivo: date | None = None
     color: ColorElegido | None = None
 
-    _sin_nulos = field_validator("nombre", "monto_objetivo", "color")(exigir_no_nulo)
+    _sin_nulos = field_validator("nombre", "color")(exigir_no_nulo)
 
 
 class AbonoNuevo(BaseModel):

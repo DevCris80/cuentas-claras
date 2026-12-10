@@ -421,7 +421,7 @@ export interface paths {
         put?: never;
         /**
          * Crear Meta
-         * @description Crea una `MetaDeAhorro` del usuario, sin `Abono`s todavía.
+         * @description Crea una `MetaDeAhorro` del usuario; con `ahorrado`, ese es su primer `Abono`.
          */
         post: operations["crear_meta_metas_post"];
         delete?: never;
@@ -453,7 +453,7 @@ export interface paths {
         head?: never;
         /**
          * Editar Meta
-         * @description Cambia los campos enviados de una `MetaDeAhorro`; `fecha_objetivo: null` quita la fecha.
+         * @description Cambia los campos enviados de una `MetaDeAhorro`; `null` quita el monto o la fecha objetivo.
          */
         patch: operations["editar_meta_metas__meta_id__patch"];
         trace?: never;
@@ -1049,7 +1049,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Monto Objetivo */
-            monto_objetivo: string;
+            monto_objetivo: string | null;
             /** Fecha Objetivo */
             fecha_objetivo: string | null;
             /** Color */
@@ -1057,7 +1057,7 @@ export interface components {
             /** Avance */
             avance: string;
             /** Porcentaje */
-            porcentaje: number;
+            porcentaje: number | null;
             /** Abonos */
             abonos: components["schemas"]["AbonoLeido"][];
         };
@@ -1082,7 +1082,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Monto Objetivo */
-            monto_objetivo: string;
+            monto_objetivo: string | null;
             /** Fecha Objetivo */
             fecha_objetivo: string | null;
             /** Color */
@@ -1090,14 +1090,14 @@ export interface components {
             /** Avance */
             avance: string;
             /** Porcentaje */
-            porcentaje: number;
+            porcentaje: number | null;
         };
         /** MetaNueva */
         MetaNueva: {
             /** Nombre */
             nombre: string;
             /** Monto Objetivo */
-            monto_objetivo: number | string;
+            monto_objetivo?: number | string | null;
             /** Fecha Objetivo */
             fecha_objetivo?: string | null;
             /**
@@ -1105,6 +1105,8 @@ export interface components {
              * @default pizarra
              */
             color: string;
+            /** Ahorrado */
+            ahorrado?: number | string | null;
         };
         /** MovimientoEditado */
         MovimientoEditado: {
