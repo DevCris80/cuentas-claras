@@ -499,6 +499,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bolsillos/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Alertas De Bolsillos
+         * @description Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos.
+         */
+        get: operations["listar_alertas_de_bolsillos_bolsillos_alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bolsillos/{bolsillo_id}": {
         parameters: {
             query?: never;
@@ -515,7 +535,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Bolsillo
-         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Los `Movimiento`s no se tocan.
+         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin vínculo.
          */
         delete: operations["eliminar_bolsillo_bolsillos__bolsillo_id__delete"];
         options?: never;
@@ -944,6 +964,8 @@ export interface components {
             fecha?: string | null;
             /** Descripcion */
             descripcion?: string | null;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
         };
         /** MovimientoLeido */
         MovimientoLeido: {
@@ -972,6 +994,8 @@ export interface components {
             fecha: string;
             /** Descripcion */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id: string | null;
         };
         /** MovimientoNuevo */
         MovimientoNuevo: {
@@ -998,6 +1022,8 @@ export interface components {
              * @default
              */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
         };
         /** PresupuestoDetalle */
         PresupuestoDetalle: {
@@ -2454,6 +2480,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_alertas_de_bolsillos_bolsillos_alertas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"][];
                 };
             };
         };

@@ -16,6 +16,7 @@ class MovimientoNuevo(BaseModel):
     monto: Monto
     fecha: date
     descripcion: Descripcion = ""
+    bolsillo_id: UUID | None = None
 
 
 class MovimientoEditado(BaseModel):
@@ -28,3 +29,5 @@ class MovimientoEditado(BaseModel):
     monto: Monto | None = None
     fecha: date | None = None
     descripcion: Descripcion | None = None
+    # El único que se puede mandar nulo a propósito: quita el vínculo.
+    bolsillo_id: UUID | None = None

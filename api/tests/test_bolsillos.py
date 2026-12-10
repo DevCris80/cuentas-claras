@@ -285,3 +285,144 @@ def test_otro_usuario_no_ve_ni_toca_mis_bolsillos(cliente: TestClient, cliente_d
 
 def test_sin_jwt_se_rechaza(anonimo: TestClient):
     assert anonimo.get("/bolsillos").status_code == 401
+
+
+def _gastar(cliente: TestClient, cuenta: str, categoria: str, monto: str, **cambios: object):
+    return cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta,
+            "categoria_id": categoria,
+            "tipo": "gasto",
+            "monto": monto,
+            "fecha": "2026-03-10",
+            **cambios,
+        },
+    )
+
+
+def test_solo_consumen_los_gastos_vinculados_y_las_transferencias_no_lo_tocan(
+    cliente: TestClient,
+):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    banco = _cuenta(cliente, "Banco")
+    bolsillo = _bolsillo(cliente, categoria, cuenta_ids=[cuenta], recarga_inicial="100000")["id"]
+    otro = _bolsillo(cliente, categoria, nombre="Propia", recarga_inicial="100000")["id"]
+
+    gasto = _gastar(cliente, cuenta, categoria, "30000", bolsillo_id=bolsillo)
+    assert gasto.status_code == 201, gasto.text
+    assert gasto.json()["bolsillo_id"] == bolsillo
+    # Desde una cuenta sugerida pero sin vincular: no consume.
+    assert _gastar(cliente, cuenta, categoria, "5000").json()["bolsillo_id"] is None
+    transferencia = cliente.post(
+        "/transferencias",
+        json={
+            "cuenta_origen_id": cuenta,
+            "cuenta_destino_id": banco,
+            "monto": "40000",
+            "fecha": "2026-03-10",
+        },
+    )
+    assert transferencia.status_code == 201, transferencia.text
+
+    ciclo = _leer(cliente, bolsillo)["ciclo"]
+    assert (ciclo["consumido"], ciclo["disponible"]) == ("30000.00", "70000.00")
+    assert _leer(cliente, otro)["ciclo"]["consumido"] == "0.00"
+
+
+def test_un_gasto_con_fecha_anterior_cae_en_el_ciclo_cerrado(cliente: TestClient):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    bolsillo = _bolsillo(cliente, categoria, recarga_inicial="100000")["id"]
+    _cerrar(cliente, bolsillo, fecha_cierre="2026-03-31")
+
+    _gastar(cliente, cuenta, categoria, "1000", bolsillo_id=bolsillo, fecha="2026-03-31")
+    _gastar(cliente, cuenta, categoria, "200", bolsillo_id=bolsillo, fecha="2026-04-01")
+    # Anterior al primer ciclo: no consume ninguno.
+    _gastar(cliente, cuenta, categoria, "30", bolsillo_id=bolsillo, fecha="2026-02-28")
+
+    detalle = _leer(cliente, bolsillo)
+    assert detalle["ciclo"]["consumido"] == "200.00"
+    assert [c["consumido"] for c in detalle["historial"]] == ["1000.00"]
+
+
+def test_no_se_vincula_un_ingreso_ni_un_bolsillo_de_otra_categoria_o_ajeno(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    sueldo = _categoria(cliente, "Sueldo", "ingreso")
+    bolsillo = _bolsillo(cliente, categoria)["id"]
+    de_ocio = _bolsillo(cliente, _categoria(cliente, "Ocio"))["id"]
+    ajeno = _bolsillo(cliente_de_otro, _categoria(cliente_de_otro))["id"]
+
+    intentos = [
+        _gastar(cliente, cuenta, sueldo, "1", tipo="ingreso", bolsillo_id=bolsillo),
+        _gastar(cliente, cuenta, categoria, "1", bolsillo_id=de_ocio),
+        _gastar(cliente, cuenta, categoria, "1", bolsillo_id=ajeno),
+    ]
+
+    assert [r.status_code for r in intentos] == [422] * len(intentos)
+    assert cliente.get("/movimientos").json() == []
+
+
+def test_editar_cambia_o_quita_el_vinculo(cliente: TestClient):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    ocio = _categoria(cliente, "Ocio")
+    sueldo = _categoria(cliente, "Sueldo", "ingreso")
+    bolsillo = _bolsillo(cliente, categoria, recarga_inicial="100000")["id"]
+    de_ocio = _bolsillo(cliente, ocio, recarga_inicial="100000")["id"]
+    gasto = _gastar(cliente, cuenta, categoria, "30000", bolsillo_id=bolsillo).json()["id"]
+    ruta = f"/movimientos/{gasto}"
+
+    # Cambiar la categoría (o a ingreso) sin ajustar el vínculo se rechaza y no cambia nada.
+    for cambios in ({"categoria_id": ocio}, {"categoria_id": sueldo, "tipo": "ingreso"}):
+        assert cliente.patch(ruta, json=cambios).status_code == 422, cambios
+    # Lo que no se manda no cambia.
+    assert cliente.patch(ruta, json={"monto": "10000"}).json()["bolsillo_id"] == bolsillo
+    assert _leer(cliente, bolsillo)["ciclo"]["consumido"] == "10000.00"
+
+    movido = cliente.patch(ruta, json={"categoria_id": ocio, "bolsillo_id": de_ocio})
+    assert movido.status_code == 200, movido.text
+    assert _leer(cliente, bolsillo)["ciclo"]["consumido"] == "0.00"
+    assert _leer(cliente, de_ocio)["ciclo"]["consumido"] == "10000.00"
+
+    assert cliente.patch(ruta, json={"bolsillo_id": None}).json()["bolsillo_id"] is None
+    assert _leer(cliente, de_ocio)["ciclo"]["consumido"] == "0.00"
+
+
+def test_eliminar_un_bolsillo_deja_sus_gastos_sin_vinculo(cliente: TestClient):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    bolsillo = _bolsillo(cliente, categoria)["id"]
+    gasto = _gastar(cliente, cuenta, categoria, "30000", bolsillo_id=bolsillo).json()
+    saldos = cliente.get("/cuentas").json()
+
+    assert cliente.delete(f"/bolsillos/{bolsillo}").status_code == 204
+
+    assert cliente.get("/movimientos").json() == [{**gasto, "bolsillo_id": None}]
+    assert cliente.get("/cuentas").json() == saldos
+
+
+def test_la_alerta_aparece_al_80_y_al_agotarse_y_desaparece_al_resolverse(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    bolsillo = _bolsillo(cliente, categoria, recarga_inicial="1000")["id"]
+
+    def alertas(quien: TestClient = cliente) -> list[tuple[str, str]]:
+        respuesta = quien.get("/bolsillos/alertas")
+        assert respuesta.status_code == 200, respuesta.text
+        return [(b["id"], b["ciclo"]["estado"]) for b in respuesta.json()]
+
+    _gastar(cliente, cuenta, categoria, "799", bolsillo_id=bolsillo)
+    assert alertas() == []
+    gasto = _gastar(cliente, cuenta, categoria, "1", bolsillo_id=bolsillo).json()["id"]
+    assert alertas() == [(bolsillo, "cerca")]
+    _gastar(cliente, cuenta, categoria, "200", bolsillo_id=bolsillo)
+    assert alertas() == [(bolsillo, "agotado")]
+    assert alertas(cliente_de_otro) == []
+
+    _recargar(cliente, bolsillo, "1000")
+    assert alertas() == []
+    cliente.patch(f"/movimientos/{gasto}", json={"monto": "900"})
+    assert alertas() == [(bolsillo, "cerca")]
+    cliente.delete(f"/movimientos/{gasto}")
+    assert alertas() == []

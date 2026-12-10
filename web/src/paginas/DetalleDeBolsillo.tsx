@@ -62,6 +62,8 @@ export function DetalleDeBolsillo() {
       toast.success('Bolsillo eliminado.')
       // Solo la lista: invalidar también este detalle lo pediría de nuevo y mostraría su 404.
       consultas.removeQueries({ queryKey: CLAVES.bolsillos, exact: true })
+      // Sus gastos quedaron sin vínculo.
+      void consultas.invalidateQueries({ queryKey: CLAVES.movimientos })
       navegar('/planear/bolsillos', { replace: true })
     },
     onError: (error) => toast.error(error.message),

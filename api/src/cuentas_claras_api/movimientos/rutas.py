@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.bolsillos.tablas import Bolsillo
 from cuentas_claras_api.categorias.tablas import (
     Categoria,
     TipoDeCategoria,
@@ -30,6 +31,8 @@ def _movimiento_del_usuario(sesion: Session, usuario: Usuario, movimiento_id: UU
 def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
     """422 si la `Cuenta` o la `Categoría` no son del usuario, o si el tipo no es el de esta.
 
+    También si el `Bolsillo` vinculado no es del usuario o de esa `Categoría`, o si es un ingreso.
+
     Se llama al registrar y al editar, con los cambios ya aplicados al `Movimiento`. La
     `Cuenta` o `Categoría` de otro usuario es como si no existiera.
     """
@@ -38,6 +41,7 @@ def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
     with sesion.no_autoflush:
         cuenta = sesion.get(Cuenta, movimiento.cuenta_id)
         categoria = sesion.get(Categoria, movimiento.categoria_id)
+        bolsillo = sesion.get(Bolsillo, movimiento.bolsillo_id) if movimiento.bolsillo_id else None
     if cuenta is None or cuenta.usuario_id != usuario.id:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "La cuenta del movimiento no existe"
@@ -51,6 +55,21 @@ def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"La categoría «{categoria.nombre}» es de {categoria.tipo}: "
             f"no sirve para un movimiento de {movimiento.tipo}",
+        )
+    if movimiento.bolsillo_id is None:
+        return
+    if bolsillo is None or bolsillo.usuario_id != usuario.id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo del movimiento no existe"
+        )
+    if movimiento.tipo != TipoDeCategoria.GASTO:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Solo un gasto se descuenta de un bolsillo"
+        )
+    if bolsillo.categoria_id != categoria.id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"El bolsillo «{bolsillo.nombre}» no es de la categoría «{categoria.nombre}»",
         )
 
 
@@ -121,8 +140,9 @@ def editar_movimiento(
 ) -> Movimiento:
     """Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia."""
     movimiento = _movimiento_del_usuario(sesion, usuario, movimiento_id)
-    for campo, valor in datos.model_dump(exclude_none=True).items():
-        setattr(movimiento, campo, valor)
+    for campo, valor in datos.model_dump(exclude_unset=True).items():
+        if valor is not None or campo == "bolsillo_id":
+            setattr(movimiento, campo, valor)
     _validar(sesion, usuario, movimiento)
     sesion.commit()
     return movimiento

@@ -468,6 +468,7 @@ function FilaDeMovimiento(props: {
             categoria_id: movimiento.categoria_id,
             fecha: movimiento.fecha,
             descripcion: movimiento.descripcion,
+            bolsillo_id: movimiento.bolsillo_id,
           }}
           cuentas={props.cuentas}
           categorias={props.categorias}

@@ -19,3 +19,4 @@ class MovimientoLeido(BaseModel):
     monto: Decimal
     fecha: date
     descripcion: str
+    bolsillo_id: UUID | None
