@@ -1,24 +1,20 @@
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.esquemas import Descripcion, Monto
 from cuentas_claras_api.modelos import Cuenta, Transferencia
+from cuentas_claras_api.propios import propio
 
 router = APIRouter(prefix="/transferencias", tags=["transferencias"])
-
-# Montos en COP, con el mismo tamaño que la columna `Numeric(14, 2)`. Siempre positivos:
-# el sentido lo dan la `Cuenta` origen y la destino, no el signo.
-Monto = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
-Descripcion = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class TransferenciaNueva(BaseModel):
@@ -55,14 +51,7 @@ def _transferencia_propia(
     sesion: Session, usuario: Usuario, transferencia_id: UUID
 ) -> Transferencia:
     """La `Transferencia` pedida si es del usuario. La de otro es como si no existiera: 404."""
-    transferencia = sesion.scalar(
-        select(Transferencia).where(
-            Transferencia.id == transferencia_id, Transferencia.usuario_id == usuario.id
-        )
-    )
-    if transferencia is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Transferencia no encontrada")
-    return transferencia
+    return propio(sesion, Transferencia, usuario, transferencia_id, "Transferencia no encontrada")
 
 
 def _validar_cuentas(sesion: Session, usuario: Usuario, origen_id: UUID, destino_id: UUID) -> None:

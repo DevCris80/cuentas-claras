@@ -1207,3 +1207,18 @@ def test_sin_jwt_la_api_rechaza_listar_movimientos_con_filtros(anonimo: TestClie
     )
 
     assert respuesta.status_code == 401
+
+
+def test_limite_devuelve_solo_los_movimientos_mas_recientes(cliente: TestClient):
+    _un_movimiento_por_fecha(cliente, "2026-02-01", "2026-02-02", "2026-02-03")
+
+    respuesta = cliente.get("/movimientos", params={"limite": 2})
+
+    assert _descripciones(respuesta) == ["2026-02-03", "2026-02-02"]
+
+
+@pytest.mark.parametrize("limite", ["0", "-1", "501", "muchos"])
+def test_un_limite_fuera_de_rango_se_rechaza(cliente: TestClient, limite: str):
+    respuesta = cliente.get("/movimientos", params={"limite": limite})
+
+    assert respuesta.status_code == 422

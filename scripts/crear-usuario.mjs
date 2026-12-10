@@ -1,6 +1,6 @@
 // Crea un usuario en Supabase Auth. No hay registro público (ver issue #1): el único
 // usuario se crea a mano. Por defecto apunta al stack local; para otro proyecto (por ejemplo
-// el de producción, lo hace `scripts/desplegar-api.sh`) define SUPABASE_URL y
+// el de producción) define SUPABASE_URL y
 // SUPABASE_SERVICE_ROLE_KEY (la clave secreta del proyecto) en el entorno.
 //
 //   npm run usuario -- correo@ejemplo.com 'una-contraseña'

@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
 from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Color, Cuenta, TipoDeCuenta
+from cuentas_claras_api.propios import propio
 from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
 
 router = APIRouter(prefix="/cuentas", tags=["cuentas"])
@@ -34,7 +35,7 @@ class CuentaNueva(BaseModel):
     nombre: Nombre
     tipo: TipoDeCuenta
     saldo_inicial: Dinero = Decimal(0)
-    fecha_saldo_inicial: date = Field(default_factory=lambda: _hoy())
+    fecha_saldo_inicial: date = Field(default_factory=_hoy)
     color: Color = COLOR_POR_DEFECTO
 
 
@@ -76,12 +77,7 @@ def _con_saldo(sesion: Sesion, cuentas: list[Cuenta]) -> list[CuentaConSaldo]:
 
 def _cuenta_propia(sesion: Sesion, usuario: Usuario, cuenta_id: UUID) -> Cuenta:
     """La `Cuenta` pedida si es del usuario. La de otro usuario es como si no existiera: 404."""
-    cuenta = sesion.scalar(
-        select(Cuenta).where(Cuenta.id == cuenta_id, Cuenta.usuario_id == usuario.id)
-    )
-    if cuenta is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cuenta no encontrada")
-    return cuenta
+    return propio(sesion, Cuenta, usuario, cuenta_id, "Cuenta no encontrada")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

@@ -4,20 +4,18 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.esquemas import Descripcion, Monto
 from cuentas_claras_api.modelos import Categoria, Cuenta, Movimiento, TipoDeCategoria
+from cuentas_claras_api.propios import propio
 
 router = APIRouter(prefix="/movimientos", tags=["movimientos"])
-
-# Montos en COP, con el mismo tamaño que la columna `Numeric(14, 2)`.
-Monto = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
-Descripcion = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class MovimientoNuevo(BaseModel):
@@ -55,10 +53,7 @@ class MovimientoLeido(BaseModel):
 
 def _movimiento_del_usuario(sesion: Session, usuario: Usuario, movimiento_id: UUID) -> Movimiento:
     """El `Movimiento` pedido, o 404 si no existe o es de otro usuario."""
-    movimiento = sesion.get(Movimiento, movimiento_id)
-    if movimiento is None or movimiento.usuario_id != usuario.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "El movimiento no existe")
-    return movimiento
+    return propio(sesion, Movimiento, usuario, movimiento_id, "El movimiento no existe")
 
 
 def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
@@ -108,11 +103,13 @@ def listar_movimientos(
     fecha_hasta: date | None = None,
     categoria_id: UUID | None = None,
     cuenta_id: UUID | None = None,
+    limite: Annotated[int | None, Query(ge=1, le=500)] = None,
 ) -> Sequence[Movimiento]:
     """Los `Movimiento`s del usuario, del más reciente al más antiguo.
 
     Entre los de una misma fecha va primero el último que se registró. Los filtros se
-    combinan: sin ninguno van todos; las dos fechas del rango entran en él. Filtrar por una
+    combinan: sin ninguno van todos; las dos fechas del rango entran en él. Con `limite` solo
+    vienen los primeros de esa lista (los más recientes). Filtrar por una
     `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
     """
     if fecha_desde is not None and fecha_hasta is not None and fecha_desde > fecha_hasta:
@@ -131,7 +128,9 @@ def listar_movimientos(
     if cuenta_id is not None:
         consulta = consulta.where(Movimiento.cuenta_id == cuenta_id)
     return sesion.scalars(
-        consulta.order_by(Movimiento.fecha.desc(), Movimiento.fecha_creacion.desc(), Movimiento.id)
+        consulta.order_by(
+            Movimiento.fecha.desc(), Movimiento.fecha_creacion.desc(), Movimiento.id
+        ).limit(limite)
     ).all()
 
 

@@ -182,7 +182,8 @@ export interface paths {
          * @description Los `Movimiento`s del usuario, del más reciente al más antiguo.
          *
          *     Entre los de una misma fecha va primero el último que se registró. Los filtros se
-         *     combinan: sin ninguno van todos; las dos fechas del rango entran en él. Filtrar por una
+         *     combinan: sin ninguno van todos; las dos fechas del rango entran en él. Con `limite` solo
+         *     vienen los primeros de esa lista (los más recientes). Filtrar por una
          *     `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
          */
         get: operations["listar_movimientos_movimientos_get"];
@@ -1013,6 +1014,7 @@ export interface operations {
                 fecha_hasta?: string | null;
                 categoria_id?: string | null;
                 cuenta_id?: string | null;
+                limite?: number | null;
             };
             header?: never;
             path?: never;

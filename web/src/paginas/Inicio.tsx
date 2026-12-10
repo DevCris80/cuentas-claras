@@ -41,7 +41,8 @@ export function Inicio() {
   })
   const movimientos = useQuery({
     queryKey: [...CLAVES.movimientos, 'recientes'],
-    queryFn: () => pedir(api.GET('/movimientos')),
+    queryFn: () =>
+      pedir(api.GET('/movimientos', { params: { query: { limite: RECIENTES } } })),
   })
 
   const error = cuentas.error ?? categorias.error ?? resumen.error ?? movimientos.error
@@ -79,7 +80,7 @@ export function Inicio() {
             <MesEnCurso resumen={resumen.data} />
           </div>
           <Recientes
-            movimientos={movimientos.data.slice(0, RECIENTES)}
+            movimientos={movimientos.data}
             categorias={categorias.data}
             cuentas={cuentas.data}
             onRegistrar={abrirRegistro}

@@ -90,11 +90,11 @@ La API corre en Google Cloud Run contra el proyecto de Supabase de producción (
 documenta el despliegue a mano; el automático desde `main` está en
 [Despliegue automático](#despliegue-automático).
 
-**Primera vez:** `npm run desplegar` (`scripts/desplegar-api.sh`) es un asistente interactivo que
-guía lo que solo puede hacer el dueño de las cuentas: proyecto de Supabase de producción sin
-registro público, `DATABASE_URL` en Secret Manager, proyecto de Google Cloud con facturación,
-el único usuario, las migraciones por el pooler y el despliegue. No escribe secretos en el repo
-(los valores no secretos que recuerda quedan en el `.env` de la raíz, ignorado por git).
+**Primera vez:** se hizo con un asistente interactivo (`scripts/desplegar-api.sh`) que ya se
+retiró del repo; sigue en el historial de git. Cubría lo que solo puede hacer el dueño de las
+cuentas: proyecto de Supabase de producción sin registro público, `DATABASE_URL` en Secret
+Manager, proyecto de Google Cloud con facturación, el único usuario, las migraciones por el
+pooler y el despliegue. Desde entonces despliega el CI.
 
 **Imagen:** `api/Dockerfile` (Python 3.14 + `uv` con `uv.lock`, usuario no root, escucha en
 `$PORT`). No lleva secretos: toda la configuración entra por variables de entorno. Para probarla
@@ -174,14 +174,8 @@ ruta interna (por ejemplo el detalle de una Cuenta) carga la app.
 Primera vez: `npx wrangler login` (wrangler ya es dependencia del repo; abre el navegador y hay que
 estar en el mismo computador). Si
 `wrangler pages project create` falla con «workers.dev subdomain», el proyecto se crea igual por la
-API de Cloudflare. Después, para publicar:
-
-```sh
-npm run desplegar:web
-```
-
-El script toma de `.env` (en la raíz, lo escribe `npm run desplegar`) `URL_API`, `SUPABASE_URL` y
-`SUPABASE_PUBLISHABLE_KEY`, y construye con las variables de build:
+API de Cloudflare. Después publica el CI en cada push a `main`, y construye con las variables de
+build:
 
 | Variable de build | Valor en producción |
 |---|---|

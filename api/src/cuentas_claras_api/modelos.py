@@ -93,14 +93,7 @@ class Cuenta(Base):
     nombre: Mapped[str] = mapped_column(sa.String(80))
     # Columna discriminadora, guardada como texto y no como enum nativo de Postgres:
     # la Fase 2 le suma `Deuda` como un valor más sin migrar la tabla (ADR-0001).
-    tipo: Mapped[TipoDeCuenta] = mapped_column(
-        sa.Enum(
-            TipoDeCuenta,
-            native_enum=False,
-            length=20,
-            values_callable=lambda e: [m.value for m in e],
-        )
-    )
+    tipo: Mapped[TipoDeCuenta] = mapped_column(_texto(TipoDeCuenta))
     saldo_inicial: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha_saldo_inicial: Mapped[date] = mapped_column(sa.Date)
     # Con valor por defecto en la base: la API anterior sigue creando Cuentas durante el despliegue.
@@ -139,14 +132,7 @@ class Categoria(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     usuario_id: Mapped[UUID] = mapped_column(index=True)
     nombre: Mapped[str] = mapped_column(sa.String(60))
-    tipo: Mapped[TipoDeCategoria] = mapped_column(
-        sa.Enum(
-            TipoDeCategoria,
-            native_enum=False,
-            length=20,
-            values_callable=lambda e: [m.value for m in e],
-        )
-    )
+    tipo: Mapped[TipoDeCategoria] = mapped_column(_texto(TipoDeCategoria))
     color: Mapped[Color] = mapped_column(
         _texto(Color), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
     )
@@ -175,14 +161,7 @@ class Movimiento(Base):
     )
     # Redundante con `Categoria.tipo` (la API exige que coincidan): evita el join en
     # cada listado, saldo y reporte.
-    tipo: Mapped[TipoDeCategoria] = mapped_column(
-        sa.Enum(
-            TipoDeCategoria,
-            native_enum=False,
-            length=20,
-            values_callable=lambda e: [m.value for m in e],
-        )
-    )
+    tipo: Mapped[TipoDeCategoria] = mapped_column(_texto(TipoDeCategoria))
     monto: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha: Mapped[date] = mapped_column(sa.Date)
     descripcion: Mapped[str] = mapped_column(sa.String(200), default="")

@@ -19,6 +19,7 @@ from cuentas_claras_api.modelos import (
     Icono,
     TipoDeCategoria,
 )
+from cuentas_claras_api.propios import propio
 
 router = APIRouter(prefix="/categorias", tags=["categorías"])
 
@@ -53,10 +54,7 @@ class CategoriaLeida(BaseModel):
 
 def _categoria_del_usuario(sesion: Session, usuario: Usuario, categoria_id: UUID) -> Categoria:
     """La `Categoría` pedida, o 404 si no existe o es de otro usuario."""
-    categoria = sesion.get(Categoria, categoria_id)
-    if categoria is None or categoria.usuario_id != usuario.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "La categoría no existe")
-    return categoria
+    return propio(sesion, Categoria, usuario, categoria_id, "La categoría no existe")
 
 
 def _guardar(sesion: Session, categoria: Categoria) -> None:
