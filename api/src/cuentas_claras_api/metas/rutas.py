@@ -1,112 +1,24 @@
 from collections.abc import Sequence
-from datetime import date
 from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import (
-    AfterValidator,
-    BaseModel,
-    ConfigDict,
-    Field,
-    StringConstraints,
-    field_validator,
-)
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.comun.propios import propio
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import ColorElegido, ColorLeido, Descripcion, Monto
-from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Abono, MetaDeAhorro
-from cuentas_claras_api.propios import propio
+from cuentas_claras_api.metas.peticiones import (
+    AbonoEditado,
+    AbonoNuevo,
+    MetaEditada,
+    MetaNueva,
+)
+from cuentas_claras_api.metas.respuestas import AbonoLeido, MetaDetalle, MetaLeida
+from cuentas_claras_api.metas.tablas import Abono, MetaDeAhorro
 
 router = APIRouter(prefix="/metas", tags=["metas"])
-
-Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-
-
-def _distinto_de_cero(valor: Decimal) -> Decimal:
-    if valor == 0:
-        raise ValueError("El monto no puede ser cero")
-    return valor
-
-
-def _exigir_no_nulo(valor: object) -> object:
-    if valor is None:
-        raise ValueError("No puede ser nulo")
-    return valor
-
-
-MontoDeAbono = Annotated[
-    Decimal,
-    Field(max_digits=14, decimal_places=2),
-    AfterValidator(_distinto_de_cero),
-]
-
-
-class MetaNueva(BaseModel):
-    nombre: Nombre
-    monto_objetivo: Monto
-    fecha_objetivo: date | None = None
-    color: ColorElegido = COLOR_POR_DEFECTO
-
-
-class MetaEditada(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    nombre: Nombre | None = None
-    monto_objetivo: Monto | None = None
-    fecha_objetivo: date | None = None
-    color: ColorElegido | None = None
-
-    @field_validator("nombre", "monto_objetivo", "color", mode="after")
-    @classmethod
-    def _sin_nulos(cls, valor: object) -> object:
-        return _exigir_no_nulo(valor)
-
-
-class AbonoNuevo(BaseModel):
-    monto: MontoDeAbono
-    fecha: date
-    nota: Descripcion = ""
-
-
-class AbonoEditado(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    monto: MontoDeAbono | None = None
-    fecha: date | None = None
-    nota: Descripcion | None = None
-
-    @field_validator("monto", "fecha", "nota", mode="after")
-    @classmethod
-    def _sin_nulos(cls, valor: object) -> object:
-        return _exigir_no_nulo(valor)
-
-
-class AbonoLeido(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    monto: Decimal
-    fecha: date
-    nota: str
-
-
-class MetaLeida(BaseModel):
-    id: UUID
-    nombre: str
-    monto_objetivo: Decimal
-    fecha_objetivo: date | None
-    color: ColorLeido
-    avance: Decimal
-    porcentaje: int
-
-
-class MetaDetalle(MetaLeida):
-    abonos: list[AbonoLeido]
 
 
 def _meta_del_usuario(

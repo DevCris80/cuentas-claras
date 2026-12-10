@@ -1,54 +1,25 @@
 from collections.abc import Sequence
 from datetime import date
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.categorias.tablas import (
+    Categoria,
+    TipoDeCategoria,
+)
+from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.cuentas.tablas import Cuenta
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import Descripcion, Monto
-from cuentas_claras_api.modelos import Categoria, Cuenta, Movimiento, TipoDeCategoria
-from cuentas_claras_api.propios import propio
+from cuentas_claras_api.movimientos.peticiones import MovimientoEditado, MovimientoNuevo
+from cuentas_claras_api.movimientos.respuestas import MovimientoLeido
+from cuentas_claras_api.movimientos.tablas import Movimiento
 
 router = APIRouter(prefix="/movimientos", tags=["movimientos"])
-
-
-class MovimientoNuevo(BaseModel):
-    cuenta_id: UUID
-    categoria_id: UUID
-    tipo: TipoDeCategoria
-    monto: Monto
-    fecha: date
-    descripcion: Descripcion = ""
-
-
-class MovimientoEditado(BaseModel):
-    # Un campo que no se puede editar es un error, no algo que se ignora en silencio.
-    model_config = ConfigDict(extra="forbid")
-
-    cuenta_id: UUID | None = None
-    categoria_id: UUID | None = None
-    tipo: TipoDeCategoria | None = None
-    monto: Monto | None = None
-    fecha: date | None = None
-    descripcion: Descripcion | None = None
-
-
-class MovimientoLeido(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    cuenta_id: UUID
-    categoria_id: UUID
-    tipo: TipoDeCategoria
-    monto: Decimal
-    fecha: date
-    descripcion: str
 
 
 def _movimiento_del_usuario(sesion: Session, usuario: Usuario, movimiento_id: UUID) -> Movimiento:

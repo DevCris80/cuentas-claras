@@ -2,19 +2,16 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
+from cuentas_claras_api.categorias import rutas as categorias
 from cuentas_claras_api.config import get_settings
+from cuentas_claras_api.cuentas import rutas as cuentas
 from cuentas_claras_api.errores import validacion_en_espanol
-from cuentas_claras_api.rutas import (
-    categorias,
-    cuentas,
-    metas,
-    movimientos,
-    presupuestos,
-    reportes,
-    salud,
-    transferencias,
-    yo,
-)
+from cuentas_claras_api.metas import rutas as metas
+from cuentas_claras_api.movimientos import rutas as movimientos
+from cuentas_claras_api.presupuestos import rutas as presupuestos
+from cuentas_claras_api.reportes import rutas as reportes
+from cuentas_claras_api.sistema import rutas as sistema
+from cuentas_claras_api.transferencias import rutas as transferencias
 
 
 def crear_app() -> FastAPI:
@@ -28,8 +25,7 @@ def crear_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
-    app.include_router(salud.router)
-    app.include_router(yo.router)
+    app.include_router(sistema.router)
     app.include_router(cuentas.router)
     app.include_router(categorias.router)
     app.include_router(movimientos.router)

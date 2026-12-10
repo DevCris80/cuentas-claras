@@ -1,43 +1,22 @@
 from datetime import date
 from decimal import Decimal
-from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
 
 from cuentas_claras_api.auth import UsuarioActual
+from cuentas_claras_api.categorias.tablas import (
+    Categoria,
+    TipoDeCategoria,
+)
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import ColorLeido
-from cuentas_claras_api.modelos import Categoria, Icono, Movimiento, TipoDeCategoria
+from cuentas_claras_api.movimientos.tablas import Movimiento
+from cuentas_claras_api.reportes.respuestas import Resumen, TotalDeCategoria
 
 router = APIRouter(prefix="/reportes", tags=["reportes"])
 
 # Con sus dos decimales, como la columna `monto`: un período vacío suma "0.00", no "0".
 CERO = Decimal("0.00")
-
-
-class TotalDeCategoria(BaseModel):
-    """Lo que suman los `Movimiento`s de una `Categoría` en el período."""
-
-    categoria_id: UUID
-    nombre: str
-    # Los de la `Categoría`, para que la gráfica la pinte igual que en el resto de la app.
-    color: ColorLeido
-    icono: Icono
-    total: Decimal
-
-
-class Resumen(BaseModel):
-    desde: date
-    hasta: date
-    total_ingresos: Decimal
-    total_gastos: Decimal
-    # Ingresos − gastos: negativo si el período cerró en rojo.
-    balance: Decimal
-    # Solo las `Categoría`s con `Movimiento`s en el período, de la que más suma a la que menos.
-    gastos_por_categoria: list[TotalDeCategoria]
-    ingresos_por_categoria: list[TotalDeCategoria]
 
 
 @router.get("/resumen")

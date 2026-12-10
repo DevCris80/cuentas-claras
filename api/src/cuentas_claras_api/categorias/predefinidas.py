@@ -5,7 +5,13 @@ from uuid import UUID
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from cuentas_claras_api.modelos import Categoria, CategoriasIniciales, Color, Icono, TipoDeCategoria
+from cuentas_claras_api.categorias.tablas import (
+    Categoria,
+    CategoriasIniciales,
+    Icono,
+    TipoDeCategoria,
+)
+from cuentas_claras_api.comun.tablas import Color
 
 _GASTO, _INGRESO = TipoDeCategoria.GASTO, TipoDeCategoria.INGRESO
 PREDEFINIDAS = [

@@ -34,10 +34,10 @@ os.environ["DATABASE_URL"] = _url_dev.set(database=BD_DE_PRUEBA).render_as_strin
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from cuentas_claras_api.categorias.tablas import CategoriasIniciales  # noqa: E402
 from cuentas_claras_api.config import get_settings  # noqa: E402
 from cuentas_claras_api.db import Base, get_engine  # noqa: E402
 from cuentas_claras_api.main import app  # noqa: E402
-from cuentas_claras_api.modelos import CategoriasIniciales  # noqa: E402
 
 
 @cache

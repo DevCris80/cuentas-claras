@@ -5,16 +5,19 @@ nunca se guarda en una columna: se calcula al consultar.
 """
 
 from collections.abc import Iterable
-from datetime import date
 from decimal import Decimal
-from typing import Literal
 from uuid import UUID
 
 import sqlalchemy as sa
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from cuentas_claras_api.modelos import Cuenta, Movimiento, TipoDeCategoria, Transferencia
+from cuentas_claras_api.categorias.tablas import (
+    TipoDeCategoria,
+)
+from cuentas_claras_api.cuentas.respuestas import Renglon
+from cuentas_claras_api.cuentas.tablas import Cuenta
+from cuentas_claras_api.movimientos.tablas import Movimiento
+from cuentas_claras_api.transferencias.tablas import Transferencia
 
 
 def calcular_saldos(sesion: Session, cuentas: Iterable[Cuenta]) -> dict[UUID, Decimal]:
@@ -74,23 +77,6 @@ def _neto_de_transferencias(sesion: Session, cuentas: list[Cuenta]) -> dict[UUID
         for cuenta_id, total in totales:
             neto[cuenta_id] += signo * total
     return neto
-
-
-class Renglon(BaseModel):
-    """Una línea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`."""
-
-    clase: Literal["movimiento", "transferencia"]
-    id: UUID
-    fecha: date
-    descripcion: str
-    # Con signo, visto desde esta `Cuenta`: positivo si entra plata, negativo si sale.
-    monto: Decimal
-    # Falso si es anterior a la fecha de corte: ya está reflejado en el `Saldo inicial`.
-    afecta_saldo: bool
-    # Solo en un `Movimiento`.
-    categoria_id: UUID | None
-    # Solo en una `Transferencia`: la `Cuenta` del otro lado.
-    otra_cuenta_id: UUID | None
 
 
 def renglones_de(sesion: Session, cuenta: Cuenta) -> list[Renglon]:

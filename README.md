@@ -13,6 +13,27 @@ y las decisiones en [`docs/adr/`](docs/adr/).
 | `supabase/` | Configuración del stack local de Supabase: solo Postgres y Auth |
 | `scripts/` | Utilidades de desarrollo |
 
+### La API por dentro
+
+`api/src/cuentas_claras_api/` tiene una carpeta por concepto del dominio (`cuentas/`,
+`categorias/`, `movimientos/`, `transferencias/`, `presupuestos/`, `metas/`, `reportes/`), y
+en cada una los mismos archivos:
+
+| Archivo | Qué tiene |
+|---|---|
+| `tablas.py` | Las tablas de la base de datos (SQLAlchemy) |
+| `peticiones.py` | Lo que la app le manda a la API, en JSON (Pydantic) |
+| `respuestas.py` | Lo que la API le devuelve a la app, en JSON (Pydantic) |
+| `rutas.py` | Los endpoints: leen la petición, consultan las tablas y responden |
+| `consultas.py` | Lógica que lee la base y usan varias rutas (`cuentas/`: saldos y renglones) |
+| `calculo.py` | Lógica pura, con pruebas unitarias (`presupuestos/`: estado de cada mes) |
+
+`categorias/predefinidas.py` crea las `Categoría`s que todo usuario encuentra la primera vez.
+
+`comun/` tiene lo que usan varias (colores, montos, buscar un registro del usuario) y
+`sistema/` las rutas que no son del dominio (`/salud`, `/yo`). En la raíz queda la
+infraestructura: `main.py` arma la app, `db.py`, `auth.py`, `config.py` y `errores.py`.
+
 ## Requisitos
 
 - Docker corriendo (`sudo systemctl enable --now docker`)
@@ -45,13 +66,15 @@ Otros comandos, todos desde la raíz:
 |---|---|
 | `npm test` | Tests de la API contra el Postgres y el Auth locales |
 | `npm --prefix web test` | Tests de las funciones puras del frontend |
+| `cd api && uv run pytest tests_unitarios` | Tests de las funciones puras de la API, sin el stack |
 | `npm run check` | Lint y tipos de `api/` y `web/` |
 | `npm run migrar` | Aplica las migraciones pendientes a la base de desarrollo |
 | `npm --prefix web run gen:api` | Regenera `web/src/api/schema.d.ts` tras cambiar la API |
 | `npm run stack:stop` | Apaga el stack local (los datos se conservan) |
 
-Para crear una migración tras cambiar `api/src/cuentas_claras_api/modelos.py` (las revisiones se
-numeran a mano, siguiendo la última de `api/migraciones/versions/`):
+Para crear una migración tras cambiar un `tablas.py` (las revisiones se numeran a mano,
+siguiendo la última de `api/migraciones/versions/`). Un `tablas.py` nuevo se importa también
+en `api/migraciones/env.py`:
 
 ```sh
 cd api && uv run alembic revision --autogenerate --rev-id 0003_slug -m "describe el cambio"
@@ -63,8 +86,10 @@ Los tests de la API van a un solo seam: HTTP contra la API real, con un JWT real
 el Supabase Auth local. Los tests usan su propia base de datos (`cuentas_claras_test`) dentro
 del mismo Postgres, así que nunca tocan los datos de desarrollo.
 
-Las funciones puras del frontend en `web/src/lib/` (montos, fechas, aparición y similares) son la excepción:
-tienen pruebas unitarias con el runner de Node (`npm --prefix web test`).
+Las funciones puras son la excepción: reciben datos y devuelven datos, sin base de datos ni
+HTTP. Las del frontend en `web/src/lib/` (montos, fechas, aparición y similares) tienen pruebas
+unitarias con el runner de Node (`npm --prefix web test`); las de la API, como
+`presupuestos/calculo.py`, en `api/tests_unitarios/`, que corren sin el stack.
 
 ## Configuración
 

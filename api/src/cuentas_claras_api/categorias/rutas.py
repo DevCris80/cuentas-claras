@@ -1,57 +1,25 @@
 from collections.abc import Sequence
-from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
-from cuentas_claras_api.categorias_iniciales import crear_si_es_la_primera_vez
-from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.errores import conflicto_si_repite
-from cuentas_claras_api.esquemas import ColorElegido, ColorLeido
-from cuentas_claras_api.modelos import (
+from cuentas_claras_api.categorias.peticiones import CategoriaEditada, CategoriaNueva
+from cuentas_claras_api.categorias.predefinidas import crear_si_es_la_primera_vez
+from cuentas_claras_api.categorias.respuestas import CategoriaLeida
+from cuentas_claras_api.categorias.tablas import (
     CATEGORIA_NOMBRE_UNICO,
-    COLOR_POR_DEFECTO,
-    ICONO_POR_DEFECTO,
     Categoria,
-    Icono,
     TipoDeCategoria,
 )
-from cuentas_claras_api.propios import propio
+from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.errores import conflicto_si_repite
 
 router = APIRouter(prefix="/categorias", tags=["categorías"])
-
-Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-
-
-class CategoriaNueva(BaseModel):
-    nombre: Nombre
-    tipo: TipoDeCategoria
-    color: ColorElegido = COLOR_POR_DEFECTO
-    icono: Icono = ICONO_POR_DEFECTO
-
-
-class CategoriaEditada(BaseModel):
-    # El tipo no es editable: mandarlo es un error, no un campo que se ignora en silencio.
-    model_config = ConfigDict(extra="forbid")
-
-    nombre: Nombre | None = None
-    color: ColorElegido | None = None
-    icono: Icono | None = None
-
-
-class CategoriaLeida(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    nombre: str
-    tipo: TipoDeCategoria
-    color: ColorLeido
-    icono: Icono
 
 
 def _categoria_del_usuario(sesion: Session, usuario: Usuario, categoria_id: UUID) -> Categoria:

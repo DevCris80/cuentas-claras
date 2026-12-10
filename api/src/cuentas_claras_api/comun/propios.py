@@ -6,14 +6,12 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario
-from cuentas_claras_api.modelos import (
-    Categoria,
-    Cuenta,
-    MetaDeAhorro,
-    Movimiento,
-    Presupuesto,
-    Transferencia,
-)
+from cuentas_claras_api.categorias.tablas import Categoria
+from cuentas_claras_api.cuentas.tablas import Cuenta
+from cuentas_claras_api.metas.tablas import MetaDeAhorro
+from cuentas_claras_api.movimientos.tablas import Movimiento
+from cuentas_claras_api.presupuestos.tablas import Presupuesto
+from cuentas_claras_api.transferencias.tablas import Transferencia
 
 
 def propio[T: Cuenta | Categoria | MetaDeAhorro | Movimiento | Presupuesto | Transferencia](

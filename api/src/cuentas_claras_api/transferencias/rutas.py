@@ -1,50 +1,19 @@
 from collections.abc import Sequence
-from datetime import date
-from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.cuentas.tablas import Cuenta
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import Descripcion, Monto
-from cuentas_claras_api.modelos import Cuenta, Transferencia
-from cuentas_claras_api.propios import propio
+from cuentas_claras_api.transferencias.peticiones import TransferenciaEditada, TransferenciaNueva
+from cuentas_claras_api.transferencias.respuestas import TransferenciaLeida
+from cuentas_claras_api.transferencias.tablas import Transferencia
 
 router = APIRouter(prefix="/transferencias", tags=["transferencias"])
-
-
-class TransferenciaNueva(BaseModel):
-    cuenta_origen_id: UUID
-    cuenta_destino_id: UUID
-    monto: Monto
-    fecha: date
-    descripcion: Descripcion = ""
-
-
-class TransferenciaEditada(BaseModel):
-    # Mandar un campo que no existe es un error, no algo que se ignora en silencio.
-    model_config = ConfigDict(extra="forbid")
-
-    cuenta_origen_id: UUID | None = None
-    cuenta_destino_id: UUID | None = None
-    monto: Monto | None = None
-    fecha: date | None = None
-    descripcion: Descripcion | None = None
-
-
-class TransferenciaLeida(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    cuenta_origen_id: UUID
-    cuenta_destino_id: UUID
-    monto: Decimal
-    fecha: date
-    descripcion: str
 
 
 def _transferencia_propia(

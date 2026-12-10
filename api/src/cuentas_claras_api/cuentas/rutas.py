@@ -1,63 +1,18 @@
-from datetime import date, datetime
-from decimal import Decimal
-from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.cuentas.consultas import calcular_saldos, renglones_de
+from cuentas_claras_api.cuentas.peticiones import CuentaEditada, CuentaNueva
+from cuentas_claras_api.cuentas.respuestas import CuentaConSaldo, Renglon
+from cuentas_claras_api.cuentas.tablas import Cuenta
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import ColorElegido, ColorLeido
-from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Cuenta, TipoDeCuenta
-from cuentas_claras_api.propios import propio
-from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
 
 router = APIRouter(prefix="/cuentas", tags=["cuentas"])
-
-Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-# Montos en COP, con el mismo tamaño que la columna `Numeric(14, 2)`.
-Dinero = Annotated[Decimal, Field(max_digits=14, decimal_places=2)]
-
-
-def _hoy() -> date:
-    """La fecha de hoy en Colombia, no la del reloj del servidor (que suele estar en UTC).
-
-    De noche en Colombia ya es mañana en UTC: una fecha de corte un día adelantada dejaría
-    fuera del saldo los `Movimiento`s de hoy.
-    """
-    return datetime.now(ZoneInfo("America/Bogota")).date()
-
-
-class CuentaNueva(BaseModel):
-    nombre: Nombre
-    tipo: TipoDeCuenta
-    saldo_inicial: Dinero = Decimal(0)
-    fecha_saldo_inicial: date = Field(default_factory=_hoy)
-    color: ColorElegido = COLOR_POR_DEFECTO
-
-
-class CuentaEditada(BaseModel):
-    # El `tipo` no se edita: mandarlo (o cualquier otro campo) es un error, no se ignora.
-    model_config = ConfigDict(extra="forbid")
-
-    nombre: Nombre | None = None
-    saldo_inicial: Dinero | None = None
-    fecha_saldo_inicial: date | None = None
-    color: ColorElegido | None = None
-
-
-class CuentaConSaldo(BaseModel):
-    id: UUID
-    nombre: str
-    tipo: TipoDeCuenta
-    saldo_inicial: Decimal
-    fecha_saldo_inicial: date
-    color: ColorLeido
-    saldo: Decimal
 
 
 def _con_saldo(sesion: Sesion, cuentas: list[Cuenta]) -> list[CuentaConSaldo]:

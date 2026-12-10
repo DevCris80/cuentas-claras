@@ -1,80 +1,36 @@
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
-from enum import StrEnum
-from typing import Annotated
 from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, status
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
-from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.errores import conflicto_si_repite
-from cuentas_claras_api.esquemas import Monto
-from cuentas_claras_api.modelos import (
-    PRESUPUESTO_UNICO,
+from cuentas_claras_api.categorias.tablas import (
     Categoria,
-    LimiteDePresupuesto,
-    Movimiento,
-    Presupuesto,
     TipoDeCategoria,
 )
-from cuentas_claras_api.propios import propio
+from cuentas_claras_api.comun.propios import propio
+from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.errores import conflicto_si_repite
+from cuentas_claras_api.movimientos.tablas import Movimiento
+from cuentas_claras_api.presupuestos import calculo
+from cuentas_claras_api.presupuestos.peticiones import Mes, PresupuestoEditado, PresupuestoNuevo
+from cuentas_claras_api.presupuestos.respuestas import (
+    Estado,
+    MesDePresupuesto,
+    PresupuestoDetalle,
+    PresupuestoLeido,
+)
+from cuentas_claras_api.presupuestos.tablas import (
+    PRESUPUESTO_UNICO,
+    LimiteDePresupuesto,
+    Presupuesto,
+)
 
 router = APIRouter(prefix="/presupuestos", tags=["presupuestos"])
-
-# Un mes se manda como cualquiera de sus días y se guarda como el día 1. Lo dice el cliente:
-# el «mes en curso» es el del reloj del usuario, no el del servidor (en UTC).
-# El rango evita recorrer miles de meses o pasarse de la última fecha que existe.
-Mes = Annotated[
-    date,
-    Field(ge=date(2000, 1, 1), le=date(2100, 12, 31)),
-    AfterValidator(lambda fecha: fecha.replace(day=1)),
-]
-
-
-class Estado(StrEnum):
-    BIEN = "bien"
-    CERCA = "cerca"
-    EXCEDIDO = "excedido"
-
-
-class PresupuestoNuevo(BaseModel):
-    categoria_id: UUID
-    limite: Monto
-    mes: Mes
-
-
-class PresupuestoEditado(BaseModel):
-    # La `Categoría` no es editable: mandarla es un error.
-    model_config = ConfigDict(extra="forbid")
-
-    limite: Monto
-    mes: Mes
-
-
-class MesDePresupuesto(BaseModel):
-    """Lo gastado en un mes frente al límite que regía en él."""
-
-    mes: date
-    limite: Decimal
-    gastado: Decimal
-    # Entero hacia abajo: 99,9 % se muestra como 99, no como un límite ya alcanzado.
-    porcentaje: int
-    estado: Estado
-
-
-class PresupuestoLeido(MesDePresupuesto):
-    id: UUID
-    categoria_id: UUID
-
-
-class PresupuestoDetalle(PresupuestoLeido):
-    # Los meses anteriores a `mes` desde el primer límite, del más reciente al más antiguo.
-    historial: list[MesDePresupuesto]
 
 
 def _presupuesto_del_usuario(
@@ -109,33 +65,10 @@ def _gastos_por_mes(sesion: Session, presupuesto: Presupuesto) -> dict[date, Dec
     return {fila[0]: fila[1] for fila in filas}
 
 
-def _comparar(mes: date, limite: Decimal, gastado: Decimal) -> MesDePresupuesto:
-    if gastado >= limite:
-        estado = Estado.EXCEDIDO
-    elif gastado * 100 >= limite * 80:
-        estado = Estado.CERCA
-    else:
-        estado = Estado.BIEN
-    return MesDePresupuesto(
-        mes=mes,
-        limite=limite,
-        gastado=gastado,
-        porcentaje=int(gastado * 100 // limite),
-        estado=estado,
-    )
-
-
 def _meses(sesion: Session, presupuesto: Presupuesto, hasta: date) -> list[MesDePresupuesto]:
     """Cada mes desde el primer límite hasta `hasta`, del más antiguo al más reciente."""
-    limites = _limites(sesion, presupuesto)
-    gastos = _gastos_por_mes(sesion, presupuesto)
-    meses = []
-    mes = limites[0].mes
-    while mes <= hasta:
-        limite = next(x.limite for x in reversed(limites) if x.mes <= mes)
-        meses.append(_comparar(mes, limite, gastos.get(mes, Decimal("0.00"))))
-        mes = (mes + timedelta(days=31)).replace(day=1)
-    return meses
+    limites = [(x.mes, x.limite) for x in _limites(sesion, presupuesto)]
+    return calculo.meses(limites, _gastos_por_mes(sesion, presupuesto), hasta)
 
 
 def _leido(presupuesto: Presupuesto, mes: MesDePresupuesto) -> PresupuestoLeido:
