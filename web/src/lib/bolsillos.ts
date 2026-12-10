@@ -16,3 +16,15 @@ export function bolsilloPreseleccionado(
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
   return coinciden[0]?.id ?? null
 }
+
+type EstadoDeCiclo = components['schemas']['EstadoDeCiclo']
+
+const GRAVEDAD: Record<EstadoDeCiclo, number> = { bien: 0, cerca: 1, agotado: 2 }
+
+/** El umbral que el `Ciclo` acaba de cruzar hacia arriba (80 % o 100 %), o `null` si no hay que avisar. */
+export function cruceDeUmbral(
+  antes: EstadoDeCiclo,
+  despues: EstadoDeCiclo,
+): Exclude<EstadoDeCiclo, 'bien'> | null {
+  return despues !== 'bien' && GRAVEDAD[despues] > GRAVEDAD[antes] ? despues : null
+}

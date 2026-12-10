@@ -10,7 +10,6 @@ from cuentas_claras_api.deudas import rutas as deudas
 from cuentas_claras_api.errores import validacion_en_espanol
 from cuentas_claras_api.metas import rutas as metas
 from cuentas_claras_api.movimientos import rutas as movimientos
-from cuentas_claras_api.presupuestos import rutas as presupuestos
 from cuentas_claras_api.reportes import rutas as reportes
 from cuentas_claras_api.sistema import rutas as sistema
 from cuentas_claras_api.transferencias import rutas as transferencias
@@ -34,7 +33,6 @@ def crear_app() -> FastAPI:
     app.include_router(movimientos.router)
     app.include_router(transferencias.router)
     app.include_router(reportes.router)
-    app.include_router(presupuestos.router)
     app.include_router(metas.router)
     app.include_router(bolsillos.router)
     return app

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (la parte de Presupuesto la reemplaza ADR-0008)
 ---
 
 # Bolsillo es un concepto propio, separado de Presupuesto y de Cuenta

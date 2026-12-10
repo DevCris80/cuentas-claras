@@ -24,8 +24,8 @@ Cuatro módulos funcionales cubren el ciclo financiero completo, más un módulo
 ### 2.1 Movimientos (core)
 Registro de ingresos y gastos, categorización, cuentas múltiples (Lulo Bank, efectivo) con saldo inicial, transferencias entre cuentas propias (ej. retiro de cajero), búsqueda y filtros por período o categoría.
 
-### 2.2 Presupuesto, bolsillos y metas (core)
-Bolsillos recargables con ciclos flexibles por categoría (y cuentas configurables), límites mensuales de gasto por categoría, metas de ahorro con fecha objetivo, y alertas informativas al acercarse o superar un cupo.
+### 2.2 Bolsillos y metas (core)
+Bolsillos recargables con ciclos flexibles por categoría (y cuentas configurables), que también cubren un límite mensual fijo, metas de ahorro con fecha objetivo, y alertas informativas al acercarse o superar un cupo.
 
 ### 2.3 Deudas y créditos (core)
 Tarjetas de crédito, préstamos y cuotas; fechas de pago, tasas, saldo pendiente y proyección de cuándo quedan saldadas.
@@ -104,8 +104,7 @@ Entidades principales, a nivel de borrador — suficiente para arrancar el dise�
 | `Cuenta` | Origen del dinero con saldo propio: Lulo Bank, efectivo. Tiene un saldo inicial con fecha de corte | N Movimientos por cuenta; origen o destino de N Transferencias |
 | `Movimiento` | Ingreso o gasto individual: monto (COP), fecha, descripción | Pertenece a Cuenta y Categoría |
 | `Transferencia` | Traslado de dinero entre dos Cuentas propias; sin Categoría, no es ingreso ni gasto | Cuenta origen y Cuenta destino |
-| `Categoría` | Etiqueta de clasificación (comida, transporte, aporte de los padres...), CRUD del usuario | N Movimientos, N Presupuestos |
-| `Presupuesto` | Límite mensual fijo por categoría | Referencia una Categoría |
+| `Categoría` | Etiqueta de clasificación (comida, transporte, aporte de los padres...), CRUD del usuario | N Movimientos, N Bolsillos |
 | `Bolsillo` | Cupo recargable con ciclos flexibles por categoría y cuentas configurables | Referencia una Categoría, N Cuentas opcionales, N recargas vinculadas a Movimientos |
 | `Meta de ahorro` | Objetivo de ahorro con monto y fecha objetivo | Independiente de categoría de gasto |
 | `Deuda` | Especialización de Cuenta — tarjeta de crédito o préstamo: saldo, tasa, cuota | Movimientos de compra y de pago contra la misma Deuda |
@@ -142,8 +141,8 @@ Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empeza
 ### Fase 1.6 — Identidad visual
 Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (paleta pizarra y malva en claro y oscuro, estilo "Softly"), campo de monto con separador de miles, navegación móvil y de escritorio, pantalla de inicio, color e ícono por categoría y cuenta, y pulido. Ver `docs/diseno.md` y `docs/adr/0006-identidad-visual-softly.md`.
 
-### Fase 2 — Presupuesto, metas, bolsillos y deudas
-En este orden: límites mensuales por categoría (alertas al 80% y al 100%), metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md` y `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md`.
+### Fase 2 — Metas, bolsillos y deudas
+En este orden: metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md` `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md` y `docs/adr/0008-presupuesto-se-retira-bolsillo-lo-cubre.md` (los límites mensuales por categoría se retiraron: los cubre `Bolsillo`).
 
 ### Fase 3 — Importación de extractos
 Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimientos ya registrados manualmente.

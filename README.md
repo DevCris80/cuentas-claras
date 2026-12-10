@@ -16,7 +16,7 @@ y las decisiones en [`docs/adr/`](docs/adr/).
 ### La API por dentro
 
 `api/src/cuentas_claras_api/` tiene una carpeta por concepto del dominio (`cuentas/`,
-`categorias/`, `movimientos/`, `transferencias/`, `presupuestos/`, `metas/`,
+`categorias/`, `movimientos/`, `transferencias/`, `metas/`,
 `bolsillos/`, `deudas/`, `reportes/`), y
 en cada una los mismos archivos:
 
@@ -27,7 +27,7 @@ en cada una los mismos archivos:
 | `respuestas.py` | Lo que la API le devuelve a la app, en JSON (Pydantic) |
 | `rutas.py` | Los endpoints: leen la petición, consultan las tablas y responden |
 | `consultas.py` | Lógica que lee la base y usan varias rutas (`cuentas/`: saldos y renglones) |
-| `calculo.py` | Lógica pura, con pruebas unitarias (`presupuestos/`: estado de cada mes) |
+| `calculo.py` | Lógica pura, con pruebas unitarias (`bolsillos/`: cupo y estado de cada ciclo) |
 
 `categorias/predefinidas.py` crea las `Categoría`s que todo usuario encuentra la primera vez.
 
@@ -90,7 +90,7 @@ del mismo Postgres, así que nunca tocan los datos de desarrollo.
 Las funciones puras son la excepción: reciben datos y devuelven datos, sin base de datos ni
 HTTP. Las del frontend en `web/src/lib/` (montos, fechas, aparición y similares) tienen pruebas
 unitarias con el runner de Node (`npm --prefix web test`); las de la API, como
-`presupuestos/calculo.py`, en `api/tests_unitarios/`, que corren sin el stack.
+`bolsillos/calculo.py`, en `api/tests_unitarios/`, que corren sin el stack.
 
 ## Configuración
 

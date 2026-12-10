@@ -26,7 +26,7 @@ class CicloLeido(BaseModel):
     cupo: Decimal
     consumido: Decimal
     disponible: Decimal
-    # Entero hacia abajo, como en `Presupuesto`.
+    # Entero hacia abajo: 79,9 % todavía no avisa.
     porcentaje: int
     estado: EstadoDeCiclo
 

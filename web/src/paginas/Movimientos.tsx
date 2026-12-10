@@ -441,7 +441,7 @@ function FilaDeMovimiento(props: {
 
   const editar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
-      guardarConAviso(valores, props.categorias, () =>
+      guardarConAviso(valores, () =>
         pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
       ),
     onSuccess: async () => {

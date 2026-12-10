@@ -38,17 +38,15 @@ Dibujo de un conjunto pequeño y fijo que lleva una `Categoría`. La app ofrece 
 **Aporte de los padres**:
 Una `Categoría` de ingreso, no un tipo de `Cuenta`. El dinero entra a una `Cuenta` real ya existente (efectivo o Lulo Bank) y se etiqueta con esta categoría para diferenciarlo de ingresos propios.
 
-**Presupuesto**:
-Límite de gasto mensual fijo para una `Categoría` de gasto. Cambiar el límite vale desde ese mes: los meses anteriores conservan el suyo. Avisa al llegar al 80% y al 100% del límite, sin bloquear el registro de `Movimiento`s reales. Eliminar su `Categoría` (solo posible si no tiene `Movimiento`s) elimina también el `Presupuesto`.
-
 **Bolsillo**:
-Cupo de gasto recargable para una `Categoría` de gasto, que no aparta ni bloquea saldo real. Lo consumen los `Movimiento`s de gasto vinculados a él desde el inicio del `Ciclo` actual: cada gasto se vincula a un solo `Bolsillo` como máximo, y al registrarlo se sugiere el `Bolsillo` cuya `Cuenta` sugerida coincide con la del gasto. Las `Transferencia`s no lo tocan. Se recarga a mano o al registrar un `Movimiento` de ingreso. El `Usuario` cierra el `Ciclo` cuando quiere y decide si el sobrante o el faltante pasa al siguiente; los ciclos cerrados quedan como historial. Avisa al 80% consumido y al agotarse, sin bloquear gastos. Una `Categoría` puede tener a la vez `Presupuesto` y uno o varios `Bolsillo`s.
+Cupo de gasto recargable para una `Categoría` de gasto, que no aparta ni bloquea saldo real. Lo consumen los `Movimiento`s de gasto vinculados a él desde el inicio del `Ciclo` actual: cada gasto se vincula a un solo `Bolsillo` como máximo, y al registrarlo se sugiere el `Bolsillo` cuya `Cuenta` sugerida coincide con la del gasto. Las `Transferencia`s no lo tocan. Se recarga a mano o al registrar un `Movimiento` de ingreso. El `Usuario` cierra el `Ciclo` cuando quiere y decide si el sobrante o el faltante pasa al siguiente; los ciclos cerrados quedan como historial. Avisa al 80% consumido y al agotarse, sin bloquear gastos. Una `Categoría` puede tener varios `Bolsillo`s. Es el único control de gasto de la app: un límite mensual fijo es un `Bolsillo` que se recarga y se cierra cada mes (ADR-0008).
+_Avoid_: presupuesto, sobre
 
 **Ciclo**:
 Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo. Al cerrarlo, el `Usuario` elige si lo disponible (sobrante o faltante) pasa al siguiente; ese arrastre se ajusta solo si después cambia algo del ciclo cerrado.
 
 **Meta de ahorro**:
-Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Presupuesto` y `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
+Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
 
 **Abono**:
 Registro de dinero que el `Usuario` aparta para una `Meta de ahorro` (monto, fecha, nota). Es virtual: no cambia el saldo de ninguna `Cuenta` ni aparece en reportes de gasto. Un abono negativo es un retiro, cuando se usa lo ahorrado.

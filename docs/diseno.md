@@ -32,13 +32,13 @@ Tomada de la paleta elegida por el usuario: `#191D23`, `#57707A`, `#7E919F`, `#9
 
 ## Colores semánticos
 
-La paleta base no tiene verde ni rojo, y la app los necesita para ingreso, gasto y alertas de presupuesto (Fase 2).
+La paleta base no tiene verde ni rojo, y la app los necesita para ingreso, gasto y alertas de bolsillos (Fase 2).
 
 | Rol | Claro | Oscuro |
 |---|---|---|
 | Ingreso (verde salvia) | `#38714F` | `#8DC2A0` |
 | Gasto (rosa terracota) | `#A4504A` | `#E0948C` |
-| Aviso (ocre, presupuesto cerca del límite) | `#80642A` | `#D6B773` |
+| Aviso (ocre, bolsillo cerca de agotarse) | `#80642A` | `#D6B773` |
 
 Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−`) o flecha. Contraste mínimo 4,5:1 para texto en ambos temas; se valida al implementar.
 

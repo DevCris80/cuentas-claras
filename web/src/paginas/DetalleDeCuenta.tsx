@@ -152,7 +152,14 @@ export function DetalleDeCuenta() {
               <CuotaDeManejo cuenta={deuda.data} />
             </div>
           )}
-          <div className="mt-4 flex justify-end">
+          <div className="mt-4 flex justify-end gap-2">
+            <Button asChild size="sm">
+              {cuenta.data.tipo === 'deuda' ? (
+                <Link to={`/transferencias?destino=${cuentaId}`}>Registrar pago</Link>
+              ) : (
+                <Link to={`/transferencias?origen=${cuentaId}`}>Transferir</Link>
+              )}
+            </Button>
             <EditarCuenta cuenta={cuenta.data} />
           </div>
         </Card>

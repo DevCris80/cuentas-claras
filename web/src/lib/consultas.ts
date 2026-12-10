@@ -12,7 +12,6 @@ export const CLAVES = {
   movimientos: ['movimientos'],
   transferencias: ['transferencias'],
   reportes: ['reportes'],
-  presupuestos: ['presupuestos'],
   metas: ['metas'],
   bolsillos: ['bolsillos'],
 } as const

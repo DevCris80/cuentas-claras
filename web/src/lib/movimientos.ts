@@ -5,8 +5,7 @@ import type { components } from '../api/schema'
 import { api, pedir } from './api'
 import { CLAVES } from './consultas'
 import { formatearCOP } from './dinero'
-import { nombreDelMes } from './fechas'
-import { cruceDeUmbral } from './presupuestos'
+import { cruceDeUmbral } from './bolsillos'
 
 export type Tipo = components['schemas']['TipoDeCategoria']
 
@@ -39,72 +38,40 @@ export function useRefrescarMovimientos() {
       consultas.invalidateQueries({ queryKey: CLAVES.cuentas }),
       // El inicio muestra el reporte del mes: se actualiza al registrar desde el «+».
       consultas.invalidateQueries({ queryKey: CLAVES.reportes }),
-      consultas.invalidateQueries({ queryKey: CLAVES.presupuestos }),
       consultas.invalidateQueries({ queryKey: CLAVES.bolsillos }),
     ])
 }
 
 /**
- * Guarda un Movimiento y, si es un gasto que hizo cruzar el 80 % o el 100 % del Presupuesto
- * de su Categoría en ese mes o del Ciclo actual de su Bolsillo, avisa. Si no se puede
- * consultar, guarda sin avisar.
+ * Guarda un Movimiento y, si es un gasto que hizo cruzar el 80 % o el 100 % del Ciclo actual
+ * de su Bolsillo, avisa. Si no se puede consultar, guarda sin avisar.
  */
 export async function guardarConAviso<T>(
   valores: ValoresDeMovimiento,
-  categorias: components['schemas']['CategoriaLeida'][],
   guardar: () => Promise<T>,
 ): Promise<T> {
-  if (valores.tipo !== 'gasto') return guardar()
-  const mes = valores.fecha
-  const presupuestos = (signal?: AbortSignal) =>
-    pedir(api.GET('/presupuestos/alertas', { params: { query: { mes } }, signal })).catch(
-      () => null,
-    )
-  const bolsillos = async (signal?: AbortSignal) =>
-    valores.bolsillo_id
-      ? pedir(api.GET('/bolsillos/alertas', { signal })).catch(() => null)
-      : null
-  const deLaCategoria = (p: { categoria_id: string }) => p.categoria_id === valores.categoria_id
-  const elDelGasto = (b: { id: string }) => b.id === valores.bolsillo_id
+  const bolsilloId = valores.bolsillo_id
+  if (valores.tipo !== 'gasto' || !bolsilloId) return guardar()
+  const estado = (signal?: AbortSignal) =>
+    pedir(api.GET('/bolsillos/alertas', { signal }))
+      .then((alertas) => alertas.find((b) => b.id === bolsilloId))
+      .catch(() => null)
 
-  // Con tiempo límite: estas consultas van antes de guardar y no pueden retener el gasto.
-  const limite = AbortSignal.timeout(2000)
-  const [antes, bolsillosAntes] = await Promise.all([presupuestos(limite), bolsillos(limite)])
+  // Con tiempo límite: esta consulta va antes de guardar y no puede retener el gasto.
+  const antes = await estado(AbortSignal.timeout(2000))
   const guardado = await guardar()
-  avisarSiCruza<components['schemas']['PresupuestoLeido']>(antes, presupuestos, deLaCategoria, (p) => p.estado, (ahora, pasado) => {
-    const categoria = categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? ''
-    const que = pasado ? 'Superaste el' : 'Estás cerca del'
-    toast.warning(`${que} presupuesto de ${categoria} en ${nombreDelMes(mes)}.`, {
-      description: `Llevas ${formatearCOP(ahora.gastado)} de ${formatearCOP(ahora.limite)} (${ahora.porcentaje} %).`,
+  // `null` es que no se pudo consultar; sin definir, que no estaba en alerta.
+  if (antes !== null) {
+    // No se espera: el aviso no retrasa el registro.
+    void estado().then((ahora) => {
+      if (!ahora) return
+      const cruce = cruceDeUmbral(antes?.ciclo.estado ?? 'bien', ahora.ciclo.estado)
+      if (!cruce) return
+      const { consumido, cupo, porcentaje } = ahora.ciclo
+      toast.warning(`${cruce === 'agotado' ? 'Se agotó' : 'Está por agotarse'} el bolsillo ${ahora.nombre}.`, {
+        description: `Llevas ${formatearCOP(consumido)} de ${formatearCOP(cupo)} (${porcentaje} %).`,
+      })
     })
-  })
-  avisarSiCruza<components['schemas']['BolsilloLeido']>(bolsillosAntes, bolsillos, elDelGasto, (b) => b.ciclo.estado, (ahora, pasado) => {
-    const { consumido, cupo, porcentaje } = ahora.ciclo
-    const que = pasado ? 'Se agotó' : 'Está por agotarse'
-    toast.warning(`${que} el bolsillo ${ahora.nombre}.`, {
-      description: `Llevas ${formatearCOP(consumido)} de ${formatearCOP(cupo)} (${porcentaje} %).`,
-    })
-  })
+  }
   return guardado
-}
-
-/**
- * Vuelve a consultar las alertas y avisa si lo buscado cruzó un umbral (`pasado`: el del
- * 100 %). No se espera: el aviso no retrasa el registro.
- */
-function avisarSiCruza<T>(
-  antes: T[] | null,
-  consultar: () => Promise<T[] | null>,
-  esEste: (alerta: T) => boolean,
-  estadoDe: (alerta: T) => Parameters<typeof cruceDeUmbral>[0],
-  avisar: (ahora: T, pasado: boolean) => void,
-) {
-  if (!antes) return
-  void consultar().then((despues) => {
-    const ahora = despues?.find(esEste)
-    if (!ahora) return
-    const previo = antes.find(esEste)
-    const cruce = cruceDeUmbral(previo ? estadoDe(previo) : 'bien', estadoDe(ahora))
-    if (cruce) avisar(ahora, cruce !== 'cerca')
-  })
 }

@@ -259,6 +259,9 @@ function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
       </p>
 
       <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild size="sm">
+          <Link to={`/transferencias?destino=${cuenta.id}`}>Registrar pago</Link>
+        </Button>
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
         </Button>
@@ -318,6 +321,9 @@ function TarjetaDeCuenta({ cuenta }: { cuenta: Cuenta }) {
       </p>
 
       <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild size="sm">
+          <Link to={`/transferencias?origen=${cuenta.id}`}>Transferir</Link>
+        </Button>
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>
         </Button>

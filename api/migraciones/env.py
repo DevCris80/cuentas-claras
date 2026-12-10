@@ -16,7 +16,6 @@ from cuentas_claras_api.db import ESQUEMA, Base
 from cuentas_claras_api.deudas import tablas as _deudas  # noqa: F401
 from cuentas_claras_api.metas import tablas as _metas  # noqa: F401
 from cuentas_claras_api.movimientos import tablas as _movimientos  # noqa: F401
-from cuentas_claras_api.presupuestos import tablas as _presupuestos  # noqa: F401
 from cuentas_claras_api.transferencias import tablas as _transferencias  # noqa: F401
 
 

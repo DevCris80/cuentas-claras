@@ -6,12 +6,11 @@ import { Link } from 'react-router'
 import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
 import { AvanceDeBolsillo } from '../componentes/AvanceDeBolsillo'
-import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
 import { CuotaDeManejo } from '../componentes/CuotaDeManejo'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
-import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
+import { PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -26,7 +25,6 @@ type Cuenta = components['schemas']['CuentaConSaldo']
 type Categoria = components['schemas']['CategoriaLeida']
 type Movimiento = components['schemas']['MovimientoLeido']
 type Resumen = components['schemas']['Resumen']
-type Presupuesto = components['schemas']['PresupuestoLeido']
 type Bolsillo = components['schemas']['BolsilloLeido']
 
 /** Cuántos Movimientos recientes se ven en el inicio; el resto está en Movimientos. */
@@ -57,14 +55,6 @@ export function Inicio() {
       pedir(api.GET('/movimientos', { params: { query: { limite: RECIENTES } } })),
   })
 
-  const alertas = useQuery({
-    queryKey: [...CLAVES.presupuestos, 'alertas', mes.desde],
-    queryFn: () =>
-      pedir(api.GET('/presupuestos/alertas', { params: { query: { mes: mes.desde } } })),
-    staleTime: 0,
-    refetchOnMount: 'always',
-  })
-
   const bolsillos = useQuery({
     queryKey: [...CLAVES.bolsillos, 'alertas'],
     queryFn: () => pedir(api.GET('/bolsillos/alertas')),
@@ -86,14 +76,12 @@ export function Inicio() {
     categorias.error ??
     resumen.error ??
     movimientos.error ??
-    alertas.error ??
     bolsillos.error
   const listo =
     cuentas.data &&
     categorias.data &&
     resumen.data &&
     movimientos.data &&
-    alertas.data &&
     bolsillos.data &&
     deudas.data
 
@@ -127,9 +115,6 @@ export function Inicio() {
               onRegistrar={movimientos.data.length > 0 ? abrirRegistro : undefined}
             />
             {deudas.data.length > 0 && <AlertasDeDeudas deudas={deudas.data} />}
-            {alertas.data.length > 0 && (
-              <Alertas alertas={alertas.data} categorias={categorias.data} />
-            )}
             {bolsillos.data.length > 0 && <AlertasDeBolsillos bolsillos={bolsillos.data} />}
             <MesEnCurso resumen={resumen.data} />
           </div>
@@ -211,32 +196,6 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
         </Button>
       )}
     </div>
-  )
-}
-
-/** Los Presupuestos del mes al 80 % o más. Sin ninguno, la sección no existe. */
-function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
-  return (
-    <SeccionDeAlertas
-      titulo="Presupuestos por revisar"
-      ruta="/planear"
-      enlace="Ver presupuestos"
-    >
-      {props.alertas.map((alerta) => {
-        const categoria = props.categorias.find((c) => c.id === alerta.categoria_id)
-        return (
-          categoria && (
-            <li key={alerta.id} className="space-y-2 px-4 py-3">
-              <div className="flex items-center gap-3">
-                <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
-                <p className="min-w-0 font-medium break-words">{categoria.nombre}</p>
-              </div>
-              <AvanceDePresupuesto de={alerta} />
-            </li>
-          )
-        )
-      })}
-    </SeccionDeAlertas>
   )
 }
 

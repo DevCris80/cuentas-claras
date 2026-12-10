@@ -62,12 +62,16 @@ export function Transferencias() {
   })
 
   const error = cuentas.error ?? transferencias.error
-  // «Registrar pago» llega con la deuda en la dirección; se paga con una cuenta de dinero.
+  // Los atajos de Cuentas e Inicio llegan con una cuenta en la dirección (`origen` o `destino`);
+  // la otra punta es la primera cuenta de dinero distinta, o cualquiera si no hay.
   const [parametros] = useSearchParams()
-  const destino = cuentas.data?.find((c) => c.id === parametros.get('destino'))
-  const origen =
-    cuentas.data?.find((c) => c.id !== destino?.id && c.tipo !== 'deuda') ??
-    cuentas.data?.find((c) => c.id !== destino?.id)
+  const fija = (clave: string) => cuentas.data?.find((c) => c.id === parametros.get(clave))
+  const otra = (id?: string) =>
+    cuentas.data?.find((c) => c.id !== id && c.tipo !== 'deuda') ??
+    cuentas.data?.find((c) => c.id !== id)
+  const origenFijo = fija('origen')
+  const destino = origenFijo ? otra(origenFijo.id) : fija('destino')
+  const origen = origenFijo ?? otra(destino?.id)
 
   return (
     <section className="space-y-5">
@@ -107,7 +111,7 @@ export function Transferencias() {
             key={altas}
             cuentas={cuentas.data}
             inicial={{
-              cuenta_origen_id: destino ? (origen?.id ?? '') : cuentas.data[0].id,
+              cuenta_origen_id: origen?.id ?? cuentas.data[0].id,
               cuenta_destino_id: destino?.id ?? cuentas.data[1].id,
               monto: '',
               fecha: hoy(),

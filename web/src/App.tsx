@@ -14,7 +14,6 @@ import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
 import { Metas } from './paginas/Metas'
 import { Movimientos } from './paginas/Movimientos'
-import { Presupuestos } from './paginas/Presupuestos'
 import { Reportes } from './paginas/Reportes'
 import { Transferencias } from './paginas/Transferencias'
 import { ProveedorDeSesion } from './sesion'
@@ -39,7 +38,7 @@ export function App() {
                 <Route path="movimientos" element={<Movimientos />} />
                 <Route path="transferencias" element={<Transferencias />} />
                 <Route path="reportes" element={<Reportes />} />
-                <Route path="planear" element={<Presupuestos />} />
+                <Route path="planear" element={<Navigate to="/planear/bolsillos" replace />} />
                 <Route path="planear/metas" element={<Metas />} />
                 <Route path="planear/metas/:metaId" element={<DetalleDeMeta />} />
                 <Route path="planear/bolsillos" element={<Bolsillos />} />

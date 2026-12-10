@@ -3,23 +3,21 @@ import { NavLink } from 'react-router'
 import { cn } from '../lib/utilidades'
 
 const ENLACES = [
-  { ruta: '/planear', nombre: 'Presupuestos', end: true },
-  { ruta: '/planear/metas', nombre: 'Metas', end: false },
-  { ruta: '/planear/bolsillos', nombre: 'Bolsillos', end: false },
+  { ruta: '/planear/bolsillos', nombre: 'Bolsillos' },
+  { ruta: '/planear/metas', nombre: 'Metas' },
 ] as const
 
-/** Navegación entre las pantallas de Planear: Presupuestos, Metas y Bolsillos. */
+/** Navegación entre las pantallas de Planear: Bolsillos y Metas. */
 export function NavegacionDePlanear() {
   return (
     <nav
       aria-label="Planear"
       className="inline-flex items-center gap-1 rounded-full border border-borde bg-tarjeta p-1 shadow-suave"
     >
-      {ENLACES.map(({ ruta, nombre, end }) => (
+      {ENLACES.map(({ ruta, nombre }) => (
         <NavLink
           key={ruta}
           to={ruta}
-          end={end}
           className={({ isActive }) =>
             cn(
               'rounded-full px-4 py-1.5 text-sm transition-colors',

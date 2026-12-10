@@ -93,13 +93,8 @@ def test_sin_recarga_inicial_el_ciclo_empieza_sin_cupo(cliente: TestClient):
     assert (ciclo["cupo"], ciclo["estado"]) == ("0.00", "agotado")
 
 
-def test_varios_bolsillos_en_una_categoria_que_ya_tiene_presupuesto(cliente: TestClient):
+def test_varios_bolsillos_en_una_categoria(cliente: TestClient):
     categoria = _categoria(cliente)
-    presupuesto = cliente.post(
-        "/presupuestos", json={"categoria_id": categoria, "limite": "300000", "mes": "2026-03-01"}
-    )
-    assert presupuesto.status_code == 201, presupuesto.text
-
     _bolsillo(cliente, categoria)
     _bolsillo(cliente, categoria, nombre="Comida propia")
 
