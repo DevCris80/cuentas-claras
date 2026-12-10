@@ -158,7 +158,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Categoria
-         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409.
+         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409.
          */
         delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
         options?: never;
@@ -567,6 +567,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bolsillos/{bolsillo_id}/recargas/{recarga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Recarga
+         * @description Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas.
+         */
+        delete: operations["eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bolsillos/{bolsillo_id}/cierres": {
         parameters: {
             query?: never;
@@ -653,6 +673,8 @@ export interface components {
             /** Cuenta Ids */
             cuenta_ids: string[];
             ciclo: components["schemas"]["CicloLeido"];
+            /** Recargas */
+            recargas: components["schemas"]["RecargaLeida"][];
             /** Historial */
             historial: components["schemas"]["CicloLeido"][];
         };
@@ -1101,6 +1123,21 @@ export interface components {
              * Format: date
              */
             mes: string;
+        };
+        /** RecargaLeida */
+        RecargaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
         };
         /** RecargaNueva */
         RecargaNueva: {
@@ -2622,6 +2659,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BolsilloLeido"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+                recarga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

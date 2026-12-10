@@ -20,7 +20,7 @@ class Bolsillo(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     usuario_id: Mapped[UUID] = mapped_column(index=True)
-    # CASCADE, como `Presupuesto`: eliminar una `Categoría` sin Movimientos se lo lleva.
+    # La API no deja eliminar una `Categoría` con `Bolsillo`s.
     categoria_id: Mapped[UUID] = mapped_column(
         sa.ForeignKey(Categoria.id, ondelete="CASCADE"), index=True
     )

@@ -41,6 +41,14 @@ class BolsilloLeido(BaseModel):
     ciclo: CicloLeido
 
 
+class RecargaLeida(BaseModel):
+    id: UUID
+    monto: Decimal
+    fecha: date
+
+
 class BolsilloDetalle(BolsilloLeido):
+    # Las del `Ciclo` actual, de la más reciente a la más antigua.
+    recargas: list[RecargaLeida]
     # Los `Ciclo`s cerrados, del más reciente al más antiguo.
     historial: list[CicloLeido]

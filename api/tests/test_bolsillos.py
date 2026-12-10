@@ -82,7 +82,9 @@ def test_crear_con_recarga_inicial_abre_el_primer_ciclo(cliente: TestClient):
         },
     }
     assert cliente.get("/bolsillos").json() == [bolsillo]
-    assert _leer(cliente, bolsillo["id"]) == {**bolsillo, "historial": []}
+    detalle = _leer(cliente, bolsillo["id"])
+    assert [r["monto"] for r in detalle.pop("recargas")] == ["200000.00"]
+    assert detalle == {**bolsillo, "historial": []}
 
 
 def test_sin_recarga_inicial_el_ciclo_empieza_sin_cupo(cliente: TestClient):
@@ -426,3 +428,26 @@ def test_la_alerta_aparece_al_80_y_al_agotarse_y_desaparece_al_resolverse(
     assert alertas() == [(bolsillo, "cerca")]
     cliente.delete(f"/movimientos/{gasto}")
     assert alertas() == []
+
+
+def test_eliminar_una_recarga_solo_del_ciclo_actual(cliente: TestClient):
+    bolsillo = _bolsillo(cliente, _categoria(cliente), recarga_inicial="200000")["id"]
+    _recargar(cliente, bolsillo, "50000")
+    nueva = next(r for r in _leer(cliente, bolsillo)["recargas"] if r["monto"] == "50000.00")
+
+    assert cliente.delete(f"/bolsillos/{bolsillo}/recargas/{nueva['id']}").status_code == 204
+    detalle = _leer(cliente, bolsillo)
+    assert detalle["ciclo"]["cupo"] == "200000.00"
+
+    vieja = detalle["recargas"][0]["id"]
+    _cerrar(cliente, bolsillo, fecha_cierre="2026-03-31")
+    assert cliente.delete(f"/bolsillos/{bolsillo}/recargas/{vieja}").status_code == 404
+
+
+def test_no_se_elimina_una_categoria_con_bolsillos(cliente: TestClient):
+    categoria = _categoria(cliente)
+    bolsillo = _bolsillo(cliente, categoria)["id"]
+
+    assert cliente.delete(f"/categorias/{categoria}").status_code == 409
+    assert cliente.delete(f"/bolsillos/{bolsillo}").status_code == 204
+    assert cliente.delete(f"/categorias/{categoria}").status_code == 204

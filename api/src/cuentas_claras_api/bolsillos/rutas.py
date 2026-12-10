@@ -18,6 +18,7 @@ from cuentas_claras_api.bolsillos.respuestas import (
     BolsilloLeido,
     CicloLeido,
     EstadoDeCiclo,
+    RecargaLeida,
 )
 from cuentas_claras_api.bolsillos.tablas import Bolsillo, Ciclo, CuentaSugerida, Recarga
 from cuentas_claras_api.categorias.tablas import Categoria, TipoDeCategoria
@@ -163,8 +164,14 @@ def leer_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> 
         .where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_not(None))
         .order_by(Ciclo.fecha_inicio.desc())
     )
+    recargas = sesion.scalars(
+        sa.select(Recarga)
+        .where(Recarga.ciclo_id == _ciclo_actual(sesion, bolsillo).id)
+        .order_by(Recarga.fecha.desc(), Recarga.fecha_creacion.desc())
+    )
     return BolsilloDetalle(
         **_leido(sesion, bolsillo).model_dump(),
+        recargas=[RecargaLeida.model_validate(r, from_attributes=True) for r in recargas],
         historial=[_resumen(sesion, c) for c in cerrados],
     )
 
@@ -202,6 +209,19 @@ def recargar_bolsillo(
     _recargar(sesion, _ciclo_actual(sesion, bolsillo), datos)
     sesion.commit()
     return _leido(sesion, bolsillo)
+
+
+@router.delete("/{bolsillo_id}/recargas/{recarga_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_recarga(
+    bolsillo_id: UUID, recarga_id: UUID, usuario: UsuarioActual, sesion: Sesion
+) -> None:
+    """Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas."""
+    bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id, bloquear=True)
+    recarga = sesion.get(Recarga, recarga_id)
+    if recarga is None or recarga.ciclo_id != _ciclo_actual(sesion, bolsillo).id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "La recarga no está en el ciclo actual")
+    sesion.delete(recarga)
+    sesion.commit()
 
 
 @router.post("/{bolsillo_id}/cierres", status_code=status.HTTP_201_CREATED)

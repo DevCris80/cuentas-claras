@@ -287,7 +287,7 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
         eliminando={eliminar.isPending}
         onConfirmar={() => eliminar.mutate()}
       >
-        {categoria.tipo === 'gasto' && 'Si tiene un presupuesto o bolsillos, también se borran. '}
+        {categoria.tipo === 'gasto' && 'Si tiene un presupuesto, también se borra. '}
         No se puede deshacer.
       </ConfirmarEliminacion>
     </li>
