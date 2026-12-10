@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import type { components } from '../api/schema'
+import { CalculadoraDeDeuda, GastosDeDeuda } from '../componentes/AnalisisDeDeuda'
 import { Cargando } from '../componentes/Cargando'
 import { CuotaDeManejo } from '../componentes/CuotaDeManejo'
 import { EstadoVacio } from '../componentes/EstadoVacio'
@@ -151,6 +152,14 @@ export function DetalleDeCuenta() {
             </div>
           )}
         </Card>
+      )}
+
+      {cuenta.data?.tipo === 'deuda' && (
+        // `key`: al pasar a otra deuda, la calculadora y el período empiezan de nuevo.
+        <div key={cuentaId} className="space-y-4">
+          <GastosDeDeuda cuentaId={cuentaId} />
+          <CalculadoraDeDeuda cuenta={cuenta.data} />
+        </div>
       )}
 
       {renglones.isPending && !error && <Cargando forma="lista" />}

@@ -84,3 +84,32 @@ export function cuerpoDeDeuda(
         : null,
   }
 }
+
+/** Más allá de 100 años, para el usuario es lo mismo que no terminar. */
+const MESES_MAXIMOS = 1200
+
+/**
+ * En cuántos meses se paga `deuda` abonando `pago` cada mes, y cuánto se va en intereses
+ * según la tasa E.A. (fracción). `null` si con ese pago no se termina de pagar. Sin tasa no
+ * hay intereses que calcular: `intereses` es `null`. Es una estimación, en pesos con decimales.
+ */
+export function proyectarDeuda(
+  deuda: number,
+  pago: number,
+  tasaEa: number | null,
+): { meses: number; intereses: number | null } | null {
+  const tasa = tasaEa === null ? 0 : (1 + tasaEa) ** (1 / 12) - 1
+  if (tasa === 0) {
+    return { meses: Math.ceil(deuda / pago), intereses: tasaEa === null ? null : 0 }
+  }
+  if (pago <= deuda * tasa) return null
+  let saldo = deuda
+  let intereses = 0
+  for (let meses = 1; meses <= MESES_MAXIMOS; meses++) {
+    const interes = saldo * tasa
+    intereses += interes
+    saldo += interes - pago
+    if (saldo <= 0) return { meses, intereses }
+  }
+  return null
+}

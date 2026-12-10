@@ -44,3 +44,10 @@ export function esteAnio(ahora = new Date()): Periodo {
 export function esElMismoPeriodo(a: Periodo, b: Periodo): boolean {
   return a.desde === b.desde && a.hasta === b.hasta
 }
+
+/** Los períodos que se eligen con un toque. */
+export const ATAJOS: { nombre: string; periodo: () => Periodo }[] = [
+  { nombre: 'Este mes', periodo: esteMes },
+  { nombre: 'Mes pasado', periodo: mesPasado },
+  { nombre: 'Este año', periodo: esteAnio },
+]

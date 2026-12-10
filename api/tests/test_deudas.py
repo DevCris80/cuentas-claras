@@ -478,3 +478,29 @@ def test_sin_dia_de_corte_no_hay_cuota_de_manejo_que_atender(cliente: TestClient
     respuesta = cliente.post(f"/deudas/{prestamo}/cuota-de-manejo/atendida")
 
     assert respuesta.status_code == 422
+
+
+def test_el_resumen_filtrado_por_cuenta_solo_trae_los_gastos_de_la_deuda(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+    comida = _categoria(cliente, "Comida")
+    ropa = _categoria(cliente, "Ropa")
+    _gasto(cliente, tarjeta, comida, "30000")
+    _gasto(cliente, tarjeta, ropa, "80000")
+    _gasto(cliente, banco, comida, "999000")
+    _transferencia(cliente, banco, tarjeta, "50000")
+    periodo = {"desde": "2026-02-01", "hasta": "2026-02-28", "cuenta_id": tarjeta}
+
+    resumen = cliente.get("/reportes/resumen", params=periodo).json()
+
+    assert resumen["total_gastos"] == "110000.00"
+    assert resumen["total_ingresos"] == "0.00"
+    assert [(g["nombre"], g["total"]) for g in resumen["gastos_por_categoria"]] == [
+        ("Ropa", "80000.00"),
+        ("Comida", "30000.00"),
+    ]
+    ajeno = cliente_de_otro.get("/reportes/resumen", params=periodo).json()
+    assert ajeno["total_gastos"] == "0.00"
+    assert ajeno["gastos_por_categoria"] == []

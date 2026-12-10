@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, status
@@ -20,13 +21,20 @@ CERO = Decimal("0.00")
 
 
 @router.get("/resumen")
-def resumir_periodo(desde: date, hasta: date, usuario: UsuarioActual, sesion: Sesion) -> Resumen:
+def resumir_periodo(
+    desde: date,
+    hasta: date,
+    usuario: UsuarioActual,
+    sesion: Sesion,
+    cuenta_id: UUID | None = None,
+) -> Resumen:
     """Totales de ingresos y gastos de un período, y su desglose por `Categoría`.
 
     Cuenta cada `Movimiento` del usuario con fecha entre `desde` y `hasta`, ambos incluidos,
     también los anteriores a la fecha de corte de su `Cuenta`: no cambian el saldo, pero son
     historial que alimenta los reportes. Las `Transferencia`s nunca entran: mover plata entre
-    `Cuenta`s propias no es ingreso ni gasto (ADR-0004).
+    `Cuenta`s propias no es ingreso ni gasto (ADR-0004). Con `cuenta_id`, solo los
+    `Movimiento`s de esa `Cuenta`.
     """
     if desde > hasta:
         raise HTTPException(
@@ -43,6 +51,7 @@ def resumir_periodo(desde: date, hasta: date, usuario: UsuarioActual, sesion: Se
             Movimiento.usuario_id == usuario.id,
             Movimiento.fecha >= desde,
             Movimiento.fecha <= hasta,
+            sa.true() if cuenta_id is None else Movimiento.cuenta_id == cuenta_id,
         )
         .group_by(Categoria.id, Movimiento.tipo)
         .order_by(total.desc(), sa.func.lower(Categoria.nombre))

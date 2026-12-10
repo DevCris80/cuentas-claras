@@ -394,7 +394,8 @@ export interface paths {
          *     Cuenta cada `Movimiento` del usuario con fecha entre `desde` y `hasta`, ambos incluidos,
          *     también los anteriores a la fecha de corte de su `Cuenta`: no cambian el saldo, pero son
          *     historial que alimenta los reportes. Las `Transferencia`s nunca entran: mover plata entre
-         *     `Cuenta`s propias no es ingreso ni gasto (ADR-0004).
+         *     `Cuenta`s propias no es ingreso ni gasto (ADR-0004). Con `cuenta_id`, solo los
+         *     `Movimiento`s de esa `Cuenta`.
          */
         get: operations["resumir_periodo_reportes_resumen_get"];
         put?: never;
@@ -905,7 +906,7 @@ export interface components {
         };
         /**
          * Color
-         * @description Paleta base de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
+         * @description Paleta base de `Categoría`s, `Cuenta`s, `Meta de ahorro`s y `Bolsillo`s (`docs/diseno.md`).
          *
          *     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
          * @enum {string}
@@ -2421,6 +2422,7 @@ export interface operations {
             query: {
                 desde: string;
                 hasta: string;
+                cuenta_id?: string | null;
             };
             header?: never;
             path?: never;
