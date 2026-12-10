@@ -14,6 +14,7 @@ export const CLAVES = {
   reportes: ['reportes'],
   presupuestos: ['presupuestos'],
   metas: ['metas'],
+  bolsillos: ['bolsillos'],
 } as const
 
 /** Las `Cuenta`s del usuario, con su saldo. */

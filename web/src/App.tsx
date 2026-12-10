@@ -4,8 +4,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Toaster } from './componentes/ui/sonner'
 import { Estructura } from './Estructura'
 import { ProveedorDeTema } from './lib/tema'
+import { Bolsillos } from './paginas/Bolsillos'
 import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
+import { DetalleDeBolsillo } from './paginas/DetalleDeBolsillo'
 import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
 import { DetalleDeMeta } from './paginas/DetalleDeMeta'
 import { Inicio } from './paginas/Inicio'
@@ -40,6 +42,8 @@ export function App() {
                 <Route path="planear" element={<Presupuestos />} />
                 <Route path="planear/metas" element={<Metas />} />
                 <Route path="planear/metas/:metaId" element={<DetalleDeMeta />} />
+                <Route path="planear/bolsillos" element={<Bolsillos />} />
+                <Route path="planear/bolsillos/:bolsilloId" element={<DetalleDeBolsillo />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

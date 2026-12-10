@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
+from cuentas_claras_api.bolsillos import rutas as bolsillos
 from cuentas_claras_api.categorias import rutas as categorias
 from cuentas_claras_api.config import get_settings
 from cuentas_claras_api.cuentas import rutas as cuentas
@@ -33,6 +34,7 @@ def crear_app() -> FastAPI:
     app.include_router(reportes.router)
     app.include_router(presupuestos.router)
     app.include_router(metas.router)
+    app.include_router(bolsillos.router)
     return app
 
 
