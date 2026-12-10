@@ -72,10 +72,8 @@ export function RegistroRapido({
 
   const registrar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
-      guardarConAviso(
-        valores,
-        categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? '',
-        () => pedir(api.POST('/movimientos', { body: valores })),
+      guardarConAviso(valores, categorias, () =>
+        pedir(api.POST('/movimientos', { body: valores })),
       ),
     onSuccess: async (data, valores) => {
       recordarCuenta(valores.cuenta_id)

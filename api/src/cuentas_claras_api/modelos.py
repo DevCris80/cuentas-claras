@@ -31,7 +31,7 @@ __all__ = [
 
 
 class Color(StrEnum):
-    """Paleta fija de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
+    """Paleta base de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
 
     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
     """

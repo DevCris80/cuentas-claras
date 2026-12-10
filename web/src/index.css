@@ -72,6 +72,7 @@
   --color-borde: var(--borde);
   --color-ingreso: var(--ingreso);
   --color-gasto: var(--gasto);
+  --color-aviso: var(--aviso);
   --color-peligro: var(--peligro);
   --color-peligro-hover: var(--peligro-hover);
   --color-velo: var(--velo);
@@ -107,6 +108,7 @@
   --borde: #979dab4d;
   --ingreso: #38714f;
   --gasto: #a4504a;
+  --aviso: #80642a;
   --peligro: #a4504a;
   /* Al pasar el puntero el relleno se oscurece, para no perder contraste con su texto. */
   --acento-hover: color-mix(in srgb, var(--acento) 88%, black);
@@ -119,7 +121,7 @@
   --seleccion-texto: #191d23;
 
   /*
-   * Paleta fija de Categorías y Cuentas (el color que guarda la API es el nombre).
+   * Paleta base de Categorías y Cuentas (la API guarda el nombre, o el hex de uno propio).
    * En claro, tonos oscuros; en oscuro, claros: todos pasan 4,5:1 sobre fondo y tarjeta.
    */
   /* Luminosidad a la que se ajustan los colores propios para que se lean (`tonoDe`). */
@@ -160,6 +162,7 @@
   --borde: #7e919f33;
   --ingreso: #8dc2a0;
   --gasto: #e0948c;
+  --aviso: #d6b773;
   --peligro: #a4504a;
   --velo: rgb(0 0 0 / 0.6);
   --sombra: 0 4px 20px -2px rgb(0 0 0 / 0.35);

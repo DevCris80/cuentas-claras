@@ -8,11 +8,11 @@ import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, status
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.errores import conflicto_si_repite
 from cuentas_claras_api.esquemas import Monto
 from cuentas_claras_api.modelos import (
     PRESUPUESTO_UNICO,
@@ -173,19 +173,11 @@ def crear_presupuesto(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "Solo las categorías de gasto pueden tener presupuesto",
         )
-    nombre = categoria.nombre
+    repetido = f"Ya tienes un presupuesto para «{categoria.nombre}»"
     presupuesto = Presupuesto(usuario_id=usuario.id, categoria_id=categoria.id)
     sesion.add(presupuesto)
-    try:
+    with conflicto_si_repite(sesion, PRESUPUESTO_UNICO, repetido):
         sesion.flush()
-    except IntegrityError as error:
-        sesion.rollback()
-        diagnostico = getattr(error.orig, "diag", None)
-        if getattr(diagnostico, "constraint_name", None) != PRESUPUESTO_UNICO:
-            raise
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, f"Ya tienes un presupuesto para «{nombre}»"
-        ) from error
     _fijar_limite(sesion, presupuesto, datos.mes, datos.limite)
     sesion.commit()
     return _leido(presupuesto, _del_mes(sesion, presupuesto, datos.mes)[-1])

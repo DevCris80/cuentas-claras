@@ -7,8 +7,8 @@ import type { components } from '../api/schema'
 import { CampoMonto } from '../componentes/CampoMonto'
 import { Cargando } from '../componentes/Cargando'
 import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
+import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
-import { ESTADOS } from '../componentes/estadosDePresupuesto'
 import { IconoDeCategoria } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -24,10 +24,9 @@ import {
 } from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias } from '../lib/consultas'
-import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
+import { montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
-import { cn } from '../lib/utilidades'
 
 type Presupuesto = components['schemas']['PresupuestoLeido']
 type Categoria = components['schemas']['CategoriaLeida']
@@ -103,28 +102,6 @@ export function Presupuestos() {
   )
 }
 
-function Avance({ de }: { de: components['schemas']['MesDePresupuesto'] }) {
-  const { texto, Icono, color, barra } = ESTADOS[de.estado]
-  return (
-    <div className="space-y-1.5">
-      <p className="text-sm text-secundario tabular-nums">
-        {formatearCOP(de.gastado)} de {formatearCOP(de.limite)}
-      </p>
-      {/* La barra repite lo que ya dice el texto: se oculta a los lectores de pantalla. */}
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-hover">
-        <div
-          className={cn('h-full rounded-full', barra)}
-          style={{ width: `${Math.min(de.porcentaje, 100)}%` }}
-        />
-      </div>
-      <p className={cn('flex items-center gap-1.5 text-sm font-medium', color)}>
-        <Icono className="size-4 shrink-0" aria-hidden="true" />
-        {texto} · {de.porcentaje} %
-      </p>
-    </div>
-  )
-}
-
 function Fila({ presupuesto, categoria }: { presupuesto: Presupuesto; categoria: Categoria }) {
   const consultas = useQueryClient()
   const [editando, setEditando] = useState(false)
@@ -164,7 +141,7 @@ function Fila({ presupuesto, categoria }: { presupuesto: Presupuesto; categoria:
         <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
         <span className="min-w-0 flex-1 break-words font-medium">{categoria.nombre}</span>
       </div>
-      <Avance de={presupuesto} />
+      <AvanceDePresupuesto de={presupuesto} />
       <div className="flex justify-end gap-1">
         <Button
           variant="ghost"
@@ -278,7 +255,7 @@ function Historial({ id, mes }: { id: string; mes: string }) {
           <p className="font-medium">
             {nombreDelMes(anterior.mes)} de {anterior.mes.slice(0, 4)}
           </p>
-          <Avance de={anterior} />
+          <AvanceDePresupuesto de={anterior} />
         </li>
       ))}
     </ul>

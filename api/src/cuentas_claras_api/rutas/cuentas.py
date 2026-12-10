@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import ColorElegido
+from cuentas_claras_api.esquemas import ColorElegido, ColorLeido
 from cuentas_claras_api.modelos import COLOR_POR_DEFECTO, Cuenta, TipoDeCuenta
 from cuentas_claras_api.propios import propio
 from cuentas_claras_api.saldos import Renglon, calcular_saldos, renglones_de
@@ -56,7 +56,7 @@ class CuentaConSaldo(BaseModel):
     tipo: TipoDeCuenta
     saldo_inicial: Decimal
     fecha_saldo_inicial: date
-    color: str
+    color: ColorLeido
     saldo: Decimal
 
 

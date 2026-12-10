@@ -15,7 +15,7 @@ La app adopta un estilo calmado y táctil ("Softly": píldoras, radios grandes, 
 ## Consequences
 
 - Los colores viven solo como variables de tema en `web/src/index.css`; el código no lleva hex sueltos.
-- Hacen falta colores semánticos (ingreso/gasto) que la paleta base no trae, y una paleta fija de ~12 colores para categorías y cuentas.
+- Hacen falta colores semánticos (ingreso/gasto) que la paleta base no trae, y una paleta base de 12 colores para categorías y cuentas, a la que el usuario puede sumar colores propios.
 - `Categoría` gana `color` e `ícono`, y `Cuenta` gana `color`: cambia el esquema, la API y `CONTEXT.md`.
 - Todo monto que se escribe usa `CampoMonto` (punto de miles, coma decimal); `type="number"` queda prohibido para montos.
 - Las fuentes se instalan con la app (`@fontsource`); no se piden a Google Fonts.

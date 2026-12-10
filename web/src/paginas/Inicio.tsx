@@ -4,20 +4,20 @@ import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
+import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
-import { ESTADOS } from '../componentes/estadosDePresupuesto'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
+import { IconoDeCategoria } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
-import { formatearCOP, sumarMontos } from '../lib/dinero'
+import { sumarMontos } from '../lib/dinero'
 import { useAbrirRegistro } from '../lib/estructura'
 import { nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
-import { cn } from '../lib/utilidades'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 type Categoria = components['schemas']['CategoriaLeida']
@@ -176,22 +176,17 @@ function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
       <Card className="overflow-hidden p-0">
         <ul className="divide-y divide-borde">
           {props.alertas.map((alerta) => {
-            const { texto, Icono, color } = ESTADOS[alerta.estado]
+            const categoria = props.categorias.find((c) => c.id === alerta.categoria_id)
             return (
-              <li key={alerta.id} className="flex items-start gap-3 px-4 py-3">
-                <Icono className={cn('mt-0.5 size-5 shrink-0', color)} aria-hidden="true" />
-                <div className="min-w-0">
-                  <p className="font-medium break-words">
-                    {props.categorias.find((c) => c.id === alerta.categoria_id)?.nombre}
-                  </p>
-                  <p className="text-sm text-secundario tabular-nums">
-                    <span className={cn('font-medium', color)}>
-                      {texto} · {alerta.porcentaje} %
-                    </span>{' '}
-                    · {formatearCOP(alerta.gastado)} de {formatearCOP(alerta.limite)}
-                  </p>
-                </div>
-              </li>
+              categoria && (
+                <li key={alerta.id} className="space-y-2 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
+                    <p className="min-w-0 font-medium break-words">{categoria.nombre}</p>
+                  </div>
+                  <AvanceDePresupuesto de={alerta} />
+                </li>
+              )
             )
           })}
         </ul>

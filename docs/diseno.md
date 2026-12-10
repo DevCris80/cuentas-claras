@@ -38,6 +38,7 @@ La paleta base no tiene verde ni rojo, y la app los necesita para ingreso, gasto
 |---|---|---|
 | Ingreso (verde salvia) | `#38714F` | `#8DC2A0` |
 | Gasto (rosa terracota) | `#A4504A` | `#E0948C` |
+| Aviso (ocre, presupuesto cerca del límite) | `#80642A` | `#D6B773` |
 
 Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−`) o flecha. Contraste mínimo 4,5:1 para texto en ambos temas; se valida al implementar.
 
@@ -45,7 +46,7 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 
 - Cada `Categoría` tiene un **color** y un **ícono**; cada `Cuenta` tiene un **color**.
 - El color se elige de una **paleta base de 12 tonos** o se crea uno propio con «+»; al propio se le ajusta la luminosidad según el tema (`tonoDe`) para que se lea en claro y en oscuro. En pantalla se ve solo el color, sin su nombre. Las gráficas de Reportes usan esos mismos colores.
-- La API guarda el nombre del color; el tono vive en `--paleta-<nombre>` de `web/src/index.css`. En claro el tono es oscuro y en oscuro es claro: todos pasan 4,5:1 sobre el fondo y la tarjeta de su tema (y 3,9:1 o más sobre la tarjeta elevada, suficiente para íconos).
+- La API guarda el nombre del color de la paleta, o el hex (`#a1b2c3`) si es propio. El tono de cada nombre vive en `--paleta-<nombre>` de `web/src/index.css`. En claro el tono es oscuro y en oscuro es claro: todos pasan 4,5:1 sobre el fondo y la tarjeta de su tema (y 3,9:1 o más sobre la tarjeta elevada, suficiente para íconos).
 
 | Nombre | Claro | Oscuro |
 |---|---|---|
@@ -120,6 +121,6 @@ Reglas negativas obligatorias al diseñar o construir pantallas:
 
 - **Sin grids uniformes de tarjetas**: nunca poner 4 tarjetas KPI idénticas en fila; variar jerarquía visual, pesos tipográficos y contenedores según la importancia del dato.
 - **Sin copy de relleno**: prohibidos saludos genéricos (*"¡Buenos días!"*), subtítulos vacíos o badges/pills decorativos sin dato real.
-- **Sin controles ad-hoc**: botones, inputs, selects, modales y menús salen de `shadcn/ui` / `Vaul` / `Sonner`, nunca `div`s clickeables ni clases sueltas improvisadas.
+- **Sin controles ad-hoc**: botones, inputs, selects, modales y menús salen de `shadcn/ui` / `Vaul` / `Sonner`, nunca `div`s clickeables ni clases sueltas improvisadas. Única excepción: «+» en el selector de color abre el del sistema (`<input type="color">` oculto), porque `shadcn/ui` no trae uno.
 - **Sin depender solo del color**: todo estado o signo financiero lleva indicador textual, signo (`+`/`−`) o ícono además del color.
 - **Sin gradientes ni glows genéricos**: mantener la paleta pizarra y malva plana y sobria.

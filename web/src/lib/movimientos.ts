@@ -43,13 +43,19 @@ export function useRefrescarMovimientos() {
  */
 export async function guardarConAviso<T>(
   valores: ValoresDeMovimiento,
-  categoria: string,
+  categorias: components['schemas']['CategoriaLeida'][],
   guardar: () => Promise<T>,
 ): Promise<T> {
   if (valores.tipo !== 'gasto') return guardar()
   const mes = valores.fecha
+  // Con tiempo límite: la consulta previa va antes de guardar y no puede retener el gasto.
   const alertas = () =>
-    pedir(api.GET('/presupuestos/alertas', { params: { query: { mes } } })).catch(() => null)
+    pedir(
+      api.GET('/presupuestos/alertas', {
+        params: { query: { mes } },
+        signal: AbortSignal.timeout(2000),
+      }),
+    ).catch(() => null)
   const deLaCategoria = (p: { categoria_id: string }) => p.categoria_id === valores.categoria_id
 
   const antes = await alertas()
@@ -61,6 +67,7 @@ export async function guardarConAviso<T>(
       if (!ahora) return
       const cruce = cruceDeUmbral(antes.find(deLaCategoria)?.estado ?? 'bien', ahora.estado)
       if (!cruce) return
+      const categoria = categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? ''
       const que = cruce === 'excedido' ? 'Superaste el' : 'Estás cerca del'
       toast.warning(`${que} presupuesto de ${categoria} en ${nombreDelMes(mes)}.`, {
         description: `Llevas ${formatearCOP(ahora.gastado)} de ${formatearCOP(ahora.limite)} (${ahora.porcentaje} %).`,

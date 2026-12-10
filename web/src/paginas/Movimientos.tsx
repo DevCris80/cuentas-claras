@@ -364,10 +364,8 @@ function FilaDeMovimiento(props: {
 
   const editar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
-      guardarConAviso(
-        valores,
-        props.categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? '',
-        () => pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
+      guardarConAviso(valores, props.categorias, () =>
+        pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
       ),
     onSuccess: async () => {
       toast.success('Movimiento actualizado.')

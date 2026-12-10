@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.categorias_iniciales import crear_si_es_la_primera_vez
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.esquemas import ColorElegido
+from cuentas_claras_api.errores import conflicto_si_repite
+from cuentas_claras_api.esquemas import ColorElegido, ColorLeido
 from cuentas_claras_api.modelos import (
     CATEGORIA_NOMBRE_UNICO,
     COLOR_POR_DEFECTO,
@@ -49,7 +50,7 @@ class CategoriaLeida(BaseModel):
     id: UUID
     nombre: str
     tipo: TipoDeCategoria
-    color: str
+    color: ColorLeido
     icono: Icono
 
 
@@ -64,17 +65,9 @@ def _guardar(sesion: Session, categoria: Categoria) -> None:
     La unicidad la decide la base de datos (índice único), no una consulta previa:
     así dos peticiones simultáneas no pueden colar un duplicado.
     """
-    nombre, tipo = categoria.nombre, categoria.tipo
-    try:
+    repetida = f"Ya tienes una categoría de {categoria.tipo} llamada «{categoria.nombre}»"
+    with conflicto_si_repite(sesion, CATEGORIA_NOMBRE_UNICO, repetida):
         sesion.commit()
-    except IntegrityError as error:
-        sesion.rollback()
-        diagnostico = getattr(error.orig, "diag", None)
-        if getattr(diagnostico, "constraint_name", None) != CATEGORIA_NOMBRE_UNICO:
-            raise
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, f"Ya tienes una categoría de {tipo} llamada «{nombre}»"
-        ) from error
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=CategoriaLeida)

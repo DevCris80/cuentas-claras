@@ -201,7 +201,15 @@ export function SelectorDeColor({
         <DropdownMenuPrimitive.Item
           aria-label="Agregar un color"
           className={cn(ESTILO_DE_OPCION, 'size-8 justify-center text-secundario')}
-          onSelect={() => selectorDelSistema.current?.click()}
+          onSelect={() => {
+            const campo = selectorDelSistema.current
+            if (!campo) return
+            // El selector abre en el color actual; uno de la paleta se lee de su variable.
+            campo.value = valor.startsWith('#')
+              ? valor
+              : getComputedStyle(campo).getPropertyValue(`--paleta-${valor}`).trim()
+            campo.click()
+          }}
         >
           <Plus className="size-5" />
         </DropdownMenuPrimitive.Item>
@@ -213,7 +221,6 @@ export function SelectorDeColor({
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
-        value={valor.startsWith('#') ? valor : '#808080'}
         onChange={(e) => onCambiar(e.target.value)}
       />
     </>

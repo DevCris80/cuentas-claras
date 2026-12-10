@@ -23,21 +23,9 @@ import {
 
 import type { components } from '../api/schema'
 
+type ColorDePaleta = components['schemas']['Color']
 /** El nombre de un color de la paleta, o uno propio en hex (`#a1b2c3`). */
-export type Color = string
-type ColorDePaleta =
-  | 'pizarra'
-  | 'malva'
-  | 'salvia'
-  | 'terracota'
-  | 'ocre'
-  | 'lavanda'
-  | 'ciruela'
-  | 'musgo'
-  | 'cielo'
-  | 'durazno'
-  | 'petroleo'
-  | 'grafito'
+export type Color = ColorDePaleta | (string & {})
 export type Icono = components['schemas']['Icono']
 
 /** La paleta base, en el orden en que se ofrece. El tono de cada uno vive en `index.css`. */

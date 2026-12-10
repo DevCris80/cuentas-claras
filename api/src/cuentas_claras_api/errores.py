@@ -4,11 +4,15 @@ FastAPI y Pydantic los redactan en inglés; la pantalla muestra el `msg` tal cua
 que aquí se reescribe conservando la forma estándar del cuerpo (`detail: [{type, loc, msg}]`).
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
-from fastapi import Request, status
+from fastapi import HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 # Cómo se le nombra al usuario un campo cuyo nombre técnico no se lee bien.
 _NOMBRES = {
@@ -72,3 +76,16 @@ async def validacion_en_espanol(_: Request, error: Exception) -> JSONResponse:
             }
         )
     return JSONResponse({"detail": detalle}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+
+
+@contextmanager
+def conflicto_si_repite(sesion: Session, restriccion: str, mensaje: str) -> Iterator[None]:
+    """409 con `mensaje` si lo que se guarda dentro choca con la restricción única `restriccion`."""
+    try:
+        yield
+    except IntegrityError as error:
+        sesion.rollback()
+        diagnostico = getattr(error.orig, "diag", None)
+        if getattr(diagnostico, "constraint_name", None) != restriccion:
+            raise
+        raise HTTPException(status.HTTP_409_CONFLICT, mensaje) from error

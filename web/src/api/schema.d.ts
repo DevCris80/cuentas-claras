@@ -401,7 +401,7 @@ export interface components {
             nombre: string;
             tipo: components["schemas"]["TipoDeCategoria"];
             /** Color */
-            color: string;
+            color: components["schemas"]["Color"] | string;
             icono: components["schemas"]["Icono"];
         };
         /** CategoriaNueva */
@@ -417,6 +417,14 @@ export interface components {
             /** @default etiqueta */
             icono: components["schemas"]["Icono"];
         };
+        /**
+         * Color
+         * @description Paleta base de `Categoría`s y `Cuenta`s (`docs/diseno.md`).
+         *
+         *     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
+         * @enum {string}
+         */
+        Color: "pizarra" | "malva" | "salvia" | "terracota" | "ocre" | "lavanda" | "ciruela" | "musgo" | "cielo" | "durazno" | "petroleo" | "grafito";
         /** CuentaConSaldo */
         CuentaConSaldo: {
             /**
@@ -435,7 +443,7 @@ export interface components {
              */
             fecha_saldo_inicial: string;
             /** Color */
-            color: string;
+            color: components["schemas"]["Color"] | string;
             /** Saldo */
             saldo: string;
         };
@@ -735,7 +743,7 @@ export interface components {
             /** Nombre */
             nombre: string;
             /** Color */
-            color: string;
+            color: components["schemas"]["Color"] | string;
             icono: components["schemas"]["Icono"];
             /** Total */
             total: string;
