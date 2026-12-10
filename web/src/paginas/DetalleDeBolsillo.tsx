@@ -41,7 +41,7 @@ export function DetalleDeBolsillo() {
   const [editando, setEditando] = useState(false)
   const [cerrando, setCerrando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
-  const [recargaPorEliminar, setRecargaPorEliminar] = useState<string | null>(null)
+  const [recargaPorEliminar, setRecargaPorEliminar] = useState<components['schemas']['RecargaLeida'] | null>(null)
 
   const editar = useMutation({
     mutationFn: ({ nombre, color, cuenta_ids }: CamposDeBolsillo) =>
@@ -172,7 +172,7 @@ export function DetalleDeBolsillo() {
                           variant="ghost-destructive"
                           size="sm"
                           aria-label={`Eliminar la recarga del ${formatearFecha(recarga.fecha)}`}
-                          onClick={() => setRecargaPorEliminar(recarga.id)}
+                          onClick={() => setRecargaPorEliminar(recarga)}
                         >
                           Eliminar
                         </Button>
@@ -239,9 +239,18 @@ export function DetalleDeBolsillo() {
             onCambiarAbierto={(abierto) => !abierto && setRecargaPorEliminar(null)}
             titulo="¿Eliminar la recarga?"
             eliminando={eliminarRecarga.isPending}
-            onConfirmar={() => recargaPorEliminar && eliminarRecarga.mutate(recargaPorEliminar)}
+            onConfirmar={() => recargaPorEliminar && eliminarRecarga.mutate(recargaPorEliminar.id)}
           >
-            El cupo de este ciclo baja en ese monto.
+            {recargaPorEliminar && (
+              <>
+                Recarga de{' '}
+                <strong className="text-texto">
+                  {formatearCOP(Number(recargaPorEliminar.monto))}
+                </strong>
+                , del {formatearFecha(recargaPorEliminar.fecha)}. El cupo de este ciclo baja en
+                ese monto. No se puede deshacer.
+              </>
+            )}
           </ConfirmarEliminacion>
 
           <ConfirmarEliminacion

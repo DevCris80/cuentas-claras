@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from cuentas_claras_api.comun.peticiones import ColorElegido, Monto
+from cuentas_claras_api.comun.peticiones import ColorElegido, Monto, exigir_no_nulo
 from cuentas_claras_api.comun.tablas import COLOR_POR_DEFECTO
 
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -33,12 +33,7 @@ class BolsilloEditado(BaseModel):
     color: ColorElegido | None = None
     cuenta_ids: list[UUID] | None = None
 
-    @field_validator("nombre", "color", "cuenta_ids", mode="after")
-    @classmethod
-    def _sin_nulos(cls, valor: object) -> object:
-        if valor is None:
-            raise ValueError("No puede ser nulo")
-        return valor
+    _sin_nulos = field_validator("nombre", "color", "cuenta_ids")(exigir_no_nulo)
 
 
 class RecargaNueva(BaseModel):

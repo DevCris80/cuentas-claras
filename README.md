@@ -16,7 +16,8 @@ y las decisiones en [`docs/adr/`](docs/adr/).
 ### La API por dentro
 
 `api/src/cuentas_claras_api/` tiene una carpeta por concepto del dominio (`cuentas/`,
-`categorias/`, `movimientos/`, `transferencias/`, `presupuestos/`, `metas/`, `reportes/`), y
+`categorias/`, `movimientos/`, `transferencias/`, `presupuestos/`, `metas/`,
+`bolsillos/`, `deudas/`, `reportes/`), y
 en cada una los mismos archivos:
 
 | Archivo | Qué tiene |

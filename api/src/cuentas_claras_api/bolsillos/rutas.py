@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
 from cuentas_claras_api.bolsillos import calculo
+from cuentas_claras_api.bolsillos.consultas import ciclo_actual
 from cuentas_claras_api.bolsillos.peticiones import (
     BolsilloEditado,
     BolsilloNuevo,
@@ -38,12 +39,6 @@ def _bolsillo_del_usuario(
     )
 
 
-def _ciclo_actual(sesion: Session, bolsillo: Bolsillo) -> Ciclo:
-    return sesion.scalars(
-        sa.select(Ciclo).where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_(None))
-    ).one()
-
-
 def _resumen(sesion: Session, ciclo: Ciclo) -> CicloLeido:
     recargas = sesion.scalars(sa.select(Recarga.monto).where(Recarga.ciclo_id == ciclo.id))
     gastos = sesion.execute(
@@ -67,7 +62,7 @@ def _leido(sesion: Session, bolsillo: Bolsillo) -> BolsilloLeido:
         categoria_id=bolsillo.categoria_id,
         color=bolsillo.color,
         cuenta_ids=list(cuenta_ids),
-        ciclo=_resumen(sesion, _ciclo_actual(sesion, bolsillo)),
+        ciclo=_resumen(sesion, ciclo_actual(sesion, bolsillo.id)),
     )
 
 
@@ -150,7 +145,10 @@ def listar_bolsillos(usuario: UsuarioActual, sesion: Sesion) -> list[BolsilloLei
 def listar_alertas_de_bolsillos(usuario: UsuarioActual, sesion: Sesion) -> list[BolsilloLeido]:
     """Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos."""
     en_alerta = [
-        b for b in listar_bolsillos(usuario, sesion) if b.ciclo.estado != EstadoDeCiclo.BIEN
+        b
+        for b in listar_bolsillos(usuario, sesion)
+        # Sin cupo ni gastos es un `Bolsillo` por estrenar, no uno agotado.
+        if b.ciclo.estado != EstadoDeCiclo.BIEN and (b.ciclo.cupo or b.ciclo.consumido)
     ]
     return sorted(en_alerta, key=lambda b: b.ciclo.porcentaje, reverse=True)
 
@@ -166,7 +164,7 @@ def leer_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> 
     )
     recargas = sesion.scalars(
         sa.select(Recarga)
-        .where(Recarga.ciclo_id == _ciclo_actual(sesion, bolsillo).id)
+        .where(Recarga.ciclo_id == ciclo_actual(sesion, bolsillo.id).id)
         .order_by(Recarga.fecha.desc(), Recarga.fecha_creacion.desc())
     )
     return BolsilloDetalle(
@@ -206,7 +204,7 @@ def recargar_bolsillo(
     """Amplía el cupo del `Ciclo` actual."""
     # Bloqueado: una recarga no puede colarse en un `Ciclo` que otra petición está cerrando.
     bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id, bloquear=True)
-    _recargar(sesion, _ciclo_actual(sesion, bolsillo), datos)
+    _recargar(sesion, ciclo_actual(sesion, bolsillo.id), datos)
     sesion.commit()
     return _leido(sesion, bolsillo)
 
@@ -218,7 +216,7 @@ def eliminar_recarga(
     """Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas."""
     bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id, bloquear=True)
     recarga = sesion.get(Recarga, recarga_id)
-    if recarga is None or recarga.ciclo_id != _ciclo_actual(sesion, bolsillo).id:
+    if recarga is None or recarga.ciclo_id != ciclo_actual(sesion, bolsillo.id).id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "La recarga no está en el ciclo actual")
     if recarga.movimiento_id is not None:
         raise HTTPException(
@@ -238,7 +236,7 @@ def cerrar_ciclo(
     Con `arrastrar`, lo disponible (sobrante o faltante) pasa al nuevo.
     """
     bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id, bloquear=True)
-    actual = _ciclo_actual(sesion, bolsillo)
+    actual = ciclo_actual(sesion, bolsillo.id)
     if datos.fecha_cierre < actual.fecha_inicio:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -247,13 +245,21 @@ def cerrar_ciclo(
     actual.fecha_cierre = datos.fecha_cierre
     # Antes de insertar el nuevo: solo puede haber un `Ciclo` abierto por `Bolsillo`.
     sesion.flush()
-    sesion.add(
-        Ciclo(
-            usuario_id=usuario.id,
-            bolsillo_id=bolsillo.id,
-            fecha_inicio=datos.fecha_cierre + timedelta(days=1),
-            arrastre=_resumen(sesion, actual).disponible if datos.arrastrar else calculo.CERO,
-        )
+    nuevo = Ciclo(
+        usuario_id=usuario.id,
+        bolsillo_id=bolsillo.id,
+        fecha_inicio=datos.fecha_cierre + timedelta(days=1),
+        arrastre=calculo.CERO,
     )
+    sesion.add(nuevo)
+    sesion.flush()
+    # Cerrando con fecha pasada, las recargas posteriores son del `Ciclo` nuevo, como los gastos.
+    sesion.execute(
+        sa.update(Recarga)
+        .where(Recarga.ciclo_id == actual.id, Recarga.fecha > datos.fecha_cierre)
+        .values(ciclo_id=nuevo.id)
+    )
+    if datos.arrastrar:
+        nuevo.arrastre = _resumen(sesion, actual).disponible
     sesion.commit()
     return _leido(sesion, bolsillo)

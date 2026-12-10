@@ -13,7 +13,7 @@ from pydantic import (
     field_validator,
 )
 
-from cuentas_claras_api.comun.peticiones import ColorElegido, Descripcion, Monto
+from cuentas_claras_api.comun.peticiones import ColorElegido, Descripcion, Monto, exigir_no_nulo
 from cuentas_claras_api.comun.tablas import COLOR_POR_DEFECTO
 
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -22,12 +22,6 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 def _distinto_de_cero(valor: Decimal) -> Decimal:
     if valor == 0:
         raise ValueError("El monto no puede ser cero")
-    return valor
-
-
-def _exigir_no_nulo(valor: object) -> object:
-    if valor is None:
-        raise ValueError("No puede ser nulo")
     return valor
 
 
@@ -53,10 +47,7 @@ class MetaEditada(BaseModel):
     fecha_objetivo: date | None = None
     color: ColorElegido | None = None
 
-    @field_validator("nombre", "monto_objetivo", "color", mode="after")
-    @classmethod
-    def _sin_nulos(cls, valor: object) -> object:
-        return _exigir_no_nulo(valor)
+    _sin_nulos = field_validator("nombre", "monto_objetivo", "color")(exigir_no_nulo)
 
 
 class AbonoNuevo(BaseModel):
@@ -72,7 +63,4 @@ class AbonoEditado(BaseModel):
     fecha: date | None = None
     nota: Descripcion | None = None
 
-    @field_validator("monto", "fecha", "nota", mode="after")
-    @classmethod
-    def _sin_nulos(cls, valor: object) -> object:
-        return _exigir_no_nulo(valor)
+    _sin_nulos = field_validator("monto", "fecha", "nota")(exigir_no_nulo)

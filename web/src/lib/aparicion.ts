@@ -7,6 +7,7 @@
 const CON_PARAMETRO = [
   { patron: /^\/cuentas\/[^/]+$/, pantalla: '/cuentas/:id' },
   { patron: /^\/planear\/metas\/[^/]+$/, pantalla: '/planear/metas/:metaId' },
+  { patron: /^\/planear\/bolsillos\/[^/]+$/, pantalla: '/planear/bolsillos/:id' },
 ]
 
 /** La pantalla a la que lleva una ruta: el detalle de cualquier cuenta es una sola. */

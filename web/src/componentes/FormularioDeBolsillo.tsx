@@ -2,7 +2,6 @@ import { type FormEvent, useId, useState } from 'react'
 
 import type { components } from '../api/schema'
 import { useCuentas } from '../lib/consultas'
-import { montoParaAPI } from '../lib/dinero'
 import type { Color } from '../lib/paleta'
 import { CampoMonto } from './CampoMonto'
 import { NombreDeCuenta, SelectorDeColor } from './Paleta'
@@ -131,13 +130,7 @@ export function FormularioDeBolsillo(props: {
         </Button>
         <Button
           type="submit"
-          disabled={
-            props.enviando ||
-            !valores.nombre.trim() ||
-            !valores.categoria_id ||
-            // Vacía o cero es «sin recarga inicial»; lo demás tiene que ser un monto.
-            Number(montoParaAPI(valores.recarga_inicial)) < 0
-          }
+          disabled={props.enviando || !valores.nombre.trim() || !valores.categoria_id}
         >
           {props.enviando ? 'Guardando…' : props.textoDeGuardar}
         </Button>

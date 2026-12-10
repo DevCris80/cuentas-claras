@@ -14,6 +14,8 @@ type Cuenta = components['schemas']['CuentaConSaldo']
 /** «¿Registrar cuota de manejo?»: registrarla como gasto u omitirla hasta el siguiente corte. */
 export function CuotaDeManejo({ cuenta }: { cuenta: Cuenta }) {
   const [abierto, setAbierto] = useState(false)
+  // shortcut: se pierde al salir de la pantalla; si pasa, marcar el corte en la misma petición del gasto.
+  const [registrado, setRegistrado] = useState(false)
   const consultas = useQueryClient()
   const { corte, cuota_de_manejo: cuota } = cuenta.deuda ?? {}
   const atender = useMutation({
@@ -32,18 +34,24 @@ export function CuotaDeManejo({ cuenta }: { cuenta: Cuenta }) {
 
   return (
     <div className="space-y-2">
-      <p className="font-medium break-words">¿Registrar cuota de manejo de {formatearCOP(cuota)}?</p>
+      <p className="font-medium break-words">
+        {registrado
+          ? 'La cuota de manejo ya quedó registrada. Falta quitar este aviso.'
+          : `¿Registrar cuota de manejo de ${formatearCOP(cuota)}?`}
+      </p>
       <div className="flex gap-2">
-        <Button size="sm" onClick={() => setAbierto(true)} disabled={atender.isPending}>
-          Registrar
-        </Button>
+        {!registrado && (
+          <Button size="sm" onClick={() => setAbierto(true)} disabled={atender.isPending}>
+            Registrar
+          </Button>
+        )}
         <Button
           size="sm"
           variant="secondary"
           onClick={() => atender.mutate()}
           disabled={atender.isPending}
         >
-          Omitir
+          {registrado ? 'Quitar aviso' : 'Omitir'}
         </Button>
       </div>
       <RegistroDeMovimiento
@@ -54,7 +62,10 @@ export function CuotaDeManejo({ cuenta }: { cuenta: Cuenta }) {
           monto: montoDesdeAPI(cuota),
           descripcion: 'Cuota de manejo',
         }}
-        onRegistrado={() => atender.mutate()}
+        onRegistrado={() => {
+          setRegistrado(true)
+          atender.mutate()
+        }}
       />
     </div>
   )

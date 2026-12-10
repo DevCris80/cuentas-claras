@@ -535,3 +535,21 @@ def test_solo_un_ingreso_recarga_y_solo_un_bolsillo_propio(
     assert [r.status_code for r in intentos] == [422] * len(intentos)
     assert cliente.get("/movimientos").json() == []
     assert _leer(cliente_de_otro, ajeno)["recargas"] == []
+
+
+def test_cerrar_con_fecha_pasada_lleva_las_recargas_posteriores_al_ciclo_nuevo(
+    cliente: TestClient,
+):
+    bolsillo = _bolsillo(cliente, _categoria(cliente))["id"]
+    _recargar(cliente, bolsillo, "200000")  # fechada el 5 de marzo
+
+    nuevo = _cerrar(cliente, bolsillo, fecha_cierre="2026-03-04", arrastrar=True)["ciclo"]
+
+    assert (nuevo["arrastre"], nuevo["recargado"]) == ("0.00", "200000.00")
+    assert _leer(cliente, bolsillo)["historial"][0]["cupo"] == "0.00"
+
+
+def test_un_bolsillo_sin_cupo_ni_gastos_no_es_alerta(cliente: TestClient):
+    _bolsillo(cliente, _categoria(cliente))
+
+    assert cliente.get("/bolsillos/alertas").json() == []

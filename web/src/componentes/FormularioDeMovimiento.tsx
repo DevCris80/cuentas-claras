@@ -319,7 +319,7 @@ export function FormularioDeMovimiento(props: {
       {recargables.length > 0 && (
         <SelectorDeBolsillo
           id={`${id}-recarga`}
-          etiqueta="Recargar Bolsillo"
+          etiqueta="Recargar bolsillo"
           bolsillos={recargables}
           valor={recargaId ?? null}
           onCambiar={(bolsillo) => cambiar({ recarga_bolsillo_id: bolsillo ?? undefined })}

@@ -7,6 +7,14 @@ from pydantic import Field, StringConstraints
 
 from cuentas_claras_api.comun.tablas import Color
 
+
+def exigir_no_nulo(valor: object) -> object:
+    """Para campos que se pueden omitir al editar, pero no mandar en `null`."""
+    if valor is None:
+        raise ValueError("No puede ser nulo")
+    return valor
+
+
 # Montos en COP, con el mismo tamaño que la columna `Numeric(14, 2)`. Siempre positivos:
 # en una `Transferencia` el sentido lo dan la `Cuenta` origen y la destino, no el signo.
 Monto = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]

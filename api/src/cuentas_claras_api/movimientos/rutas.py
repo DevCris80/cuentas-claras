@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
-from cuentas_claras_api.bolsillos.tablas import Bolsillo, Ciclo, Recarga
+from cuentas_claras_api.bolsillos.consultas import ciclo_actual
+from cuentas_claras_api.bolsillos.tablas import Bolsillo, Recarga
 from cuentas_claras_api.categorias.tablas import (
     Categoria,
     TipoDeCategoria,
@@ -85,9 +86,7 @@ def _recargar(sesion: Session, usuario: Usuario, ingreso: Movimiento, bolsillo_i
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo a recargar no existe"
         )
-    ciclo_id = sesion.scalars(
-        select(Ciclo.id).where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_(None))
-    ).one()
+    ciclo_id = ciclo_actual(sesion, bolsillo.id).id
     # El `Movimiento` tiene que existir antes que la recarga que apunta a él.
     sesion.flush()
     sesion.add(
