@@ -4,7 +4,7 @@ Identidad visual de la app. Los colores y las reglas de aquí son la fuente de v
 
 ## Dirección
 
-Estilo "Softly": calmado, táctil y sobrio, como una sala de estar digital. Píldoras, radios grandes (2 a 4 rem en contenedores), sombras suaves (`0 4px 20px -2px rgba(0,0,0,0.05)`), grano sutil y movimiento lento. Se usa en móvil y en PC.
+Estilo "Softly": calmado, táctil y sobrio, como una sala de estar digital. Píldoras, esquinas redondeadas sin exagerar (1,25 a 1,5 rem en contenedores: más tapa el contenido de las filas), sombras suaves (`0 4px 20px -2px rgba(0,0,0,0.05)`), grano sutil y movimiento lento. Se usa en móvil y en PC.
 
 - **Tipografía**: Outfit para todo (títulos con tracking `-0.025em`, solo minúsculas tipo oración). Instalada con `@fontsource`, sin pedidos a Google Fonts.
 - **Grano**: capa fija sobre toda la app, estática, `feTurbulence` (baseFrequency 0.65), `mix-blend-mode: overlay`, opacidad 0.10–0.15 (no el 0.35 del diseño original: ensucia los números), `pointer-events: none`.
