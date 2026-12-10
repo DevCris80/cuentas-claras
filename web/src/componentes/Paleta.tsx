@@ -1,7 +1,14 @@
-import { Check } from 'lucide-react'
-import { createElement, type CSSProperties } from 'react'
+import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import { Check, ChevronDown } from 'lucide-react'
+import { createElement, type CSSProperties, type ReactNode } from 'react'
 
-import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+import { Button } from './ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu'
 import { type Color, COLORES, dibujoDe, type Icono, ICONOS, tonoDe } from '@/lib/paleta'
 import { cn } from '@/lib/utilidades'
 
@@ -91,6 +98,45 @@ export function NombreDeCuenta({
   )
 }
 
+/** Desplegable con una cuadrícula de círculos pequeños: cerrado ocupa una sola línea. */
+function SelectorEnCuadricula(props: {
+  etiqueta: string
+  valor: string
+  elegido: string
+  muestra: ReactNode
+  onCambiar: (valor: string) => void
+  children: ReactNode
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="secondary"
+          type="button"
+          className="w-full min-w-0 justify-start"
+          aria-label={`${props.etiqueta}: ${props.elegido}`}
+        >
+          {props.muestra}
+          <span className="min-w-0 flex-1 truncate text-left">{props.elegido}</span>
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" aria-label={props.etiqueta}>
+        <DropdownMenuRadioGroup
+          value={props.valor}
+          onValueChange={props.onCambiar}
+          className="grid grid-cols-6 gap-1 p-1"
+        >
+          {props.children}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+const ESTILO_DE_CIRCULO =
+  'flex size-8 cursor-pointer items-center justify-center rounded-full outline-none focus:bg-hover focus:ring-2 focus:ring-acento/40'
+
 /** Elige un color de la paleta fija (no hay selector libre). */
 export function SelectorDeColor({
   valor,
@@ -102,30 +148,31 @@ export function SelectorDeColor({
   etiqueta?: string
 }) {
   return (
-    <ToggleGroup
-      type="single"
-      value={valor}
-      aria-label={etiqueta}
-      className="grid w-full grid-cols-6 gap-1.5 p-1.5"
-      onValueChange={(nuevo) => nuevo && onCambiar(nuevo as Color)}
+    <SelectorEnCuadricula
+      etiqueta={etiqueta}
+      valor={valor}
+      elegido={COLORES.find((c) => c.valor === valor)?.nombre ?? valor}
+      muestra={<PuntoDeColor color={valor} className="size-4" />}
+      onCambiar={(nuevo) => onCambiar(nuevo as Color)}
     >
       {COLORES.map((color) => (
-        <ToggleGroupItem
+        <DropdownMenuPrimitive.RadioItem
           key={color.valor}
           value={color.valor}
+          textValue={color.nombre}
           aria-label={color.nombre}
           title={color.nombre}
-          className="aspect-square h-auto p-0 data-[state=on]:bg-tarjeta"
+          className={ESTILO_DE_CIRCULO}
         >
           <span
-            className="flex size-7 items-center justify-center rounded-full text-tarjeta"
+            className="flex size-5 items-center justify-center rounded-full text-tarjeta"
             style={{ backgroundColor: tonoDe(color.valor) }}
           >
-            {valor === color.valor && <Check className="size-4" strokeWidth={3} />}
+            {valor === color.valor && <Check className="size-3" strokeWidth={3} />}
           </span>
-        </ToggleGroupItem>
+        </DropdownMenuPrimitive.RadioItem>
       ))}
-    </ToggleGroup>
+    </SelectorEnCuadricula>
   )
 }
 
@@ -142,36 +189,31 @@ export function SelectorDeIcono({
   color: Color
   onCambiar: (icono: Icono) => void
 }) {
-  // El aro va con `inset-ring` y no con un `boxShadow` en línea: este taparía el aro de
-  // foco, que también es una sombra.
-  const elegido = {
-    '--tono': tonoDe(color),
-    color: tonoDe(color),
-    backgroundColor: `color-mix(in srgb, ${tonoDe(color)} 16%, var(--tarjeta))`,
-  } as CSSProperties
   return (
-    <ToggleGroup
-      type="single"
-      value={valor}
-      aria-label="Ícono"
-      className="grid w-full grid-cols-8 gap-1 p-1.5 max-[380px]:grid-cols-4"
-      onValueChange={(nuevo) => nuevo && onCambiar(nuevo as Icono)}
+    <SelectorEnCuadricula
+      etiqueta="Ícono"
+      valor={valor}
+      elegido={ICONOS.find((i) => i.valor === valor)?.nombre ?? valor}
+      muestra={<IconoDeCategoria color={color} icono={valor} className="size-7" />}
+      onCambiar={(nuevo) => onCambiar(nuevo as Icono)}
     >
       {ICONOS.map(({ valor: icono, nombre, Dibujo }) => (
-        <ToggleGroupItem
+        <DropdownMenuPrimitive.RadioItem
           key={icono}
           value={icono}
+          textValue={nombre}
           aria-label={nombre}
           title={nombre}
+          // `inset-ring` y no un `boxShadow` en línea: este taparía el aro de foco.
           className={cn(
-            'aspect-square h-auto p-0',
-            valor === icono && 'inset-ring-2 inset-ring-(--tono)',
+            ESTILO_DE_CIRCULO,
+            valor === icono ? 'inset-ring-2 inset-ring-current' : 'text-secundario',
           )}
-          style={valor === icono ? elegido : undefined}
+          style={valor === icono ? fondoDe(color) : undefined}
         >
-          <Dibujo className="size-5" />
-        </ToggleGroupItem>
+          <Dibujo className="size-4" />
+        </DropdownMenuPrimitive.RadioItem>
       ))}
-    </ToggleGroup>
+    </SelectorEnCuadricula>
   )
 }

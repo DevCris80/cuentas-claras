@@ -133,13 +133,15 @@ function FormularioDeCategoria({ usados }: { usados: Color[] }) {
             ))}
           </ToggleGroup>
         </div>
-        <div>
-          <p className="mb-1 text-sm font-medium text-secundario">Color</p>
-          <SelectorDeColor valor={colorElegido} onCambiar={setColor} />
-        </div>
-        <div>
-          <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
-          <SelectorDeIcono valor={icono} color={colorElegido} onCambiar={setIcono} />
+        <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0">
+            <p className="mb-1 text-sm font-medium text-secundario">Color</p>
+            <SelectorDeColor valor={colorElegido} onCambiar={setColor} />
+          </div>
+          <div className="min-w-0">
+            <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
+            <SelectorDeIcono valor={icono} color={colorElegido} onCambiar={setIcono} />
+          </div>
         </div>
         <Button className="w-full" type="submit" disabled={crear.isPending || nombre.trim() === ''}>
           {crear.isPending ? 'Creando…' : 'Crear categoría'}
@@ -237,17 +239,19 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
               onChange={(e) => setNombre(e.target.value)}
             />
           </div>
-          <div>
-            <p className="mb-1 text-sm font-medium text-secundario">Color</p>
-            <SelectorDeColor
-              valor={color}
-              onCambiar={setColor}
-              etiqueta={`Color de ${categoria.nombre}`}
-            />
-          </div>
-          <div>
-            <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
-            <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="min-w-0">
+              <p className="mb-1 text-sm font-medium text-secundario">Color</p>
+              <SelectorDeColor
+                valor={color}
+                onCambiar={setColor}
+                etiqueta={`Color de ${categoria.nombre}`}
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="mb-1 text-sm font-medium text-secundario">Ícono</p>
+              <SelectorDeIcono valor={icono} color={color} onCambiar={setIcono} />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Button
