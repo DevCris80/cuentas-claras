@@ -6,7 +6,7 @@ Identidad visual de la app. Los colores y las reglas de aquí son la fuente de v
 
 Estilo "Softly": calmado, táctil y sobrio, como una sala de estar digital. Píldoras, radios grandes (2 a 4 rem en contenedores), sombras suaves (`0 4px 20px -2px rgba(0,0,0,0.05)`), grano sutil y movimiento lento. Se usa en móvil y en PC.
 
-- **Tipografía**: Outfit para todo (títulos con tracking `-0.025em`, solo minúsculas tipo oración). Reenie Beanie solo para acentos pequeños, como mensajes de estados vacíos. Ambas instaladas con `@fontsource`, sin pedidos a Google Fonts.
+- **Tipografía**: Outfit para todo (títulos con tracking `-0.025em`, solo minúsculas tipo oración). Instalada con `@fontsource`, sin pedidos a Google Fonts.
 - **Grano**: capa fija sobre toda la app, estática, `feTurbulence` (baseFrequency 0.65), `mix-blend-mode: overlay`, opacidad 0.10–0.15 (no el 0.35 del diseño original: ensucia los números), `pointer-events: none`.
 - **Movimiento**: aparición suave (sube 30px con `top`, no con `transform`, que movería las manchas `fixed` del inicio; opacidad 0 → 1, 0.8 s) de la pantalla entera, solo la primera vez que se abre cada pantalla en la sesión (volver a ella no la repite; el detalle de cualquier cuenta cuenta como una sola pantalla: `lib/aparicion.ts` y `componentes/Aparicion.tsx`). Nunca fila por fila en listas largas. Manchas de fondo difuminadas flotando (6 s, ±10px) solo en la pantalla de inicio. Saldos y totales cambian con `NumberFlow` (`MontoAnimado`). Todo se desactiva con `prefers-reduced-motion`: la regla global de `index.css` y `NumberFlow` por sí solo.
 - **Fuera de alcance por ahora**: landing page (testimonios, lista de espera, preguntas frecuentes). Es la Fase 6 del roadmap.
@@ -111,7 +111,7 @@ Lo que comparten las pantallas, para que las de la Fase 2 sigan igual:
 - **Eliminar** siempre pregunta antes (`ConfirmarEliminacion`), con lo que se va a borrar y "No se puede deshacer".
 - **Avisos**: confirmaciones y errores de guardar van en toasts de Sonner. Solo quedan en la pantalla los errores de un campo (junto al campo, `role="alert"`) y el error al cargar una pantalla (`Alert`).
 - **Carga**: esqueletos con la forma de lo que va a llegar (`Cargando`: lista, tarjetas, formulario, inicio, cuenta o reporte), que asoman tras 0,25 s para no parpadear si la API responde rápido. Nunca un "Cargando…" suelto.
-- **Vacíos**: `EstadoVacio`, con el acento manuscrito de Reenie Beanie y, cuando hay algo que hacer, el botón para hacerlo (crear la primera cuenta, limpiar los filtros...).
+- **Vacíos**: `EstadoVacio`, con el mensaje en Outfit y, cuando hay algo que hacer, el botón para hacerlo (crear la primera cuenta, limpiar los filtros...).
 - **Listas**: una tarjeta con filas separadas por un borde; cada fila lleva el ícono o el punto de color, el nombre y el monto con signo. Las acciones van como botones `ghost` pequeños; en las filas de `Movimiento` (`MovimientoEnLista`), que en el celular necesitan todo el ancho para sus detalles, van en un menú «⋯». Un selector cerrado muestra su valor en una sola línea, cortado si no cabe.
 
 ## Restricciones anti-slop

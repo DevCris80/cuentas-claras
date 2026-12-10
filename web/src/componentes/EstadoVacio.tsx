@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utilidades'
 
-/** Mensaje de estado vacío con el acento manuscrito de Reenie Beanie y, si hace falta, una acción. */
+/** Mensaje de estado vacío y, si hace falta, una acción. */
 export function EstadoVacio({
   children,
   accion,
@@ -19,7 +19,7 @@ export function EstadoVacio({
         className,
       )}
     >
-      <p className="font-acento text-2xl leading-snug text-secundario">{children}</p>
+      <p className="text-lg leading-snug text-secundario">{children}</p>
       {accion ? <div className="mt-3">{accion}</div> : null}
     </div>
   )

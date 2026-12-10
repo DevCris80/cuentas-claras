@@ -6,7 +6,6 @@
 
 @theme {
   --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
-  --font-acento: 'Reenie Beanie', 'Outfit', cursive;
 
   /* Radios grandes, al estilo Softly: los contenedores van de 2 a 4 rem. */
   --radius-sm: 0.75rem;
