@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
+import { type ReactNode, useId } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
+import { AvanceDeBolsillo } from '../componentes/AvanceDeBolsillo'
 import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
-import { IconoDeCategoria } from '../componentes/Paleta'
+import { IconoDeCategoria, PuntoDeColor } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -24,6 +26,7 @@ type Categoria = components['schemas']['CategoriaLeida']
 type Movimiento = components['schemas']['MovimientoLeido']
 type Resumen = components['schemas']['Resumen']
 type Presupuesto = components['schemas']['PresupuestoLeido']
+type Bolsillo = components['schemas']['BolsilloLeido']
 
 /** Cuántos Movimientos recientes se ven en el inicio; el resto está en Movimientos. */
 const RECIENTES = 5
@@ -61,10 +64,27 @@ export function Inicio() {
     refetchOnMount: 'always',
   })
 
+  const bolsillos = useQuery({
+    queryKey: [...CLAVES.bolsillos, 'alertas'],
+    queryFn: () => pedir(api.GET('/bolsillos/alertas')),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+
   const error =
-    cuentas.error ?? categorias.error ?? resumen.error ?? movimientos.error ?? alertas.error
+    cuentas.error ??
+    categorias.error ??
+    resumen.error ??
+    movimientos.error ??
+    alertas.error ??
+    bolsillos.error
   const listo =
-    cuentas.data && categorias.data && resumen.data && movimientos.data && alertas.data
+    cuentas.data &&
+    categorias.data &&
+    resumen.data &&
+    movimientos.data &&
+    alertas.data &&
+    bolsillos.data
 
   return (
     <section className="isolate">
@@ -98,6 +118,7 @@ export function Inicio() {
             {alertas.data.length > 0 && (
               <Alertas alertas={alertas.data} categorias={categorias.data} />
             )}
+            {bolsillos.data.length > 0 && <AlertasDeBolsillos bolsillos={bolsillos.data} />}
             <MesEnCurso resumen={resumen.data} />
           </div>
           <Recientes
@@ -184,35 +205,72 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
 /** Los Presupuestos del mes al 80 % o más. Sin ninguno, la sección no existe. */
 function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
   return (
-    <section aria-labelledby="titulo-alertas">
+    <SeccionDeAlertas
+      titulo="Presupuestos por revisar"
+      ruta="/planear"
+      enlace="Ver presupuestos"
+    >
+      {props.alertas.map((alerta) => {
+        const categoria = props.categorias.find((c) => c.id === alerta.categoria_id)
+        return (
+          categoria && (
+            <li key={alerta.id} className="space-y-2 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
+                <p className="min-w-0 font-medium break-words">{categoria.nombre}</p>
+              </div>
+              <AvanceDePresupuesto de={alerta} />
+            </li>
+          )
+        )
+      })}
+    </SeccionDeAlertas>
+  )
+}
+
+/** Los Bolsillos cuyo Ciclo actual va en el 80 % o más. */
+function AlertasDeBolsillos({ bolsillos }: { bolsillos: Bolsillo[] }) {
+  return (
+    <SeccionDeAlertas
+      titulo="Bolsillos por revisar"
+      ruta="/planear/bolsillos"
+      enlace="Ver bolsillos"
+    >
+      {bolsillos.map((bolsillo) => (
+        <li key={bolsillo.id} className="space-y-2 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <PuntoDeColor color={bolsillo.color} className="size-3" />
+            <p className="min-w-0 font-medium break-words">{bolsillo.nombre}</p>
+          </div>
+          <AvanceDeBolsillo ciclo={bolsillo.ciclo} />
+        </li>
+      ))}
+    </SeccionDeAlertas>
+  )
+}
+
+function SeccionDeAlertas(props: {
+  titulo: string
+  ruta: string
+  enlace: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id}>
       <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">
-        <h2 id="titulo-alertas" className="text-sm font-semibold text-secundario">
-          Presupuestos por revisar
+        <h2 id={id} className="text-sm font-semibold text-secundario">
+          {props.titulo}
         </h2>
         <Button variant="ghost" size="sm" asChild>
-          <Link to="/planear">
-            Ver presupuestos
+          <Link to={props.ruta}>
+            {props.enlace}
             <ArrowRight />
           </Link>
         </Button>
       </div>
       <Card className="overflow-hidden p-0">
-        <ul className="divide-y divide-borde">
-          {props.alertas.map((alerta) => {
-            const categoria = props.categorias.find((c) => c.id === alerta.categoria_id)
-            return (
-              categoria && (
-                <li key={alerta.id} className="space-y-2 px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <IconoDeCategoria color={categoria.color} icono={categoria.icono} />
-                    <p className="min-w-0 font-medium break-words">{categoria.nombre}</p>
-                  </div>
-                  <AvanceDePresupuesto de={alerta} />
-                </li>
-              )
-            )
-          })}
-        </ul>
+        <ul className="divide-y divide-borde">{props.children}</ul>
       </Card>
     </section>
   )

@@ -22,6 +22,10 @@ export interface ValoresDeMovimiento {
   categoria_id: string
   fecha: string
   descripcion: string
+  /** `null` es «ninguno»; sin definir, no se manda (al registrar, el formulario preselecciona). */
+  bolsillo_id?: string | null
+  /** Solo al registrar un ingreso: el `Bolsillo` que se recarga con él. */
+  recarga_bolsillo_id?: string
 }
 
 /** Tras cambiar un Movimiento también cambian los saldos de las Cuentas y los reportes. */
@@ -34,12 +38,14 @@ export function useRefrescarMovimientos() {
       // El inicio muestra el reporte del mes: se actualiza al registrar desde el «+».
       consultas.invalidateQueries({ queryKey: CLAVES.reportes }),
       consultas.invalidateQueries({ queryKey: CLAVES.presupuestos }),
+      consultas.invalidateQueries({ queryKey: CLAVES.bolsillos }),
     ])
 }
 
 /**
  * Guarda un Movimiento y, si es un gasto que hizo cruzar el 80 % o el 100 % del Presupuesto
- * de su Categoría en ese mes, avisa. Si no se puede consultar, guarda sin avisar.
+ * de su Categoría en ese mes o del Ciclo actual de su Bolsillo, avisa. Si no se puede
+ * consultar, guarda sin avisar.
  */
 export async function guardarConAviso<T>(
   valores: ValoresDeMovimiento,
@@ -48,18 +54,24 @@ export async function guardarConAviso<T>(
 ): Promise<T> {
   if (valores.tipo !== 'gasto') return guardar()
   const mes = valores.fecha
-  const alertas = (signal?: AbortSignal) =>
+  const presupuestos = (signal?: AbortSignal) =>
     pedir(api.GET('/presupuestos/alertas', { params: { query: { mes } }, signal })).catch(
       () => null,
     )
+  const bolsillos = async (signal?: AbortSignal) =>
+    valores.bolsillo_id
+      ? pedir(api.GET('/bolsillos/alertas', { signal })).catch(() => null)
+      : null
   const deLaCategoria = (p: { categoria_id: string }) => p.categoria_id === valores.categoria_id
+  const elDelGasto = (b: { id: string }) => b.id === valores.bolsillo_id
 
-  // Con tiempo límite: esta consulta va antes de guardar y no puede retener el gasto.
-  const antes = await alertas(AbortSignal.timeout(2000))
+  // Con tiempo límite: estas consultas van antes de guardar y no pueden retener el gasto.
+  const limite = AbortSignal.timeout(2000)
+  const [antes, bolsillosAntes] = await Promise.all([presupuestos(limite), bolsillos(limite)])
   const guardado = await guardar()
   // Sin `await`: el aviso no retrasa el registro.
   if (antes) {
-    void alertas().then((despues) => {
+    void presupuestos().then((despues) => {
       const ahora = despues?.find(deLaCategoria)
       if (!ahora) return
       const cruce = cruceDeUmbral(antes.find(deLaCategoria)?.estado ?? 'bien', ahora.estado)
@@ -68,6 +80,20 @@ export async function guardarConAviso<T>(
       const que = cruce === 'excedido' ? 'Superaste el' : 'Estás cerca del'
       toast.warning(`${que} presupuesto de ${categoria} en ${nombreDelMes(mes)}.`, {
         description: `Llevas ${formatearCOP(ahora.gastado)} de ${formatearCOP(ahora.limite)} (${ahora.porcentaje} %).`,
+      })
+    })
+  }
+  if (bolsillosAntes) {
+    void bolsillos().then((despues) => {
+      const ahora = despues?.find(elDelGasto)
+      if (!ahora) return
+      const estadoAntes = bolsillosAntes.find(elDelGasto)?.ciclo.estado ?? 'bien'
+      const cruce = cruceDeUmbral(estadoAntes, ahora.ciclo.estado)
+      if (!cruce) return
+      const { consumido, cupo, porcentaje } = ahora.ciclo
+      const que = cruce === 'agotado' ? 'Se agotó' : 'Está por agotarse'
+      toast.warning(`${que} el bolsillo ${ahora.nombre}.`, {
+        description: `Llevas ${formatearCOP(consumido)} de ${formatearCOP(cupo)} (${porcentaje} %).`,
       })
     })
   }

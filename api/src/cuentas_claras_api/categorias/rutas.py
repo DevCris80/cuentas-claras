@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.bolsillos.tablas import Bolsillo
 from cuentas_claras_api.categorias.peticiones import CategoriaEditada, CategoriaNueva
 from cuentas_claras_api.categorias.predefinidas import crear_si_es_la_primera_vez
 from cuentas_claras_api.categorias.respuestas import CategoriaLeida
@@ -83,8 +84,13 @@ def editar_categoria(
 
 @router.delete("/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_categoria(categoria_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> None:
-    """Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409."""
-    sesion.delete(_categoria_del_usuario(sesion, usuario, categoria_id))
+    """Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409."""
+    categoria = _categoria_del_usuario(sesion, usuario, categoria_id)
+    if sesion.scalar(select(Bolsillo.id).where(Bolsillo.categoria_id == categoria.id).limit(1)):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Elimina primero los bolsillos de esta categoría"
+        )
+    sesion.delete(categoria)
     try:
         sesion.commit()
     except IntegrityError as error:

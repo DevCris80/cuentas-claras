@@ -5,8 +5,9 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, declared_attr, mapped_column
 
+from cuentas_claras_api.bolsillos.tablas import Bolsillo, Ciclo, Recarga
 from cuentas_claras_api.categorias.tablas import Categoria, TipoDeCategoria
 from cuentas_claras_api.comun.tablas import enum_como_texto
 from cuentas_claras_api.cuentas.tablas import Cuenta
@@ -28,6 +29,11 @@ class Movimiento(Base):
     categoria_id: Mapped[UUID] = mapped_column(
         sa.ForeignKey(Categoria.id, ondelete="RESTRICT"), index=True
     )
+    # Solo en gastos, y de la misma `Categoría` (lo exige la API). Eliminar el `Bolsillo`
+    # deja el `Movimiento` sin vínculo.
+    bolsillo_id: Mapped[UUID | None] = mapped_column(
+        sa.ForeignKey(Bolsillo.id, ondelete="SET NULL"), index=True
+    )
     # Redundante con `Categoria.tipo` (la API exige que coincidan): evita el join en
     # cada listado, saldo y reporte.
     tipo: Mapped[TipoDeCategoria] = mapped_column(enum_como_texto(TipoDeCategoria))
@@ -37,3 +43,14 @@ class Movimiento(Base):
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )
+
+    @declared_attr
+    def recarga_bolsillo_id(cls) -> Mapped[UUID | None]:
+        """El `Bolsillo` que este ingreso recargó, si recargó alguno. Solo lectura."""
+        return column_property(
+            sa.select(Ciclo.bolsillo_id)
+            .join(Recarga, Recarga.ciclo_id == Ciclo.id)
+            .where(Recarga.movimiento_id == cls.id)
+            .correlate_except(Ciclo, Recarga)
+            .scalar_subquery()
+        )

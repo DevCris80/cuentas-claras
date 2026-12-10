@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 
 # Importar cada `tablas.py` registra sus tablas en Base.metadata: una que falte aquí,
 # la autogeneración de migraciones la daría por borrada.
+from cuentas_claras_api.bolsillos import tablas as _bolsillos  # noqa: F401
 from cuentas_claras_api.categorias import tablas as _categorias  # noqa: F401
 from cuentas_claras_api.config import get_settings
 from cuentas_claras_api.cuentas import tablas as _cuentas  # noqa: F401

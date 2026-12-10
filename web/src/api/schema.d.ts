@@ -214,7 +214,7 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Categoria
-         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s: 409.
+         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409.
          */
         delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
         options?: never;
@@ -531,6 +531,140 @@ export interface paths {
         patch: operations["editar_abono_metas__meta_id__abonos__abono_id__patch"];
         trace?: never;
     };
+    "/bolsillos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Bolsillos
+         * @description Los `Bolsillo`s del usuario con su `Ciclo` actual, del más antiguo al más reciente.
+         */
+        get: operations["listar_bolsillos_bolsillos_get"];
+        put?: never;
+        /**
+         * Crear Bolsillo
+         * @description Crea un `Bolsillo` sobre una `Categoría` de gasto y abre su primer `Ciclo`.
+         */
+        post: operations["crear_bolsillo_bolsillos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bolsillos/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Alertas De Bolsillos
+         * @description Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos.
+         */
+        get: operations["listar_alertas_de_bolsillos_bolsillos_alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bolsillos/{bolsillo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Bolsillo
+         * @description Un `Bolsillo` con su `Ciclo` actual y los cerrados.
+         */
+        get: operations["leer_bolsillo_bolsillos__bolsillo_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Bolsillo
+         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin vínculo.
+         */
+        delete: operations["eliminar_bolsillo_bolsillos__bolsillo_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Bolsillo
+         * @description Cambia el nombre, el color o las `Cuenta`s sugeridas; lo que no se envía no cambia.
+         */
+        patch: operations["editar_bolsillo_bolsillos__bolsillo_id__patch"];
+        trace?: never;
+    };
+    "/bolsillos/{bolsillo_id}/recargas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recargar Bolsillo
+         * @description Amplía el cupo del `Ciclo` actual.
+         */
+        post: operations["recargar_bolsillo_bolsillos__bolsillo_id__recargas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bolsillos/{bolsillo_id}/recargas/{recarga_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Recarga
+         * @description Elimina una recarga del `Ciclo` actual. Las de `Ciclo`s cerrados quedan fijas.
+         */
+        delete: operations["eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bolsillos/{bolsillo_id}/cierres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar Ciclo
+         * @description Cierra el `Ciclo` actual y abre el siguiente al día siguiente.
+         *
+         *     Con `arrastrar`, lo disponible (sobrante o faltante) pasa al nuevo.
+         */
+        post: operations["cerrar_ciclo_bolsillos__bolsillo_id__cierres_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -576,6 +710,86 @@ export interface components {
              */
             nota: string;
         };
+        /** BolsilloDetalle */
+        BolsilloDetalle: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            /** Color */
+            color: components["schemas"]["Color"] | string;
+            /** Cuenta Ids */
+            cuenta_ids: string[];
+            ciclo: components["schemas"]["CicloLeido"];
+            /** Recargas */
+            recargas: components["schemas"]["RecargaLeida"][];
+            /** Historial */
+            historial: components["schemas"]["CicloLeido"][];
+        };
+        /** BolsilloEditado */
+        BolsilloEditado: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Cuenta Ids */
+            cuenta_ids?: string[] | null;
+        };
+        /** BolsilloLeido */
+        BolsilloLeido: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            /** Color */
+            color: components["schemas"]["Color"] | string;
+            /** Cuenta Ids */
+            cuenta_ids: string[];
+            ciclo: components["schemas"]["CicloLeido"];
+        };
+        /** BolsilloNuevo */
+        BolsilloNuevo: {
+            /** Nombre */
+            nombre: string;
+            /**
+             * Categoria Id
+             * Format: uuid
+             */
+            categoria_id: string;
+            /**
+             * Color
+             * @default pizarra
+             */
+            color: string;
+            /**
+             * Cuenta Ids
+             * @default []
+             */
+            cuenta_ids: string[];
+            /** Recarga Inicial */
+            recarga_inicial?: number | string | null;
+            /**
+             * Fecha Inicio
+             * Format: date
+             */
+            fecha_inicio?: string;
+        };
         /** CategoriaEditada */
         CategoriaEditada: {
             /** Nombre */
@@ -610,6 +824,42 @@ export interface components {
             color: string;
             /** @default etiqueta */
             icono: components["schemas"]["Icono"];
+        };
+        /** CicloLeido */
+        CicloLeido: {
+            /**
+             * Fecha Inicio
+             * Format: date
+             */
+            fecha_inicio: string;
+            /** Fecha Cierre */
+            fecha_cierre: string | null;
+            /** Arrastre */
+            arrastre: string;
+            /** Recargado */
+            recargado: string;
+            /** Cupo */
+            cupo: string;
+            /** Consumido */
+            consumido: string;
+            /** Disponible */
+            disponible: string;
+            /** Porcentaje */
+            porcentaje: number;
+            estado: components["schemas"]["EstadoDeCiclo"];
+        };
+        /** CierreDeCiclo */
+        CierreDeCiclo: {
+            /**
+             * Fecha Cierre
+             * Format: date
+             */
+            fecha_cierre?: string;
+            /**
+             * Arrastrar
+             * @default false
+             */
+            arrastrar: boolean;
         };
         /**
          * Color
@@ -749,6 +999,11 @@ export interface components {
          * @enum {string}
          */
         Estado: "bien" | "cerca" | "excedido";
+        /**
+         * EstadoDeCiclo
+         * @enum {string}
+         */
+        EstadoDeCiclo: "bien" | "cerca" | "agotado";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -858,6 +1113,8 @@ export interface components {
             fecha?: string | null;
             /** Descripcion */
             descripcion?: string | null;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
         };
         /** MovimientoLeido */
         MovimientoLeido: {
@@ -886,6 +1143,10 @@ export interface components {
             fecha: string;
             /** Descripcion */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id: string | null;
         };
         /** MovimientoNuevo */
         MovimientoNuevo: {
@@ -912,6 +1173,10 @@ export interface components {
              * @default
              */
             descripcion: string;
+            /** Bolsillo Id */
+            bolsillo_id?: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id?: string | null;
         };
         /** PresupuestoDetalle */
         PresupuestoDetalle: {
@@ -989,6 +1254,33 @@ export interface components {
              * Format: date
              */
             mes: string;
+        };
+        /** RecargaLeida */
+        RecargaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Movimiento Id */
+            movimiento_id: string | null;
+        };
+        /** RecargaNueva */
+        RecargaNueva: {
+            /** Monto */
+            monto: number | string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha?: string;
         };
         /**
          * Renglon
@@ -2449,6 +2741,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AbonoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_bolsillos_bolsillos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"][];
+                };
+            };
+        };
+    };
+    crear_bolsillo_bolsillos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BolsilloNuevo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_alertas_de_bolsillos_bolsillos_alertas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"][];
+                };
+            };
+        };
+    };
+    leer_bolsillo_bolsillos__bolsillo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloDetalle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_bolsillo_bolsillos__bolsillo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_bolsillo_bolsillos__bolsillo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BolsilloEditado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recargar_bolsillo_bolsillos__bolsillo_id__recargas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecargaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_recarga_bolsillos__bolsillo_id__recargas__recarga_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+                recarga_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cerrar_ciclo_bolsillos__bolsillo_id__cierres_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bolsillo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CierreDeCiclo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BolsilloLeido"];
                 };
             };
             /** @description Validation Error */

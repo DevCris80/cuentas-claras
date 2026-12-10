@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.bolsillos.tablas import Bolsillo, Ciclo, Recarga
 from cuentas_claras_api.categorias.tablas import (
     Categoria,
     TipoDeCategoria,
@@ -30,6 +31,8 @@ def _movimiento_del_usuario(sesion: Session, usuario: Usuario, movimiento_id: UU
 def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
     """422 si la `Cuenta` o la `Categoría` no son del usuario, o si el tipo no es el de esta.
 
+    También si el `Bolsillo` vinculado no es del usuario o de esa `Categoría`, o si es un ingreso.
+
     Se llama al registrar y al editar, con los cambios ya aplicados al `Movimiento`. La
     `Cuenta` o `Categoría` de otro usuario es como si no existiera.
     """
@@ -38,6 +41,7 @@ def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
     with sesion.no_autoflush:
         cuenta = sesion.get(Cuenta, movimiento.cuenta_id)
         categoria = sesion.get(Categoria, movimiento.categoria_id)
+        bolsillo = sesion.get(Bolsillo, movimiento.bolsillo_id) if movimiento.bolsillo_id else None
     if cuenta is None or cuenta.usuario_id != usuario.id:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "La cuenta del movimiento no existe"
@@ -52,6 +56,49 @@ def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
             f"La categoría «{categoria.nombre}» es de {categoria.tipo}: "
             f"no sirve para un movimiento de {movimiento.tipo}",
         )
+    if movimiento.bolsillo_id is None:
+        return
+    if bolsillo is None or bolsillo.usuario_id != usuario.id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo del movimiento no existe"
+        )
+    if movimiento.tipo != TipoDeCategoria.GASTO:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Solo un gasto se descuenta de un bolsillo"
+        )
+    if bolsillo.categoria_id != categoria.id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"El bolsillo «{bolsillo.nombre}» no es de la categoría «{categoria.nombre}»",
+        )
+
+
+def _recargar(sesion: Session, usuario: Usuario, ingreso: Movimiento, bolsillo_id: UUID) -> None:
+    """Recarga el `Ciclo` actual del `Bolsillo` con el monto y la fecha del ingreso."""
+    if ingreso.tipo != TipoDeCategoria.INGRESO:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Solo un ingreso recarga un bolsillo"
+        )
+    # Bloqueado: la recarga no puede colarse en un `Ciclo` que otra petición está cerrando.
+    bolsillo = sesion.get(Bolsillo, bolsillo_id, with_for_update=True)
+    if bolsillo is None or bolsillo.usuario_id != usuario.id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo a recargar no existe"
+        )
+    ciclo_id = sesion.scalars(
+        select(Ciclo.id).where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_(None))
+    ).one()
+    # El `Movimiento` tiene que existir antes que la recarga que apunta a él.
+    sesion.flush()
+    sesion.add(
+        Recarga(
+            usuario_id=usuario.id,
+            ciclo_id=ciclo_id,
+            movimiento_id=ingreso.id,
+            monto=ingreso.monto,
+            fecha=ingreso.fecha,
+        )
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=MovimientoLeido)
@@ -59,9 +106,13 @@ def registrar_movimiento(
     datos: MovimientoNuevo, usuario: UsuarioActual, sesion: Sesion
 ) -> Movimiento:
     """Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario."""
-    movimiento = Movimiento(usuario_id=usuario.id, **datos.model_dump())
+    movimiento = Movimiento(
+        usuario_id=usuario.id, **datos.model_dump(exclude={"recarga_bolsillo_id"})
+    )
     _validar(sesion, usuario, movimiento)
     sesion.add(movimiento)
+    if datos.recarga_bolsillo_id is not None:
+        _recargar(sesion, usuario, movimiento, datos.recarga_bolsillo_id)
     sesion.commit()
     return movimiento
 
@@ -121,9 +172,18 @@ def editar_movimiento(
 ) -> Movimiento:
     """Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia."""
     movimiento = _movimiento_del_usuario(sesion, usuario, movimiento_id)
-    for campo, valor in datos.model_dump(exclude_none=True).items():
-        setattr(movimiento, campo, valor)
+    for campo, valor in datos.model_dump(exclude_unset=True).items():
+        if valor is not None or campo == "bolsillo_id":
+            setattr(movimiento, campo, valor)
     _validar(sesion, usuario, movimiento)
+    recarga = sesion.scalar(select(Recarga).where(Recarga.movimiento_id == movimiento.id))
+    if recarga is not None:
+        if movimiento.tipo != TipoDeCategoria.INGRESO:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Este ingreso recargó un bolsillo: para volverlo gasto, elimínalo y regístralo",
+            )
+        recarga.monto, recarga.fecha = movimiento.monto, movimiento.fecha
     sesion.commit()
     return movimiento
 
