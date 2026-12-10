@@ -1,9 +1,8 @@
 """Lo que la app le manda a la API sobre las `Cuenta`s: JSON validado con Pydantic."""
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from pydantic import (
     BaseModel,
@@ -12,6 +11,7 @@ from pydantic import (
     StringConstraints,
 )
 
+from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.comun.peticiones import ColorElegido
 from cuentas_claras_api.comun.tablas import COLOR_POR_DEFECTO
 from cuentas_claras_api.cuentas.tablas import TipoDeCuenta
@@ -23,20 +23,11 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 Dinero = Annotated[Decimal, Field(max_digits=14, decimal_places=2)]
 
 
-def _hoy() -> date:
-    """La fecha de hoy en Colombia, no la del reloj del servidor (que suele estar en UTC).
-
-    De noche en Colombia ya es mañana en UTC: una fecha de corte un día adelantada dejaría
-    fuera del saldo los `Movimiento`s de hoy.
-    """
-    return datetime.now(ZoneInfo("America/Bogota")).date()
-
-
 class CuentaNueva(BaseModel):
     nombre: Nombre
     tipo: TipoDeCuenta
     saldo_inicial: Dinero = Decimal(0)
-    fecha_saldo_inicial: date = Field(default_factory=_hoy)
+    fecha_saldo_inicial: date = Field(default_factory=hoy_en_colombia)
     color: ColorElegido = COLOR_POR_DEFECTO
 
 

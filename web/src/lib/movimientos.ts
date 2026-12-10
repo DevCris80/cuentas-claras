@@ -26,6 +26,8 @@ export interface ValoresDeMovimiento {
   bolsillo_id?: string | null
   /** Solo al registrar un ingreso: el `Bolsillo` que se recarga con él. */
   recarga_bolsillo_id?: string
+  /** El gasto es la cuota de manejo de ese corte de la tarjeta: la API la da por atendida. */
+  cuota_de_manejo_del_corte?: string
 }
 
 /** Tras cambiar un Movimiento también cambian los saldos de las Cuentas y los reportes. */

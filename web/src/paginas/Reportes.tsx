@@ -6,11 +6,11 @@ import { Cargando } from '../componentes/Cargando'
 import { Desglose } from '../componentes/Desglose'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { SelectorDePeriodo } from '../componentes/SelectorDePeriodo'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Card } from '../componentes/ui/card'
 import { Input } from '../componentes/ui/input'
 import { Label } from '../componentes/ui/label'
-import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES } from '../lib/consultas'
 import { formatearFecha } from '../lib/fechas'
@@ -50,22 +50,11 @@ export function Reportes() {
       <h1 className="text-xl font-semibold">Reportes</h1>
 
       <Card className="space-y-4 p-5">
-        <ToggleGroup
-          type="single"
-          value={atajoElegido?.nombre ?? ''}
-          aria-label="Período"
-          className="grid w-full grid-cols-3"
-          onValueChange={(nombre) => {
-            const atajo = ATAJOS.find((opcion) => opcion.nombre === nombre)
-            if (atajo) setPeriodo(atajo.periodo())
-          }}
-        >
-          {ATAJOS.map((atajo) => (
-            <ToggleGroupItem key={atajo.nombre} value={atajo.nombre} className="px-2">
-              {atajo.nombre}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <SelectorDePeriodo
+          elegido={atajoElegido?.nombre ?? ''}
+          etiqueta="Período"
+          onElegir={setPeriodo}
+        />
         <div className="grid grid-cols-2 gap-3">
           <div className="min-w-0">
             <Label htmlFor={`${id}-desde`}>Desde</Label>

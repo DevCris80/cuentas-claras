@@ -1,9 +1,8 @@
 """Lo que la app le manda a la API sobre las `Deuda`s, en JSON validado con Pydantic."""
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from pydantic import (
     BaseModel,
@@ -13,6 +12,7 @@ from pydantic import (
     field_validator,
 )
 
+from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.comun.peticiones import ColorElegido
 from cuentas_claras_api.comun.tablas import COLOR_POR_DEFECTO
 from cuentas_claras_api.deudas.tablas import TipoDeDeuda
@@ -25,11 +25,6 @@ MontoPositivo = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
 # Tasa efectiva anual como fracción (0.245 = 24,5 %).
 Tasa = Annotated[Decimal, Field(ge=0, max_digits=8, decimal_places=6)]
 Dia = Annotated[int, Field(ge=1, le=31)]
-
-
-def hoy_en_colombia() -> date:
-    """La fecha de hoy en Colombia, no la del reloj del servidor (que suele estar en UTC)."""
-    return datetime.now(ZoneInfo("America/Bogota")).date()
 
 
 def _exigir_no_nulo(valor: object) -> object:

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 
 import type { components } from '../api/schema'
 import { formatearCOP } from '../lib/dinero'
@@ -18,7 +18,7 @@ function porcentaje(monto: string, total: string): string {
 
 /** Las `Categoría`s de un tipo, de la que más suma a la que menos (así las manda la API). */
 export function Desglose(props: {
-  titulo: string
+  titulo: ReactNode
   tipo: 'gasto' | 'ingreso'
   filas: TotalDeCategoria[]
   total: string

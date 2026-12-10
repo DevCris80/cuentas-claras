@@ -27,7 +27,11 @@ class DeudaLeida(BaseModel):
     dia_de_pago: int | None
     dia_de_corte: int | None
     cuota_de_manejo: Decimal | None
-    # Los dos dependen del día en que se consulta: solo los llenan las lecturas de `/deudas`.
+
+
+class DeudaConVencimientos(DeudaLeida):
+    """Suma lo que depende del día en que se consulta; solo lo devuelve `/deudas`."""
+
     corte: CorteLeido | None = None
     # La fecha de pago, si cae en los próximos 3 días y hay algo que pagar.
     pago_proximo: date | None = None

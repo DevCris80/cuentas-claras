@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -7,14 +7,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from cuentas_claras_api.auth import Usuario, UsuarioActual
+from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.comun.propios import propio
 from cuentas_claras_api.cuentas.consultas import calcular_saldos, recibido_despues_de
-from cuentas_claras_api.cuentas.respuestas import CuentaConSaldo
+from cuentas_claras_api.cuentas.respuestas import CuentaDeDeuda
 from cuentas_claras_api.cuentas.rutas import con_saldo
 from cuentas_claras_api.cuentas.tablas import Cuenta, TipoDeCuenta
 from cuentas_claras_api.db import Sesion
 from cuentas_claras_api.deudas.calculo import a_pagar, proximo_dia, ultimo_corte
-from cuentas_claras_api.deudas.peticiones import DeudaEditada, DeudaNueva, hoy_en_colombia
+from cuentas_claras_api.deudas.consultas import atender_corte
+from cuentas_claras_api.deudas.peticiones import DeudaEditada, DeudaNueva
 from cuentas_claras_api.deudas.respuestas import CorteLeido
 from cuentas_claras_api.deudas.tablas import Deuda, TipoDeDeuda
 
@@ -45,13 +47,12 @@ def _deuda_propia(sesion: Session, usuario: Usuario, cuenta_id: UUID) -> tuple[C
 
 def _con_vencimientos(
     sesion: Session, cuentas: list[Cuenta], hoy: date | None
-) -> list[CuentaConSaldo]:
+) -> list[CuentaDeDeuda]:
     """Las `Deuda`s con su último corte y su pago próximo vistos desde `hoy`."""
     hoy = hoy or hoy_en_colombia()
-    leidas = con_saldo(sesion, cuentas)
+    leidas = [CuentaDeDeuda.model_validate(c.model_dump()) for c in con_saldo(sesion, cuentas)]
     for cuenta, leida in zip(cuentas, leidas, strict=True):
         deuda = leida.deuda
-        assert deuda is not None  # todas las `cuentas` son `Deuda`s
         if deuda.dia_de_corte is not None:
             fecha = ultimo_corte(deuda.dia_de_corte, hoy)
             atendido = sesion.get_one(Deuda, cuenta.id).ultimo_corte_atendido
@@ -68,7 +69,15 @@ def _con_vencimientos(
             )
         if deuda.dia_de_pago is not None:
             pago = proximo_dia(deuda.dia_de_pago, hoy)
-            debe = deuda.corte.a_pagar > 0 if deuda.corte else leida.saldo < 0
+            if deuda.corte:
+                debe = deuda.corte.a_pagar > 0
+            else:
+                # Sin corte, la cuota de este pago está cubierta si desde el pago anterior ya
+                # entró su valor (o cualquier abono, si no se configuró cuota).
+                anterior = ultimo_corte(deuda.dia_de_pago, pago - timedelta(days=1))
+                abonado = recibido_despues_de(sesion, cuenta, anterior)
+                cubierta = abonado >= deuda.cuota if deuda.cuota else abonado > 0
+                debe = leida.saldo < 0 and not cubierta
             if debe and (pago - hoy).days <= DIAS_DE_AVISO:
                 deuda.pago_proximo = pago
     return leidas
@@ -90,7 +99,7 @@ def _validar_campos_de_tarjeta(
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model_exclude_none=True)
-def crear_deuda(datos: DeudaNueva, usuario: UsuarioActual, sesion: Sesion) -> CuentaConSaldo:
+def crear_deuda(datos: DeudaNueva, usuario: UsuarioActual, sesion: Sesion) -> CuentaDeDeuda:
     """Crea una `Deuda`: su `Cuenta` y sus datos propios (tipo, tasa, cuota, días)."""
     _validar_campos_de_tarjeta(datos.tipo_deuda, datos.dia_de_corte, datos.cuota_de_manejo)
     valores = datos.model_dump()
@@ -115,7 +124,7 @@ def crear_deuda(datos: DeudaNueva, usuario: UsuarioActual, sesion: Sesion) -> Cu
 @router.get("", response_model_exclude_none=True)
 def listar_deudas(
     usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
-) -> list[CuentaConSaldo]:
+) -> list[CuentaDeDeuda]:
     """Las `Deuda`s del usuario con su saldo, de la más antigua a la más reciente."""
     cuentas = sesion.scalars(
         select(Cuenta)
@@ -129,7 +138,7 @@ def listar_deudas(
 @router.get("/alertas", response_model_exclude_none=True)
 def listar_alertas_de_deudas(
     usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
-) -> list[CuentaConSaldo]:
+) -> list[CuentaDeDeuda]:
     """Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por atender."""
     return [
         cuenta
@@ -142,7 +151,7 @@ def listar_alertas_de_deudas(
 @router.get("/{cuenta_id}", response_model_exclude_none=True)
 def leer_deuda(
     cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
-) -> CuentaConSaldo:
+) -> CuentaDeDeuda:
     """Una `Deuda` del usuario con su saldo y sus datos propios."""
     cuenta, _ = _deuda_propia(sesion, usuario, cuenta_id)
     return _con_vencimientos(sesion, [cuenta], hoy)[0]
@@ -150,23 +159,21 @@ def leer_deuda(
 
 @router.post("/{cuenta_id}/cuota-de-manejo/atendida", status_code=status.HTTP_204_NO_CONTENT)
 def atender_cuota_de_manejo(
-    cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion, hoy: date | None = None
+    cuenta_id: UUID, usuario: UsuarioActual, sesion: Sesion, corte: date | None = None
 ) -> None:
-    """Da por atendida (registrada u omitida) la cuota de manejo del último corte.
+    """Omite la cuota de manejo del corte vigente en `corte` (sin él, el de hoy).
 
-    No crea ningún gasto: ese se registra como cualquier `Movimiento`.
+    No crea ningún gasto: para registrarla, `POST /movimientos` con `cuota_de_manejo_del_corte`.
     """
     _, deuda = _deuda_propia(sesion, usuario, cuenta_id)
-    if deuda.dia_de_corte is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La deuda no tiene día de corte")
-    deuda.ultimo_corte_atendido = ultimo_corte(deuda.dia_de_corte, hoy or hoy_en_colombia())
+    atender_corte(deuda, corte)
     sesion.commit()
 
 
 @router.patch("/{cuenta_id}", response_model_exclude_none=True)
 def editar_deuda(
     cuenta_id: UUID, datos: DeudaEditada, usuario: UsuarioActual, sesion: Sesion
-) -> CuentaConSaldo:
+) -> CuentaDeDeuda:
     """Cambia los datos propios de la `Deuda` o los atributos de su `Cuenta`.
 
     Lo que no se envía no cambia; los campos opcionales se quitan enviándolos en `null`.

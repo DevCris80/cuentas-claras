@@ -19,6 +19,8 @@ class MovimientoNuevo(BaseModel):
     bolsillo_id: UUID | None = None
     # Solo en un ingreso: el `Bolsillo` que se recarga con su monto y fecha.
     recarga_bolsillo_id: UUID | None = None
+    # Solo en un gasto de una tarjeta: la fecha del corte cuya cuota de manejo es este gasto.
+    cuota_de_manejo_del_corte: date | None = None
 
 
 class MovimientoEditado(BaseModel):

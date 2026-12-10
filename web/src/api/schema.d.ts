@@ -207,9 +207,9 @@ export interface paths {
         put?: never;
         /**
          * Atender Cuota De Manejo
-         * @description Da por atendida (registrada u omitida) la cuota de manejo del último corte.
+         * @description Omite la cuota de manejo del corte vigente en `corte` (sin él, el de hoy).
          *
-         *     No crea ningún gasto: ese se registra como cualquier `Movimiento`.
+         *     No crea ningún gasto: para registrarla, `POST /movimientos` con `cuota_de_manejo_del_corte`.
          */
         post: operations["atender_cuota_de_manejo_deudas__cuenta_id__cuota_de_manejo_atendida_post"];
         delete?: never;
@@ -950,6 +950,29 @@ export interface components {
             saldo: string;
             deuda?: components["schemas"]["DeudaLeida"] | null;
         };
+        /** CuentaDeDeuda */
+        CuentaDeDeuda: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            tipo: components["schemas"]["TipoDeCuenta"];
+            /** Saldo Inicial */
+            saldo_inicial: string;
+            /**
+             * Fecha Saldo Inicial
+             * Format: date
+             */
+            fecha_saldo_inicial: string;
+            /** Color */
+            color: components["schemas"]["Color"] | string;
+            /** Saldo */
+            saldo: string;
+            deuda: components["schemas"]["DeudaConVencimientos"];
+        };
         /** CuentaEditada */
         CuentaEditada: {
             /** Nombre */
@@ -981,6 +1004,26 @@ export interface components {
              * @default pizarra
              */
             color: string;
+        };
+        /**
+         * DeudaConVencimientos
+         * @description Suma lo que depende del día en que se consulta; solo lo devuelve `/deudas`.
+         */
+        DeudaConVencimientos: {
+            tipo_deuda: components["schemas"]["TipoDeDeuda"];
+            /** Tasa Ea */
+            tasa_ea: string | null;
+            /** Cuota */
+            cuota: string | null;
+            /** Dia De Pago */
+            dia_de_pago: number | null;
+            /** Dia De Corte */
+            dia_de_corte: number | null;
+            /** Cuota De Manejo */
+            cuota_de_manejo: string | null;
+            corte?: components["schemas"]["CorteLeido"] | null;
+            /** Pago Proximo */
+            pago_proximo?: string | null;
         };
         /** DeudaEditada */
         DeudaEditada: {
@@ -1020,9 +1063,6 @@ export interface components {
             dia_de_corte: number | null;
             /** Cuota De Manejo */
             cuota_de_manejo: string | null;
-            corte?: components["schemas"]["CorteLeido"] | null;
-            /** Pago Proximo */
-            pago_proximo?: string | null;
         };
         /** DeudaNueva */
         DeudaNueva: {
@@ -1238,6 +1278,8 @@ export interface components {
             bolsillo_id?: string | null;
             /** Recarga Bolsillo Id */
             recarga_bolsillo_id?: string | null;
+            /** Cuota De Manejo Del Corte */
+            cuota_de_manejo_del_corte?: string | null;
         };
         /** PresupuestoDetalle */
         PresupuestoDetalle: {
@@ -1771,7 +1813,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CuentaConSaldo"][];
+                    "application/json": components["schemas"]["CuentaDeDeuda"][];
                 };
             };
             /** @description Validation Error */
@@ -1804,7 +1846,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CuentaConSaldo"];
+                    "application/json": components["schemas"]["CuentaDeDeuda"];
                 };
             };
             /** @description Validation Error */
@@ -1835,7 +1877,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CuentaConSaldo"][];
+                    "application/json": components["schemas"]["CuentaDeDeuda"][];
                 };
             };
             /** @description Validation Error */
@@ -1868,7 +1910,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CuentaConSaldo"];
+                    "application/json": components["schemas"]["CuentaDeDeuda"];
                 };
             };
             /** @description Validation Error */
@@ -1932,7 +1974,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CuentaConSaldo"];
+                    "application/json": components["schemas"]["CuentaDeDeuda"];
                 };
             };
             /** @description Validation Error */
@@ -1949,7 +1991,7 @@ export interface operations {
     atender_cuota_de_manejo_deudas__cuenta_id__cuota_de_manejo_atendida_post: {
         parameters: {
             query?: {
-                hoy?: string | null;
+                corte?: string | null;
             };
             header?: never;
             path: {

@@ -30,7 +30,10 @@ type Categoria = components['schemas']['CategoriaLeida']
 /** Con `fecha: null` es la de hoy, aunque el formulario lleve abierto desde ayer. */
 type ValoresIniciales = Omit<ValoresDeMovimiento, 'fecha'> & { fecha: string | null }
 
-export type Prellenado = Pick<ValoresIniciales, 'cuenta_id' | 'monto' | 'descripcion'>
+export type Prellenado = Pick<
+  ValoresIniciales,
+  'cuenta_id' | 'monto' | 'descripcion' | 'cuota_de_manejo_del_corte'
+>
 
 /** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
 const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
@@ -100,6 +103,7 @@ export function RegistroRapido({
         descripcion: '',
         bolsillo_id: undefined,
         recarga_bolsillo_id: undefined,
+        cuota_de_manejo_del_corte: undefined,
       })
       setRegistrados((n) => n + 1)
       onRegistrado?.()
@@ -162,6 +166,9 @@ export function FormularioDeMovimiento(props: {
   const recargables = valores.tipo === 'ingreso' && !props.onCancelar ? (bolsillos.data ?? []) : []
   const recargaId = recargables.find((b) => b.id === valores.recarga_bolsillo_id)?.id
 
+  // La cuota de manejo siempre es un gasto de su tarjeta.
+  const esCuota = valores.cuota_de_manejo_del_corte !== undefined
+
   function cambiar(cambios: Partial<ValoresIniciales>) {
     setValores({ ...valores, ...cambios })
   }
@@ -190,31 +197,33 @@ export function FormularioDeMovimiento(props: {
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <div>
-        <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
-        <ToggleGroup
-          type="single"
-          value={valores.tipo}
-          aria-label="Tipo de movimiento"
-          className="grid w-full grid-cols-2"
-          onValueChange={(valor) => {
-            if (!valor) return
-            // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
-            cambiar({
-              tipo: valor as Tipo,
-              categoria_id: '',
-              bolsillo_id: undefined,
-              recarga_bolsillo_id: undefined,
-            })
-          }}
-        >
-          {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
-            <ToggleGroupItem key={tipo} value={tipo}>
-              {nombre}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
+      {!esCuota && (
+        <div>
+          <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
+          <ToggleGroup
+            type="single"
+            value={valores.tipo}
+            aria-label="Tipo de movimiento"
+            className="grid w-full grid-cols-2"
+            onValueChange={(valor) => {
+              if (!valor) return
+              // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
+              cambiar({
+                tipo: valor as Tipo,
+                categoria_id: '',
+                bolsillo_id: undefined,
+                recarga_bolsillo_id: undefined,
+              })
+            }}
+          >
+            {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
+              <ToggleGroupItem key={tipo} value={tipo}>
+                {nombre}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      )}
 
       <div>
         <Label htmlFor={`${id}-monto`}>Monto (COP)</Label>
@@ -281,7 +290,11 @@ export function FormularioDeMovimiento(props: {
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <Label htmlFor={`${id}-cuenta`}>Cuenta</Label>
-          <Select value={cuentaId} onValueChange={(valor) => cambiar({ cuenta_id: valor })}>
+          <Select
+            value={cuentaId}
+            disabled={esCuota}
+            onValueChange={(valor) => cambiar({ cuenta_id: valor })}
+          >
             <SelectTrigger id={`${id}-cuenta`}>
               <SelectValue />
             </SelectTrigger>

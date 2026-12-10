@@ -417,7 +417,7 @@ def test_atender_la_cuota_de_manejo_la_quita_hasta_el_siguiente_corte(cliente: T
     assert [a["id"] for a in _alertas(cliente, "2026-02-25")] == [tarjeta]
 
     respuesta = cliente.post(
-        f"/deudas/{tarjeta}/cuota-de-manejo/atendida", params={"hoy": "2026-02-25"}
+        f"/deudas/{tarjeta}/cuota-de-manejo/atendida", params={"corte": "2026-02-20"}
     )
 
     assert respuesta.status_code == 204, respuesta.text
@@ -426,6 +426,60 @@ def test_atender_la_cuota_de_manejo_la_quita_hasta_el_siguiente_corte(cliente: T
     # Omitir no crea ningún gasto.
     assert _saldo(cliente, tarjeta) == "-500000.00"
     assert _leer(cliente, tarjeta, "2026-03-20")["corte"]["cuota_de_manejo_pendiente"] is True
+
+
+def _registrar_cuota(cliente: TestClient, cuenta_id: str, categoria_id: str, **cambios: str):
+    return cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta_id,
+            "categoria_id": categoria_id,
+            "tipo": "gasto",
+            "monto": "12000",
+            "fecha": "2026-02-25",
+            "cuota_de_manejo_del_corte": "2026-02-20",
+        }
+        | cambios,
+    )
+
+
+def test_registrar_la_cuota_de_manejo_crea_el_gasto_y_la_da_por_atendida(cliente: TestClient):
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+
+    respuesta = _registrar_cuota(cliente, tarjeta, _categoria(cliente))
+
+    assert respuesta.status_code == 201, respuesta.text
+    assert _saldo(cliente, tarjeta) == "-512000.00"
+    assert _leer(cliente, tarjeta, "2026-02-25")["corte"]["cuota_de_manejo_pendiente"] is False
+    assert _alertas(cliente, "2026-02-25") == []
+
+
+def test_la_cuota_de_manejo_solo_se_atiende_con_un_gasto_de_la_tarjeta(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+    comida = _categoria(cliente)
+    sueldo = _categoria(cliente, "Sueldo", "ingreso")
+
+    for respuesta in (
+        _registrar_cuota(cliente, banco, comida),
+        _registrar_cuota(cliente, tarjeta, sueldo, tipo="ingreso"),
+        _registrar_cuota(cliente_de_otro, tarjeta, _categoria(cliente_de_otro)),
+    ):
+        assert respuesta.status_code == 422, respuesta.text
+    assert cliente.get("/movimientos").json() == []
+    assert _leer(cliente, tarjeta, "2026-02-25")["corte"]["cuota_de_manejo_pendiente"] is True
+
+
+def test_no_se_puede_atender_un_corte_que_aun_no_llega(cliente: TestClient):
+    tarjeta = _deuda(cliente, TARJETA)["id"]
+
+    respuesta = cliente.post(
+        f"/deudas/{tarjeta}/cuota-de-manejo/atendida", params={"corte": "2999-01-20"}
+    )
+
+    assert respuesta.status_code == 422
 
 
 def test_un_corte_anterior_al_saldo_inicial_no_pide_cuota_de_manejo(cliente: TestClient):
@@ -448,6 +502,19 @@ def test_alerta_de_pago_proximo_en_los_3_dias_anteriores(cliente: TestClient):
 
     _pagar(cliente, banco, prestamo, "30000000", "2026-03-02")
     assert _alertas(cliente, "2026-03-02") == []
+
+
+def test_pagar_la_cuota_del_mes_quita_la_alerta_del_prestamo(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    prestamo = _deuda(cliente, BANCARIO)["id"]  # cuota de 900.000, paga el día 5
+
+    _pagar(cliente, banco, prestamo, "500000", "2026-03-02")
+    assert [a["id"] for a in _alertas(cliente, "2026-03-03")] == [prestamo]
+
+    _pagar(cliente, banco, prestamo, "400000", "2026-03-03")
+    assert _alertas(cliente, "2026-03-03") == []
+    # Lo pagado en marzo no cubre la cuota de abril.
+    assert [a["id"] for a in _alertas(cliente, "2026-04-03")] == [prestamo]
 
 
 def test_una_tarjeta_con_el_corte_ya_pagado_no_alerta_su_pago(cliente: TestClient):

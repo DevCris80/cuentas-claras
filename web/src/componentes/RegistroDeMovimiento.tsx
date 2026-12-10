@@ -17,8 +17,6 @@ export function RegistroDeMovimiento(props: {
   onCambiarAbierto: (abierto: boolean) => void
   /** Un gasto ya empezado; solo falta lo demás (la `Categoría`). */
   prellenado?: Prellenado
-  /** Tras guardar, no al cerrar sin guardar. */
-  onRegistrado?: () => void
 }) {
   return (
     <PanelAdaptable
@@ -28,10 +26,7 @@ export function RegistroDeMovimiento(props: {
     >
       <ContenidoDelRegistro
         prellenado={props.prellenado}
-        onRegistrado={() => {
-          props.onCambiarAbierto(false)
-          props.onRegistrado?.()
-        }}
+        onRegistrado={() => props.onCambiarAbierto(false)}
       />
     </PanelAdaptable>
   )

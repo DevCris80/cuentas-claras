@@ -10,10 +10,11 @@ import { ATAJOS } from '../lib/periodos'
 import { CampoMonto } from './CampoMonto'
 import { Cargando } from './Cargando'
 import { Desglose } from './Desglose'
+import { MontoAnimado } from './MontoAnimado'
+import { SelectorDePeriodo } from './SelectorDePeriodo'
 import { Alert, AlertDescription } from './ui/alert'
 import { Card } from './ui/card'
 import { Label } from './ui/label'
-import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 
@@ -33,22 +34,11 @@ export function GastosDeDeuda({ cuentaId }: { cuentaId: string }) {
 
   return (
     <div className="space-y-3">
-      <ToggleGroup
-        type="single"
-        value={elegido.nombre}
-        aria-label="Período de los gastos"
-        className="grid w-full grid-cols-3"
-        onValueChange={(nombre) => {
-          const atajo = ATAJOS.find((opcion) => opcion.nombre === nombre)
-          if (atajo) setElegido(atajo)
-        }}
-      >
-        {ATAJOS.map((atajo) => (
-          <ToggleGroupItem key={atajo.nombre} value={atajo.nombre} className="px-2">
-            {atajo.nombre}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <SelectorDePeriodo
+        elegido={elegido.nombre}
+        etiqueta="Período de los gastos"
+        onElegir={(_, nombre) => setElegido(ATAJOS.find((a) => a.nombre === nombre) ?? ATAJOS[0])}
+      />
       {resumen.isError ? (
         <Alert variant="destructivo">
           <AlertDescription>{resumen.error.message}</AlertDescription>
@@ -57,7 +47,11 @@ export function GastosDeDeuda({ cuentaId }: { cuentaId: string }) {
         <Cargando forma="lista" />
       ) : (
         <Desglose
-          titulo={`Gastos por categoría: ${formatearCOP(resumen.data.total_gastos)}`}
+          titulo={
+            <>
+              Gastos por categoría: <MontoAnimado valor={resumen.data.total_gastos} />
+            </>
+          }
           tipo="gasto"
           filas={resumen.data.gastos_por_categoria}
           total={resumen.data.total_gastos}
@@ -93,7 +87,10 @@ export function CalculadoraDeDeuda({ cuenta }: { cuenta: Cuenta }) {
             Ese pago no cubre los intereses: así nunca terminas de pagarla.
           </p>
         )}
-        {proyeccion && (
+        {proyeccion === 'mas_de_un_siglo' && (
+          <p className="text-sm text-gasto">Con ese pago tardarías más de 100 años en terminar.</p>
+        )}
+        {typeof proyeccion === 'object' && proyeccion && (
           <>
             <p className="font-medium">
               Terminas en {proyeccion.meses} {proyeccion.meses === 1 ? 'mes' : 'meses'}.

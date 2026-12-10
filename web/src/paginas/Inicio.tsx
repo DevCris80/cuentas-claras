@@ -241,7 +241,7 @@ function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
 }
 
 /** Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por registrar. */
-function AlertasDeDeudas({ deudas }: { deudas: Cuenta[] }) {
+function AlertasDeDeudas({ deudas }: { deudas: components['schemas']['CuentaDeDeuda'][] }) {
   return (
     <SeccionDeAlertas titulo="Deudas por atender" ruta="/cuentas" enlace="Ver deudas">
       {deudas.map((cuenta) => (

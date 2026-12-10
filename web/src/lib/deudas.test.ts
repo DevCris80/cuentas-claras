@@ -60,6 +60,7 @@ const UNO_MENSUAL = 0.12682503013196977
 test('simula mes a mes con la tasa mensual equivalente a la E.A.', () => {
   // 1000 → 10 de interés, quedan 510 → 5,10, quedan 15,10 → 0,151 y se termina.
   const proyeccion = proyectarDeuda(1000, 500, UNO_MENSUAL)
+  assert.ok(typeof proyeccion === 'object')
   assert.equal(proyeccion?.meses, 3)
   assert.equal(proyeccion?.intereses?.toFixed(3), '15.251')
 })
@@ -79,5 +80,5 @@ test('con tasa cero no hay intereses', () => {
 })
 
 test('un pago apenas por encima del interés no cuelga la pantalla', () => {
-  assert.equal(proyectarDeuda(1_000_000, 10_000.000001, UNO_MENSUAL), null)
+  assert.equal(proyectarDeuda(1_000_000, 10_000.000001, UNO_MENSUAL), 'mas_de_un_siglo')
 })

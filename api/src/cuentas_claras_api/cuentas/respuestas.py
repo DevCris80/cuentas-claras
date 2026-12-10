@@ -11,10 +11,10 @@ from pydantic import (
 
 from cuentas_claras_api.comun.respuestas import ColorLeido
 from cuentas_claras_api.cuentas.tablas import TipoDeCuenta
-from cuentas_claras_api.deudas.respuestas import DeudaLeida
+from cuentas_claras_api.deudas.respuestas import DeudaConVencimientos, DeudaLeida
 
 
-class CuentaConSaldo(BaseModel):
+class _DatosDeCuenta(BaseModel):
     id: UUID
     nombre: str
     tipo: TipoDeCuenta
@@ -22,8 +22,15 @@ class CuentaConSaldo(BaseModel):
     fecha_saldo_inicial: date
     color: ColorLeido
     saldo: Decimal
+
+
+class CuentaConSaldo(_DatosDeCuenta):
     # Solo en una `Deuda`, con sus datos propios (tipo, tasa, cuota, días...).
     deuda: DeudaLeida | None = None
+
+
+class CuentaDeDeuda(_DatosDeCuenta):
+    deuda: DeudaConVencimientos
 
 
 class Renglon(BaseModel):

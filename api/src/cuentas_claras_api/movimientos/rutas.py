@@ -17,6 +17,8 @@ from cuentas_claras_api.categorias.tablas import (
 from cuentas_claras_api.comun.propios import propio
 from cuentas_claras_api.cuentas.tablas import Cuenta
 from cuentas_claras_api.db import Sesion
+from cuentas_claras_api.deudas.consultas import atender_corte
+from cuentas_claras_api.deudas.tablas import Deuda
 from cuentas_claras_api.movimientos.peticiones import MovimientoEditado, MovimientoNuevo
 from cuentas_claras_api.movimientos.respuestas import MovimientoLeido
 from cuentas_claras_api.movimientos.tablas import Movimiento
@@ -106,9 +108,19 @@ def registrar_movimiento(
 ) -> Movimiento:
     """Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario."""
     movimiento = Movimiento(
-        usuario_id=usuario.id, **datos.model_dump(exclude={"recarga_bolsillo_id"})
+        usuario_id=usuario.id,
+        **datos.model_dump(exclude={"recarga_bolsillo_id", "cuota_de_manejo_del_corte"}),
     )
     _validar(sesion, usuario, movimiento)
+    if datos.cuota_de_manejo_del_corte is not None:
+        # En la misma transacción del gasto: no queda uno sin el otro.
+        deuda = sesion.get(Deuda, movimiento.cuenta_id)
+        if deuda is None or movimiento.tipo != TipoDeCategoria.GASTO:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "La cuota de manejo es un gasto de la tarjeta",
+            )
+        atender_corte(deuda, datos.cuota_de_manejo_del_corte)
     sesion.add(movimiento)
     if datos.recarga_bolsillo_id is not None:
         _recargar(sesion, usuario, movimiento, datos.recarga_bolsillo_id)
