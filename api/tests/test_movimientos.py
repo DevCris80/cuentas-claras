@@ -951,6 +951,24 @@ def test_filtrar_por_categoria_devuelve_solo_los_movimientos_de_esa_categoria(
     ]
 
 
+def test_filtrar_por_tipo_y_por_varias_categorias(cliente: TestClient):
+    cuenta = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    ocio = _categoria(cliente, "Ocio", "gasto")
+    ropa = _categoria(cliente, "Ropa", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+    for categoria in (comida, ocio, ropa, salario):
+        _registrar(cliente, cuenta, categoria, descripcion=categoria["nombre"])
+
+    def filtrar(**filtros: str | list[str]) -> set[str]:
+        return set(_descripciones(cliente.get("/movimientos", params=filtros)))
+
+    assert filtrar(tipo="gasto") == {"Comida", "Ocio", "Ropa"}
+    assert filtrar(tipo="ingreso") == {"Salario"}
+    assert filtrar(categoria_id=[comida["id"], ocio["id"]]) == {"Comida", "Ocio"}
+    assert filtrar(categoria_id=[comida["id"], salario["id"]], tipo="gasto") == {"Comida"}
+
+
 def _un_movimiento_por_fecha(cliente: TestClient, *fechas: str) -> None:
     """Registra, en el orden dado, un gasto por fecha, con la fecha como descripción."""
     lulo = _cuenta(cliente)

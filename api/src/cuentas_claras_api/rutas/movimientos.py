@@ -101,14 +101,16 @@ def listar_movimientos(
     sesion: Sesion,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
-    categoria_id: UUID | None = None,
+    tipo: TipoDeCategoria | None = None,
+    categoria_id: Annotated[list[UUID] | None, Query()] = None,
     cuenta_id: UUID | None = None,
     limite: Annotated[int | None, Query(ge=1, le=500)] = None,
 ) -> Sequence[Movimiento]:
     """Los `Movimiento`s del usuario, del más reciente al más antiguo.
 
     Entre los de una misma fecha va primero el último que se registró. Los filtros se
-    combinan: sin ninguno van todos; las dos fechas del rango entran en él. Con `limite` solo
+    combinan: sin ninguno van todos; las dos fechas del rango entran en él, y repetir
+    `categoria_id` trae los de cualquiera de esas `Categoría`s. Con `limite` solo
     vienen los primeros de esa lista (los más recientes). Filtrar por una
     `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
     """
@@ -123,8 +125,10 @@ def listar_movimientos(
         consulta = consulta.where(Movimiento.fecha >= fecha_desde)
     if fecha_hasta is not None:
         consulta = consulta.where(Movimiento.fecha <= fecha_hasta)
-    if categoria_id is not None:
-        consulta = consulta.where(Movimiento.categoria_id == categoria_id)
+    if tipo is not None:
+        consulta = consulta.where(Movimiento.tipo == tipo)
+    if categoria_id:
+        consulta = consulta.where(Movimiento.categoria_id.in_(categoria_id))
     if cuenta_id is not None:
         consulta = consulta.where(Movimiento.cuenta_id == cuenta_id)
     return sesion.scalars(

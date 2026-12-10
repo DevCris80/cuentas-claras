@@ -27,12 +27,11 @@ import { Label } from '../componentes/ui/label'
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '../componentes/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { formatearCOP, montoDesdeAPI } from '../lib/dinero'
@@ -40,6 +39,7 @@ import { formatearFecha } from '../lib/fechas'
 import {
   TIPOS_DE_MOVIMIENTO,
   guardarConAviso,
+  type Tipo,
   useRefrescarMovimientos,
   type ValoresDeMovimiento,
 } from '../lib/movimientos'
@@ -58,16 +58,25 @@ const TODAS = '__todas__'
 interface Filtros {
   fecha_desde: string
   fecha_hasta: string
-  categoria_id: string
+  tipo: Tipo | ''
+  /** Vacía es «todas». */
+  categorias: string[]
   cuenta_id: string
 }
 
-const SIN_FILTROS: Filtros = { fecha_desde: '', fecha_hasta: '', categoria_id: '', cuenta_id: '' }
+const SIN_FILTROS: Filtros = {
+  fecha_desde: '',
+  fecha_hasta: '',
+  tipo: '',
+  categorias: [],
+  cuenta_id: '',
+}
 
 /** Cuántos filtros hay puestos. El rango de fechas cuenta como uno solo. */
 function filtrosActivos(filtros: Filtros): number {
   const porFecha = filtros.fecha_desde !== '' || filtros.fecha_hasta !== ''
-  return Number(porFecha) + Number(filtros.categoria_id !== '') + Number(filtros.cuenta_id !== '')
+  return [porFecha, filtros.tipo !== '', filtros.categorias.length > 0, filtros.cuenta_id !== '']
+    .filter(Boolean).length
 }
 
 /** La API rechaza un rango al revés: mejor avisar aquí que pedírselo. */
@@ -93,7 +102,8 @@ export function Movimientos() {
             query: {
               fecha_desde: filtros.fecha_desde || undefined,
               fecha_hasta: filtros.fecha_hasta || undefined,
-              categoria_id: filtros.categoria_id || undefined,
+              tipo: filtros.tipo || undefined,
+              categoria_id: filtros.categorias.length ? filtros.categorias : undefined,
               cuenta_id: filtros.cuenta_id || undefined,
             },
           },
@@ -282,38 +292,63 @@ function PanelDeFiltros(props: {
           </p>
         )}
         <div>
-          <Label htmlFor={`${id}-categoria`}>Categoría</Label>
-          <Select
-            value={filtros.categoria_id || TODAS}
-            onValueChange={(valor) => cambiar({ categoria_id: valor === TODAS ? '' : valor })}
+          <p className="mb-1 text-sm font-medium text-secundario">Tipo</p>
+          <ToggleGroup
+            type="single"
+            value={filtros.tipo || TODAS}
+            aria-label="Tipo"
+            className="grid w-full grid-cols-3"
+            onValueChange={(valor) => {
+              if (!valor) return
+              const tipo = valor === TODAS ? '' : (valor as Tipo)
+              // Se sueltan las categorías del otro tipo: dejarían la lista vacía.
+              const categorias = filtros.categorias.filter(
+                (id) => !tipo || props.categorias.find((c) => c.id === id)?.tipo === tipo,
+              )
+              cambiar({ tipo, categorias })
+            }}
           >
-            <SelectTrigger id={`${id}-categoria`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODAS}>Todas</SelectItem>
-              {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
-              {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => {
-                const delTipo = props.categorias.filter((c) => c.tipo === tipo)
-                return (
-                  delTipo.length > 0 && (
-                    <SelectGroup key={tipo}>
-                      <SelectLabel>{`${nombre}s`}</SelectLabel>
-                      {delTipo.map((categoria) => (
-                        <SelectItem key={categoria.id} value={categoria.id}>
-                          <span className="inline-flex items-center gap-2">
-                            <IconoSuelto color={categoria.color} icono={categoria.icono} />
-                            {categoria.nombre}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  )
-                )
-              })}
-            </SelectContent>
-          </Select>
+            <ToggleGroupItem value={TODAS}>Todos</ToggleGroupItem>
+            {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
+              <ToggleGroupItem key={tipo} value={tipo}>
+                {nombre}s
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
+        {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
+        {TIPOS_DE_MOVIMIENTO.filter(({ tipo }) => !filtros.tipo || tipo === filtros.tipo).map(
+          ({ tipo, nombre }) => {
+            const delTipo = props.categorias.filter((c) => c.tipo === tipo)
+            const titulo = `Categorías de ${nombre.toLowerCase()}`
+            return (
+              delTipo.length > 0 && (
+                <div key={tipo}>
+                  <p className="mb-1 text-sm font-medium text-secundario">{titulo}</p>
+                  <ToggleGroup
+                    type="multiple"
+                    value={filtros.categorias}
+                    aria-label={titulo}
+                    className="flex w-full flex-wrap"
+                    // El grupo devuelve todo lo marcado, también lo del otro tipo.
+                    onValueChange={(categorias) => cambiar({ categorias })}
+                  >
+                    {delTipo.map((categoria) => (
+                      <ToggleGroupItem
+                        key={categoria.id}
+                        value={categoria.id}
+                        className="h-auto max-w-full min-h-10 py-1.5 pr-3.5 pl-1.5 break-words whitespace-normal"
+                      >
+                        <IconoSuelto color={categoria.color} icono={categoria.icono} />
+                        {categoria.nombre}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+              )
+            )
+          },
+        )}
         <div>
           <Label htmlFor={`${id}-cuenta`}>Cuenta</Label>
           <Select
