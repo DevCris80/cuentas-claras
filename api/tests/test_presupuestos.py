@@ -236,3 +236,14 @@ def test_las_alertas_son_de_cada_usuario(cliente: TestClient, cliente_de_otro: T
     _gasto(cliente, _cuenta(cliente), categoria, "100000", "2026-01-10")
 
     assert _alertas(cliente_de_otro) == []
+
+
+@pytest.mark.parametrize("mes", ["0001-01-01", "9999-12-01"])
+def test_un_mes_fuera_de_rango_responde_422(cliente: TestClient, mes: str):
+    categoria = _categoria(cliente)
+    _presupuesto(cliente, categoria)
+
+    assert cliente.get("/presupuestos", params={"mes": mes}).status_code == 422
+    assert cliente.get("/presupuestos/alertas", params={"mes": mes}).status_code == 422
+    cuerpo = {"categoria_id": categoria, "limite": "1", "mes": mes}
+    assert cliente.post("/presupuestos", json=cuerpo).status_code == 422

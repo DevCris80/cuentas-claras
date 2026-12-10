@@ -48,17 +48,14 @@ export async function guardarConAviso<T>(
 ): Promise<T> {
   if (valores.tipo !== 'gasto') return guardar()
   const mes = valores.fecha
-  // Con tiempo límite: la consulta previa va antes de guardar y no puede retener el gasto.
-  const alertas = () =>
-    pedir(
-      api.GET('/presupuestos/alertas', {
-        params: { query: { mes } },
-        signal: AbortSignal.timeout(2000),
-      }),
-    ).catch(() => null)
+  const alertas = (signal?: AbortSignal) =>
+    pedir(api.GET('/presupuestos/alertas', { params: { query: { mes } }, signal })).catch(
+      () => null,
+    )
   const deLaCategoria = (p: { categoria_id: string }) => p.categoria_id === valores.categoria_id
 
-  const antes = await alertas()
+  // Con tiempo límite: esta consulta va antes de guardar y no puede retener el gasto.
+  const antes = await alertas(AbortSignal.timeout(2000))
   const guardado = await guardar()
   // Sin `await`: el aviso no retrasa el registro.
   if (antes) {

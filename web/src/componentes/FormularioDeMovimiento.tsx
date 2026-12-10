@@ -25,6 +25,8 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 type Categoria = components['schemas']['CategoriaLeida']
+/** Con `fecha: null` es la de hoy, aunque el formulario lleve abierto desde ayer. */
+type ValoresIniciales = Omit<ValoresDeMovimiento, 'fecha'> & { fecha: string | null }
 
 /** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
 const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
@@ -59,12 +61,12 @@ export function RegistroRapido({
   onRegistrado?: () => void
 }) {
   const refrescar = useRefrescarMovimientos()
-  const [inicial, setInicial] = useState<ValoresDeMovimiento>(() => ({
+  const [inicial, setInicial] = useState<ValoresIniciales>(() => ({
     tipo: 'gasto',
     monto: '',
     cuenta_id: leerUltimaCuenta(),
     categoria_id: '',
-    fecha: hoy(),
+    fecha: null,
     descripcion: '',
   }))
   // Cada registro guardado vuelve a montar el formulario con sus nuevos valores iniciales.
@@ -81,7 +83,8 @@ export function RegistroRapido({
         `${data.tipo === 'gasto' ? 'Gasto' : 'Ingreso'} de ${formatearCOP(data.monto)} registrado.`,
       )
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
-      setInicial({ ...valores, monto: '', descripcion: '' })
+      const fecha = valores.fecha === hoy() ? null : valores.fecha
+      setInicial({ ...valores, fecha, monto: '', descripcion: '' })
       setRegistrados((n) => n + 1)
       onRegistrado?.()
       await refrescar()
@@ -107,7 +110,7 @@ export function RegistroRapido({
  * Espera al menos una `Cuenta`.
  */
 export function FormularioDeMovimiento(props: {
-  inicial: ValoresDeMovimiento
+  inicial: ValoresIniciales
   cuentas: Cuenta[]
   categorias: Categoria[]
   enviando: boolean
@@ -123,10 +126,11 @@ export function FormularioDeMovimiento(props: {
   const cuentaId = props.cuentas.some((c) => c.id === valores.cuenta_id)
     ? valores.cuenta_id
     : (props.cuentas[0]?.id ?? '')
+  const fecha = valores.fecha ?? hoy()
   const delTipo = props.categorias.filter((c) => c.tipo === valores.tipo)
   const categoriaElegida = delTipo.some((c) => c.id === valores.categoria_id)
 
-  function cambiar(cambios: Partial<ValoresDeMovimiento>) {
+  function cambiar(cambios: Partial<ValoresIniciales>) {
     setValores({ ...valores, ...cambios })
   }
 
@@ -144,6 +148,7 @@ export function FormularioDeMovimiento(props: {
     props.onGuardar({
       ...valores,
       monto,
+      fecha,
       cuenta_id: cuentaId,
       descripcion: valores.descripcion.trim(),
     })
@@ -256,7 +261,7 @@ export function FormularioDeMovimiento(props: {
             id={`${id}-fecha`}
             type="date"
             required
-            value={valores.fecha}
+            value={fecha}
             onChange={(e) => cambiar({ fecha: e.target.value })}
           />
         </div>
