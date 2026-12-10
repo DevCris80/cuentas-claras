@@ -45,6 +45,8 @@ class RecargaLeida(BaseModel):
     id: UUID
     monto: Decimal
     fecha: date
+    # El ingreso que la originó: entonces se revierte editándolo o eliminándolo.
+    movimiento_id: UUID | None
 
 
 class BolsilloDetalle(BolsilloLeido):

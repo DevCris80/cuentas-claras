@@ -24,6 +24,8 @@ export interface ValoresDeMovimiento {
   descripcion: string
   /** `null` es «ninguno»; sin definir, no se manda (al registrar, el formulario preselecciona). */
   bolsillo_id?: string | null
+  /** Solo al registrar un ingreso: el `Bolsillo` que se recarga con él. */
+  recarga_bolsillo_id?: string
 }
 
 /** Tras cambiar un Movimiento también cambian los saldos de las Cuentas y los reportes. */

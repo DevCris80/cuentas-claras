@@ -164,14 +164,19 @@ export function DetalleDeBolsillo() {
                       <span className="ml-auto font-medium tabular-nums">
                         {formatearCOP(Number(recarga.monto))}
                       </span>
-                      <Button
-                        variant="ghost-destructive"
-                        size="sm"
-                        aria-label={`Eliminar la recarga del ${formatearFecha(recarga.fecha)}`}
-                        onClick={() => setRecargaPorEliminar(recarga.id)}
-                      >
-                        Eliminar
-                      </Button>
+                      {recarga.movimiento_id ? (
+                        // Se revierte editando o eliminando el ingreso.
+                        <span className="text-sm text-secundario">De un ingreso</span>
+                      ) : (
+                        <Button
+                          variant="ghost-destructive"
+                          size="sm"
+                          aria-label={`Eliminar la recarga del ${formatearFecha(recarga.fecha)}`}
+                          onClick={() => setRecargaPorEliminar(recarga.id)}
+                        >
+                          Eliminar
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>

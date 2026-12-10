@@ -82,6 +82,11 @@ class Recarga(Base):
     ciclo_id: Mapped[UUID] = mapped_column(sa.ForeignKey(Ciclo.id, ondelete="CASCADE"), index=True)
     monto: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
     fecha: Mapped[date] = mapped_column(sa.Date)
+    # El ingreso que la originó, si fue uno: eliminarlo se la lleva. Por nombre porque
+    # `movimientos.tablas` ya importa este módulo.
+    movimiento_id: Mapped[UUID | None] = mapped_column(
+        sa.ForeignKey("app.movimiento.id", ondelete="CASCADE"), index=True, unique=True
+    )
     fecha_creacion: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

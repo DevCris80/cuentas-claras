@@ -33,7 +33,7 @@ import {
 } from '../componentes/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
-import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
+import { CLAVES, useCategorias, useCuentas, useBolsillos } from '../lib/consultas'
 import { formatearCOP, montoDesdeAPI } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 import {
@@ -396,6 +396,8 @@ function FilaDeMovimiento(props: {
   const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const ruta = { params: { path: { movimiento_id: movimiento.id } } }
+  const bolsillos = useBolsillos()
+  const recargado = bolsillos.data?.find((b) => b.id === movimiento.recarga_bolsillo_id)
 
   const editar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
@@ -486,7 +488,10 @@ function FilaDeMovimiento(props: {
         onConfirmar={() => eliminar.mutate()}
       >
         {titulo} de <strong className="text-texto">{formatearCOP(movimiento.monto)}</strong>, del{' '}
-        {formatearFecha(movimiento.fecha)}. No se puede deshacer.
+        {formatearFecha(movimiento.fecha)}.
+        {movimiento.recarga_bolsillo_id &&
+          ` También se revierte la recarga en el bolsillo ${recargado?.nombre ?? 'que recargó'}.`}{' '}
+        No se puede deshacer.
       </ConfirmarEliminacion>
     </MovimientoEnLista>
   )

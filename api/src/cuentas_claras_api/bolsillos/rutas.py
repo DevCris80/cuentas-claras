@@ -220,6 +220,11 @@ def eliminar_recarga(
     recarga = sesion.get(Recarga, recarga_id)
     if recarga is None or recarga.ciclo_id != _ciclo_actual(sesion, bolsillo).id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "La recarga no está en el ciclo actual")
+    if recarga.movimiento_id is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Esta recarga viene de un ingreso: edita o elimina ese ingreso",
+        )
     sesion.delete(recarga)
     sesion.commit()
 

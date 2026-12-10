@@ -1018,6 +1018,8 @@ export interface components {
             descripcion: string;
             /** Bolsillo Id */
             bolsillo_id: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id: string | null;
         };
         /** MovimientoNuevo */
         MovimientoNuevo: {
@@ -1046,6 +1048,8 @@ export interface components {
             descripcion: string;
             /** Bolsillo Id */
             bolsillo_id?: string | null;
+            /** Recarga Bolsillo Id */
+            recarga_bolsillo_id?: string | null;
         };
         /** PresupuestoDetalle */
         PresupuestoDetalle: {
@@ -1138,6 +1142,8 @@ export interface components {
              * Format: date
              */
             fecha: string;
+            /** Movimiento Id */
+            movimiento_id: string | null;
         };
         /** RecargaNueva */
         RecargaNueva: {

@@ -20,3 +20,4 @@ class MovimientoLeido(BaseModel):
     fecha: date
     descripcion: str
     bolsillo_id: UUID | None
+    recarga_bolsillo_id: UUID | None

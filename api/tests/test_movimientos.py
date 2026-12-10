@@ -51,6 +51,7 @@ def test_registrar_un_gasto_devuelve_el_movimiento_creado(cliente: TestClient):
         "fecha": "2026-02-01",
         "descripcion": "Almuerzo",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -96,6 +97,7 @@ def test_registrar_un_ingreso_sin_descripcion_lo_guarda_con_la_descripcion_vacia
         "fecha": "2026-03-15",
         "descripcion": "",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -128,6 +130,7 @@ def test_listar_devuelve_mis_movimientos_del_mas_reciente_al_mas_antiguo(cliente
             "fecha": "2026-03-01",
             "descripcion": "",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         },
         {
             "id": febrero["id"],
@@ -138,6 +141,7 @@ def test_listar_devuelve_mis_movimientos_del_mas_reciente_al_mas_antiguo(cliente
             "fecha": "2026-02-01",
             "descripcion": "Almuerzo",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         },
         {
             "id": enero["id"],
@@ -148,6 +152,7 @@ def test_listar_devuelve_mis_movimientos_del_mas_reciente_al_mas_antiguo(cliente
             "fecha": "2026-01-15",
             "descripcion": "",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         },
     ]
 
@@ -189,6 +194,7 @@ def test_leer_un_movimiento_lo_devuelve(cliente: TestClient):
         "fecha": "2026-02-01",
         "descripcion": "Almuerzo",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -364,6 +370,7 @@ def test_editar_el_monto_de_un_movimiento_conserva_lo_demas(cliente: TestClient)
         "fecha": "2026-02-01",
         "descripcion": "Almuerzo",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
     assert respuesta.json() == editado
     assert cliente.get(f"/movimientos/{registrado['id']}").json() == editado
@@ -386,6 +393,7 @@ def test_editar_la_fecha_de_un_movimiento_conserva_lo_demas(cliente: TestClient)
         "fecha": "2026-01-31",
         "descripcion": "Almuerzo",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -408,6 +416,7 @@ def test_editar_la_descripcion_de_un_movimiento_conserva_lo_demas(cliente: TestC
         "fecha": "2026-02-01",
         "descripcion": "Almuerzo con Ana",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -442,6 +451,7 @@ def test_editar_la_cuenta_de_un_movimiento_conserva_lo_demas(cliente: TestClient
         "fecha": "2026-02-01",
         "descripcion": "Almuerzo",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -467,6 +477,7 @@ def test_editar_la_categoria_de_un_movimiento_por_otra_del_mismo_tipo_conserva_l
         "fecha": "2026-02-01",
         "descripcion": "Taxi",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -493,6 +504,7 @@ def test_editar_el_tipo_de_un_movimiento_junto_con_una_categoria_de_ese_tipo_se_
         "fecha": "2026-02-01",
         "descripcion": "",
         "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
     }
 
 
@@ -935,6 +947,7 @@ def test_filtrar_por_cuenta_devuelve_solo_los_movimientos_de_esa_cuenta(cliente:
             "fecha": "2026-02-01",
             "descripcion": "Empanadas",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         }
     ]
 
@@ -961,6 +974,7 @@ def test_filtrar_por_categoria_devuelve_solo_los_movimientos_de_esa_categoria(
             "fecha": "2026-02-01",
             "descripcion": "Taxi",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         }
     ]
 
@@ -1102,6 +1116,7 @@ def test_los_cuatro_filtros_combinados_devuelven_solo_los_movimientos_que_cumple
             "fecha": "2026-02-20",
             "descripcion": "Cena",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         },
         {
             "id": almuerzo["id"],
@@ -1112,6 +1127,7 @@ def test_los_cuatro_filtros_combinados_devuelven_solo_los_movimientos_que_cumple
             "fecha": "2026-02-10",
             "descripcion": "Almuerzo",
             "bolsillo_id": None,
+            "recarga_bolsillo_id": None,
         },
     ]
 

@@ -86,8 +86,15 @@ export function RegistroRapido({
       )
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
       const fecha = valores.fecha === hoy() ? null : valores.fecha
-      // El Bolsillo vuelve a preseleccionarse solo.
-      setInicial({ ...valores, fecha, monto: '', descripcion: '', bolsillo_id: undefined })
+      // El Bolsillo vuelve a preseleccionarse solo; recargar se elige cada vez.
+      setInicial({
+        ...valores,
+        fecha,
+        monto: '',
+        descripcion: '',
+        bolsillo_id: undefined,
+        recarga_bolsillo_id: undefined,
+      })
       setRegistrados((n) => n + 1)
       onRegistrado?.()
       await refrescar()
@@ -145,6 +152,10 @@ export function FormularioDeMovimiento(props: {
       ? bolsilloPreseleccionado(valores.categoria_id, cuentaId, delGasto)
       : (delGasto.find((b) => b.id === valores.bolsillo_id)?.id ?? null)
 
+  // Al editar no se elige: la recarga sigue al ingreso que la originó.
+  const recargables = valores.tipo === 'ingreso' && !props.onCancelar ? (bolsillos.data ?? []) : []
+  const recargaId = recargables.find((b) => b.id === valores.recarga_bolsillo_id)?.id
+
   function cambiar(cambios: Partial<ValoresIniciales>) {
     setValores({ ...valores, ...cambios })
   }
@@ -166,6 +177,7 @@ export function FormularioDeMovimiento(props: {
       fecha,
       cuenta_id: cuentaId,
       bolsillo_id: bolsilloId,
+      recarga_bolsillo_id: recargaId,
       descripcion: valores.descripcion.trim(),
     })
   }
@@ -182,7 +194,12 @@ export function FormularioDeMovimiento(props: {
           onValueChange={(valor) => {
             if (!valor) return
             // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
-            cambiar({ tipo: valor as Tipo, categoria_id: '', bolsillo_id: undefined })
+            cambiar({
+              tipo: valor as Tipo,
+              categoria_id: '',
+              bolsillo_id: undefined,
+              recarga_bolsillo_id: undefined,
+            })
           }}
         >
           {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
@@ -284,30 +301,23 @@ export function FormularioDeMovimiento(props: {
       </div>
 
       {delGasto.length > 0 && (
-        <div>
-          <Label htmlFor={`${id}-bolsillo`}>Descontar de</Label>
-          <Select
-            value={bolsilloId ?? 'ninguno'}
-            onValueChange={(valor) =>
-              cambiar({ bolsillo_id: valor === 'ninguno' ? null : valor })
-            }
-          >
-            <SelectTrigger id={`${id}-bolsillo`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ninguno">Ninguno</SelectItem>
-              {delGasto.map((bolsillo) => (
-                <SelectItem key={bolsillo.id} value={bolsillo.id}>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <PuntoDeColor color={bolsillo.color} className="size-3" />
-                    <span className="truncate">{bolsillo.nombre}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <SelectorDeBolsillo
+          id={`${id}-bolsillo`}
+          etiqueta="Descontar de"
+          bolsillos={delGasto}
+          valor={bolsilloId ?? null}
+          onCambiar={(bolsillo_id) => cambiar({ bolsillo_id })}
+        />
+      )}
+
+      {recargables.length > 0 && (
+        <SelectorDeBolsillo
+          id={`${id}-recarga`}
+          etiqueta="Recargar Bolsillo"
+          bolsillos={recargables}
+          valor={recargaId ?? null}
+          onCambiar={(bolsillo) => cambiar({ recarga_bolsillo_id: bolsillo ?? undefined })}
+        />
       )}
 
       <div>
@@ -344,5 +354,38 @@ export function FormularioDeMovimiento(props: {
         </Button>
       )}
     </form>
+  )
+}
+
+function SelectorDeBolsillo(props: {
+  id: string
+  etiqueta: string
+  bolsillos: components['schemas']['BolsilloLeido'][]
+  valor: string | null
+  onCambiar: (bolsilloId: string | null) => void
+}) {
+  return (
+    <div>
+      <Label htmlFor={props.id}>{props.etiqueta}</Label>
+      <Select
+        value={props.valor ?? 'ninguno'}
+        onValueChange={(valor) => props.onCambiar(valor === 'ninguno' ? null : valor)}
+      >
+        <SelectTrigger id={props.id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ninguno">Ninguno</SelectItem>
+          {props.bolsillos.map((bolsillo) => (
+            <SelectItem key={bolsillo.id} value={bolsillo.id}>
+              <span className="flex min-w-0 items-center gap-2">
+                <PuntoDeColor color={bolsillo.color} className="size-3" />
+                <span className="truncate">{bolsillo.nombre}</span>
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   )
 }

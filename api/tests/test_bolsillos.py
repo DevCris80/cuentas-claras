@@ -451,3 +451,87 @@ def test_no_se_elimina_una_categoria_con_bolsillos(cliente: TestClient):
     assert cliente.delete(f"/categorias/{categoria}").status_code == 409
     assert cliente.delete(f"/bolsillos/{bolsillo}").status_code == 204
     assert cliente.delete(f"/categorias/{categoria}").status_code == 204
+
+
+def _ingresar(cliente: TestClient, cuenta: str, categoria: str, **cambios: object):
+    return cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta,
+            "categoria_id": categoria,
+            "tipo": "ingreso",
+            "monto": "50000",
+            "fecha": "2026-03-10",
+            **cambios,
+        },
+    )
+
+
+def test_un_ingreso_recarga_el_ciclo_actual_y_la_recarga_lo_sigue(cliente: TestClient):
+    cuenta, sueldo = _cuenta(cliente), _categoria(cliente, "Sueldo", "ingreso")
+    bolsillo = _bolsillo(cliente, _categoria(cliente), recarga_inicial="1000")["id"]
+
+    ingreso = _ingresar(cliente, cuenta, sueldo, recarga_bolsillo_id=bolsillo)
+    assert ingreso.status_code == 201, ingreso.text
+    assert ingreso.json()["recarga_bolsillo_id"] == bolsillo
+    ruta = f"/movimientos/{ingreso.json()['id']}"
+    assert _leer(cliente, bolsillo)["ciclo"]["cupo"] == "51000.00"
+
+    editado = cliente.patch(ruta, json={"monto": "70000", "fecha": "2026-03-12"})
+    assert editado.status_code == 200, editado.text
+    detalle = _leer(cliente, bolsillo)
+    assert detalle["ciclo"]["cupo"] == "71000.00"
+    [recarga] = [r for r in detalle["recargas"] if r["movimiento_id"]]
+    assert (recarga["monto"], recarga["fecha"]) == ("70000.00", "2026-03-12")
+
+    assert cliente.delete(ruta).status_code == 204
+    assert _leer(cliente, bolsillo)["ciclo"]["cupo"] == "1000.00"
+
+
+def test_la_recarga_de_un_ingreso_no_se_elimina_suelta_ni_el_ingreso_pasa_a_gasto(
+    cliente: TestClient,
+):
+    cuenta, sueldo = _cuenta(cliente), _categoria(cliente, "Sueldo", "ingreso")
+    comida = _categoria(cliente)
+    bolsillo = _bolsillo(cliente, comida)["id"]
+    ingreso = _ingresar(cliente, cuenta, sueldo, recarga_bolsillo_id=bolsillo).json()
+    [recarga] = _leer(cliente, bolsillo)["recargas"]
+    assert recarga["movimiento_id"] == ingreso["id"]
+
+    suelta = cliente.delete(f"/bolsillos/{bolsillo}/recargas/{recarga['id']}")
+    a_gasto = cliente.patch(
+        f"/movimientos/{ingreso['id']}", json={"tipo": "gasto", "categoria_id": comida}
+    )
+
+    assert (suelta.status_code, a_gasto.status_code) == (409, 422)
+    assert _leer(cliente, bolsillo)["ciclo"]["cupo"] == "50000.00"
+    assert cliente.get("/movimientos").json() == [ingreso]
+
+
+def test_eliminar_el_bolsillo_conserva_el_ingreso_que_lo_recargo(cliente: TestClient):
+    cuenta, sueldo = _cuenta(cliente), _categoria(cliente, "Sueldo", "ingreso")
+    bolsillo = _bolsillo(cliente, _categoria(cliente))["id"]
+    ingreso = _ingresar(cliente, cuenta, sueldo, recarga_bolsillo_id=bolsillo).json()
+
+    assert cliente.delete(f"/bolsillos/{bolsillo}").status_code == 204
+
+    assert cliente.get("/movimientos").json() == [{**ingreso, "recarga_bolsillo_id": None}]
+
+
+def test_solo_un_ingreso_recarga_y_solo_un_bolsillo_propio(
+    cliente: TestClient, cliente_de_otro: TestClient
+):
+    cuenta, sueldo = _cuenta(cliente), _categoria(cliente, "Sueldo", "ingreso")
+    comida = _categoria(cliente)
+    bolsillo = _bolsillo(cliente, comida)["id"]
+    ajeno = _bolsillo(cliente_de_otro, _categoria(cliente_de_otro))["id"]
+
+    intentos = [
+        _gastar(cliente, cuenta, comida, "1", recarga_bolsillo_id=bolsillo),
+        _ingresar(cliente, cuenta, sueldo, recarga_bolsillo_id=ajeno),
+        _ingresar(cliente, cuenta, sueldo, recarga_bolsillo_id=cuenta),
+    ]
+
+    assert [r.status_code for r in intentos] == [422] * len(intentos)
+    assert cliente.get("/movimientos").json() == []
+    assert _leer(cliente_de_otro, ajeno)["recargas"] == []

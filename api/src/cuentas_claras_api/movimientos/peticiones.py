@@ -17,6 +17,8 @@ class MovimientoNuevo(BaseModel):
     fecha: date
     descripcion: Descripcion = ""
     bolsillo_id: UUID | None = None
+    # Solo en un ingreso: el `Bolsillo` que se recarga con su monto y fecha.
+    recarga_bolsillo_id: UUID | None = None
 
 
 class MovimientoEditado(BaseModel):
