@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -9,6 +8,7 @@ import { CampoMonto } from '../componentes/CampoMonto'
 import { Cargando } from '../componentes/Cargando'
 import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { ESTADOS } from '../componentes/estadosDePresupuesto'
 import { IconoDeCategoria } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -31,18 +31,6 @@ import { cn } from '../lib/utilidades'
 
 type Presupuesto = components['schemas']['PresupuestoLeido']
 type Categoria = components['schemas']['CategoriaLeida']
-
-/** Cada estado lleva texto e ícono además del color. */
-const ESTADOS = {
-  bien: { texto: 'Vas bien', Icono: CircleCheck, color: 'text-ingreso', barra: 'bg-ingreso' },
-  cerca: {
-    texto: 'Cerca del límite',
-    Icono: TriangleAlert,
-    color: 'text-(--paleta-ocre)',
-    barra: 'bg-(--paleta-ocre)',
-  },
-  excedido: { texto: 'Excedido', Icono: CircleAlert, color: 'text-gasto', barra: 'bg-gasto' },
-}
 
 export function Presupuestos() {
   const mes = esteMes().desde

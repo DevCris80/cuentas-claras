@@ -1,7 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
 import type { components } from '../api/schema'
+import { api, pedir } from './api'
 import { CLAVES } from './consultas'
+import { formatearCOP } from './dinero'
+import { nombreDelMes } from './fechas'
+import { cruceDeUmbral } from './presupuestos'
 
 export type Tipo = components['schemas']['TipoDeCategoria']
 
@@ -30,4 +35,37 @@ export function useRefrescarMovimientos() {
       consultas.invalidateQueries({ queryKey: CLAVES.reportes }),
       consultas.invalidateQueries({ queryKey: CLAVES.presupuestos }),
     ])
+}
+
+/**
+ * Guarda un Movimiento y, si es un gasto que hizo cruzar el 80 % o el 100 % del Presupuesto
+ * de su Categoría en ese mes, avisa. Si no se puede consultar, guarda sin avisar.
+ */
+export async function guardarConAviso<T>(
+  valores: ValoresDeMovimiento,
+  categoria: string,
+  guardar: () => Promise<T>,
+): Promise<T> {
+  if (valores.tipo !== 'gasto') return guardar()
+  const mes = valores.fecha
+  const alertas = () =>
+    pedir(api.GET('/presupuestos/alertas', { params: { query: { mes } } })).catch(() => null)
+  const deLaCategoria = (p: { categoria_id: string }) => p.categoria_id === valores.categoria_id
+
+  const antes = await alertas()
+  const guardado = await guardar()
+  // Sin `await`: el aviso no retrasa el registro.
+  if (antes) {
+    void alertas().then((despues) => {
+      const ahora = despues?.find(deLaCategoria)
+      if (!ahora) return
+      const cruce = cruceDeUmbral(antes.find(deLaCategoria)?.estado ?? 'bien', ahora.estado)
+      if (!cruce) return
+      const que = cruce === 'excedido' ? 'Superaste el' : 'Estás cerca del'
+      toast.warning(`${que} presupuesto de ${categoria} en ${nombreDelMes(mes)}.`, {
+        description: `Llevas ${formatearCOP(ahora.gastado)} de ${formatearCOP(ahora.limite)} (${ahora.porcentaje} %).`,
+      })
+    })
+  }
+  return guardado
 }

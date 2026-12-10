@@ -204,6 +204,12 @@ def listar_presupuestos(mes: Mes, usuario: UsuarioActual, sesion: Sesion) -> lis
     return sorted(leidos, key=lambda p: p.gastado / p.limite, reverse=True)
 
 
+@router.get("/alertas")
+def listar_alertas(mes: Mes, usuario: UsuarioActual, sesion: Sesion) -> list[PresupuestoLeido]:
+    """Los `Presupuesto`s de `mes` en `cerca` o `excedido`, del más pasado de su límite al menos."""
+    return [p for p in listar_presupuestos(mes, usuario, sesion) if p.estado != Estado.BIEN]
+
+
 @router.get("/{presupuesto_id}")
 def leer_presupuesto(
     presupuesto_id: UUID, mes: Mes, usuario: UsuarioActual, sesion: Sesion

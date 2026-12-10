@@ -8,6 +8,7 @@ import { api, pedir } from '@/lib/api'
 import { formatearCOP, montoParaAPI } from '@/lib/dinero'
 import { hoy } from '@/lib/fechas'
 import {
+  guardarConAviso,
   TIPOS_DE_MOVIMIENTO,
   type Tipo,
   useRefrescarMovimientos,
@@ -71,7 +72,11 @@ export function RegistroRapido({
 
   const registrar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
-      pedir(api.POST('/movimientos', { body: valores })),
+      guardarConAviso(
+        valores,
+        categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? '',
+        () => pedir(api.POST('/movimientos', { body: valores })),
+      ),
     onSuccess: async (data, valores) => {
       recordarCuenta(valores.cuenta_id)
       toast.success(

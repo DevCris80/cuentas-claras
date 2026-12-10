@@ -189,3 +189,50 @@ def test_el_presupuesto_de_otro_usuario_no_existe(cliente: TestClient, cliente_d
     )
     assert ajeno.status_code == 422
     assert _del_mes(cliente)[0]["limite"] == "100000.00"
+
+
+def _alertas(cliente: TestClient, mes: str = "2026-01-01") -> list[tuple[str, str]]:
+    respuesta = cliente.get("/presupuestos/alertas", params={"mes": mes})
+    assert respuesta.status_code == 200, respuesta.text
+    return [(p["id"], p["estado"]) for p in respuesta.json()]
+
+
+def test_la_alerta_aparece_al_80_y_al_100_y_desaparece_al_dejar_de_cumplirse(
+    cliente: TestClient,
+):
+    cuenta = _cuenta(cliente)
+    categoria = _categoria(cliente)
+    presupuesto = _presupuesto(cliente, categoria)
+    _presupuesto(cliente, _categoria(cliente, "Ocio"))  # Sin gasto: nunca alerta.
+
+    _gasto(cliente, cuenta, categoria, "79999", "2026-01-10")
+    assert _alertas(cliente) == []
+    _gasto(cliente, cuenta, categoria, "1", "2026-01-10")
+    assert _alertas(cliente) == [(presupuesto, "cerca")]
+    _gasto(cliente, cuenta, categoria, "20000", "2026-01-11")
+    assert _alertas(cliente) == [(presupuesto, "excedido")]
+    assert _alertas(cliente, "2026-02-01") == []
+
+    cliente.patch(f"/presupuestos/{presupuesto}", json={"limite": "200000", "mes": "2026-01-01"})
+    assert _alertas(cliente) == []
+
+
+@pytest.mark.parametrize("que", ["movimientos", "presupuestos"])
+def test_la_alerta_desaparece_al_eliminar_el_gasto_o_el_presupuesto(cliente: TestClient, que: str):
+    categoria = _categoria(cliente)
+    presupuesto = _presupuesto(cliente, categoria)
+    _gasto(cliente, _cuenta(cliente), categoria, "90000", "2026-01-10")
+    assert _alertas(cliente) == [(presupuesto, "cerca")]
+
+    elemento = presupuesto if que == "presupuestos" else cliente.get("/movimientos").json()[0]["id"]
+    assert cliente.delete(f"/{que}/{elemento}").status_code == 204
+
+    assert _alertas(cliente) == []
+
+
+def test_las_alertas_son_de_cada_usuario(cliente: TestClient, cliente_de_otro: TestClient):
+    categoria = _categoria(cliente)
+    _presupuesto(cliente, categoria)
+    _gasto(cliente, _cuenta(cliente), categoria, "100000", "2026-01-10")
+
+    assert _alertas(cliente_de_otro) == []

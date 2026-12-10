@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { components } from '../api/schema'
 import { Cargando } from '../componentes/Cargando'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { ESTADOS } from '../componentes/estadosDePresupuesto'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -12,15 +13,17 @@ import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
-import { sumarMontos } from '../lib/dinero'
+import { formatearCOP, sumarMontos } from '../lib/dinero'
 import { useAbrirRegistro } from '../lib/estructura'
 import { nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
+import { cn } from '../lib/utilidades'
 
 type Cuenta = components['schemas']['CuentaConSaldo']
 type Categoria = components['schemas']['CategoriaLeida']
 type Movimiento = components['schemas']['MovimientoLeido']
 type Resumen = components['schemas']['Resumen']
+type Presupuesto = components['schemas']['PresupuestoLeido']
 
 /** Cuántos Movimientos recientes se ven en el inicio; el resto está en Movimientos. */
 const RECIENTES = 5
@@ -45,8 +48,18 @@ export function Inicio() {
       pedir(api.GET('/movimientos', { params: { query: { limite: RECIENTES } } })),
   })
 
-  const error = cuentas.error ?? categorias.error ?? resumen.error ?? movimientos.error
-  const listo = cuentas.data && categorias.data && resumen.data && movimientos.data
+  const alertas = useQuery({
+    queryKey: [...CLAVES.presupuestos, 'alertas', mes.desde],
+    queryFn: () =>
+      pedir(api.GET('/presupuestos/alertas', { params: { query: { mes: mes.desde } } })),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
+
+  const error =
+    cuentas.error ?? categorias.error ?? resumen.error ?? movimientos.error ?? alertas.error
+  const listo =
+    cuentas.data && categorias.data && resumen.data && movimientos.data && alertas.data
 
   return (
     <section className="isolate">
@@ -77,6 +90,9 @@ export function Inicio() {
               cuentas={cuentas.data}
               onRegistrar={movimientos.data.length > 0 ? abrirRegistro : undefined}
             />
+            {alertas.data.length > 0 && (
+              <Alertas alertas={alertas.data} categorias={categorias.data} />
+            )}
             <MesEnCurso resumen={resumen.data} />
           </div>
           <Recientes
@@ -139,6 +155,48 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
         </Button>
       )}
     </div>
+  )
+}
+
+/** Los Presupuestos del mes al 80 % o más. Sin ninguno, la sección no existe. */
+function Alertas(props: { alertas: Presupuesto[]; categorias: Categoria[] }) {
+  return (
+    <section aria-labelledby="titulo-alertas">
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">
+        <h2 id="titulo-alertas" className="text-sm font-semibold text-secundario">
+          Presupuestos por revisar
+        </h2>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/planear">
+            Ver presupuestos
+            <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+      <Card className="overflow-hidden p-0">
+        <ul className="divide-y divide-borde">
+          {props.alertas.map((alerta) => {
+            const { texto, Icono, color } = ESTADOS[alerta.estado]
+            return (
+              <li key={alerta.id} className="flex items-start gap-3 px-4 py-3">
+                <Icono className={cn('mt-0.5 size-5 shrink-0', color)} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-medium break-words">
+                    {props.categorias.find((c) => c.id === alerta.categoria_id)?.nombre}
+                  </p>
+                  <p className="text-sm text-secundario tabular-nums">
+                    <span className={cn('font-medium', color)}>
+                      {texto} · {alerta.porcentaje} %
+                    </span>{' '}
+                    · {formatearCOP(alerta.gastado)} de {formatearCOP(alerta.limite)}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </Card>
+    </section>
   )
 }
 

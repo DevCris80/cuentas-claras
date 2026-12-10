@@ -39,6 +39,7 @@ import { formatearCOP, montoDesdeAPI } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 import {
   TIPOS_DE_MOVIMIENTO,
+  guardarConAviso,
   useRefrescarMovimientos,
   type ValoresDeMovimiento,
 } from '../lib/movimientos'
@@ -363,7 +364,11 @@ function FilaDeMovimiento(props: {
 
   const editar = useMutation({
     mutationFn: (valores: ValoresDeMovimiento) =>
-      pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
+      guardarConAviso(
+        valores,
+        props.categorias.find((c) => c.id === valores.categoria_id)?.nombre ?? '',
+        () => pedir(api.PATCH('/movimientos/{movimiento_id}', { ...ruta, body: valores })),
+      ),
     onSuccess: async () => {
       toast.success('Movimiento actualizado.')
       await refrescar()

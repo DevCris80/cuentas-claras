@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/presupuestos/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Alertas
+         * @description Los `Presupuesto`s de `mes` en `cerca` o `excedido`, del más pasado de su límite al menos.
+         */
+        get: operations["listar_alertas_presupuestos_alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/presupuestos/{presupuesto_id}": {
         parameters: {
             query?: never;
@@ -1558,6 +1578,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresupuestoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_alertas_presupuestos_alertas_get: {
+        parameters: {
+            query: {
+                mes: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresupuestoLeido"][];
                 };
             };
             /** @description Validation Error */
