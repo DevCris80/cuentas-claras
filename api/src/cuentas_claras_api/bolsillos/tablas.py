@@ -67,8 +67,8 @@ class Ciclo(Base):
     )
     fecha_inicio: Mapped[date] = mapped_column(sa.Date)
     fecha_cierre: Mapped[date | None] = mapped_column(sa.Date)
-    # Con signo: un faltante del `Ciclo` anterior llega negativo.
-    arrastre: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+    # Si recibe lo disponible del anterior. El monto no se guarda: se calcula al leer.
+    arrastra: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
 
 
 class Recarga(Base):

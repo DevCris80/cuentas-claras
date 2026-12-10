@@ -553,3 +553,23 @@ def test_un_bolsillo_sin_cupo_ni_gastos_no_es_alerta(cliente: TestClient):
     _bolsillo(cliente, _categoria(cliente))
 
     assert cliente.get("/bolsillos/alertas").json() == []
+
+
+def test_lo_que_cambia_en_un_ciclo_cerrado_ajusta_el_arrastre_de_los_siguientes(
+    cliente: TestClient,
+):
+    categoria, cuenta = _categoria(cliente), _cuenta(cliente)
+    bolsillo = _bolsillo(cliente, categoria)["id"]
+    _recargar(cliente, bolsillo, "50000")
+    _cerrar(cliente, bolsillo, fecha_cierre="2026-03-31", arrastrar=True)
+    _cerrar(cliente, bolsillo, fecha_cierre="2026-04-30", arrastrar=True)
+
+    # Un gasto anotado tarde, con fecha del primer ciclo.
+    _gastar(cliente, cuenta, categoria, "20000", bolsillo_id=bolsillo, fecha="2026-03-31")
+
+    detalle = _leer(cliente, bolsillo)
+    assert (detalle["ciclo"]["arrastre"], detalle["ciclo"]["disponible"]) == (
+        "30000.00",
+        "30000.00",
+    )
+    assert [c["disponible"] for c in detalle["historial"]] == ["30000.00", "30000.00"]

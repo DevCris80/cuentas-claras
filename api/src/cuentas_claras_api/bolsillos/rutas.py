@@ -39,15 +39,38 @@ def _bolsillo_del_usuario(
     )
 
 
-def _resumen(sesion: Session, ciclo: Ciclo) -> CicloLeido:
-    recargas = sesion.scalars(sa.select(Recarga.monto).where(Recarga.ciclo_id == ciclo.id))
+def _resumenes(sesion: Session, bolsillo_id: UUID) -> list[CicloLeido]:
+    """Los `Ciclo`s del `Bolsillo`, del más antiguo al actual.
+
+    El arrastre es lo disponible del anterior calculado ahora: lo que cambie en un `Ciclo`
+    cerrado llega a los siguientes.
+    """
+    ciclos = sesion.scalars(
+        sa.select(Ciclo).where(Ciclo.bolsillo_id == bolsillo_id).order_by(Ciclo.fecha_inicio)
+    )
+    recargas = sesion.execute(
+        sa.select(Recarga.ciclo_id, Recarga.monto)
+        .join(Ciclo, Ciclo.id == Recarga.ciclo_id)
+        .where(Ciclo.bolsillo_id == bolsillo_id)
+    ).all()
     gastos = sesion.execute(
         sa.select(Movimiento.fecha, Movimiento.monto).where(
-            Movimiento.bolsillo_id == ciclo.bolsillo_id,
+            Movimiento.bolsillo_id == bolsillo_id,
             Movimiento.tipo == TipoDeCategoria.GASTO,
         )
-    )
-    return calculo.ciclo(ciclo.fecha_inicio, ciclo.fecha_cierre, ciclo.arrastre, recargas, gastos)
+    ).all()
+    resumenes: list[CicloLeido] = []
+    for ciclo in ciclos:
+        resumenes.append(
+            calculo.ciclo(
+                ciclo.fecha_inicio,
+                ciclo.fecha_cierre,
+                resumenes[-1].disponible if ciclo.arrastra and resumenes else calculo.CERO,
+                [monto for ciclo_id, monto in recargas if ciclo_id == ciclo.id],
+                [(fecha, monto) for fecha, monto in gastos],
+            )
+        )
+    return resumenes
 
 
 def _leido(sesion: Session, bolsillo: Bolsillo) -> BolsilloLeido:
@@ -62,7 +85,7 @@ def _leido(sesion: Session, bolsillo: Bolsillo) -> BolsilloLeido:
         categoria_id=bolsillo.categoria_id,
         color=bolsillo.color,
         cuenta_ids=list(cuenta_ids),
-        ciclo=_resumen(sesion, ciclo_actual(sesion, bolsillo.id)),
+        ciclo=_resumenes(sesion, bolsillo.id)[-1],
     )
 
 
@@ -117,7 +140,6 @@ def crear_bolsillo(datos: BolsilloNuevo, usuario: UsuarioActual, sesion: Sesion)
         usuario_id=usuario.id,
         bolsillo_id=bolsillo.id,
         fecha_inicio=datos.fecha_inicio,
-        arrastre=calculo.CERO,
     )
     sesion.add(ciclo)
     sesion.flush()
@@ -157,11 +179,6 @@ def listar_alertas_de_bolsillos(usuario: UsuarioActual, sesion: Sesion) -> list[
 def leer_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> BolsilloDetalle:
     """Un `Bolsillo` con su `Ciclo` actual y los cerrados."""
     bolsillo = _bolsillo_del_usuario(sesion, usuario, bolsillo_id)
-    cerrados = sesion.scalars(
-        sa.select(Ciclo)
-        .where(Ciclo.bolsillo_id == bolsillo.id, Ciclo.fecha_cierre.is_not(None))
-        .order_by(Ciclo.fecha_inicio.desc())
-    )
     recargas = sesion.scalars(
         sa.select(Recarga)
         .where(Recarga.ciclo_id == ciclo_actual(sesion, bolsillo.id).id)
@@ -170,7 +187,7 @@ def leer_bolsillo(bolsillo_id: UUID, usuario: UsuarioActual, sesion: Sesion) -> 
     return BolsilloDetalle(
         **_leido(sesion, bolsillo).model_dump(),
         recargas=[RecargaLeida.model_validate(r, from_attributes=True) for r in recargas],
-        historial=[_resumen(sesion, c) for c in cerrados],
+        historial=_resumenes(sesion, bolsillo.id)[-2::-1],
     )
 
 
@@ -249,7 +266,7 @@ def cerrar_ciclo(
         usuario_id=usuario.id,
         bolsillo_id=bolsillo.id,
         fecha_inicio=datos.fecha_cierre + timedelta(days=1),
-        arrastre=calculo.CERO,
+        arrastra=datos.arrastrar,
     )
     sesion.add(nuevo)
     sesion.flush()
@@ -259,7 +276,5 @@ def cerrar_ciclo(
         .where(Recarga.ciclo_id == actual.id, Recarga.fecha > datos.fecha_cierre)
         .values(ciclo_id=nuevo.id)
     )
-    if datos.arrastrar:
-        nuevo.arrastre = _resumen(sesion, actual).disponible
     sesion.commit()
     return _leido(sesion, bolsillo)

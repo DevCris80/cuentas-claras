@@ -45,7 +45,7 @@ Límite de gasto mensual fijo para una `Categoría` de gasto. Cambiar el límite
 Cupo de gasto recargable para una `Categoría` de gasto, que no aparta ni bloquea saldo real. Lo consumen los `Movimiento`s de gasto vinculados a él desde el inicio del `Ciclo` actual: cada gasto se vincula a un solo `Bolsillo` como máximo, y al registrarlo se sugiere el `Bolsillo` cuya `Cuenta` sugerida coincide con la del gasto. Las `Transferencia`s no lo tocan. Se recarga a mano o al registrar un `Movimiento` de ingreso. El `Usuario` cierra el `Ciclo` cuando quiere y decide si el sobrante o el faltante pasa al siguiente; los ciclos cerrados quedan como historial. Avisa al 80% consumido y al agotarse, sin bloquear gastos. Una `Categoría` puede tener a la vez `Presupuesto` y uno o varios `Bolsillo`s.
 
 **Ciclo**:
-Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo.
+Período de un `Bolsillo` entre dos cierres hechos por el `Usuario`. No tiene duración fija; las recargas dentro de un ciclo amplían su cupo sin reiniciarlo. Al cerrarlo, el `Usuario` elige si lo disponible (sobrante o faltante) pasa al siguiente; ese arrastre se ajusta solo si después cambia algo del ciclo cerrado.
 
 **Meta de ahorro**:
 Objetivo de ahorro con monto y fecha objetivo opcional (si la tiene, indica cuánto abonar al mes para llegar), separado de `Presupuesto` y `Bolsillo`. Lleva un `Color`. Avanza solo con sus `Abono`s: no está ligada a una `Categoría` ni al saldo de una `Cuenta`.
