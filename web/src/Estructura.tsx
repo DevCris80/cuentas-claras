@@ -12,7 +12,7 @@ import {
   WalletMinimal,
 } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 
 import { Aparicion } from './componentes/Aparicion'
 import { Marca } from './componentes/Marca'
@@ -79,10 +79,10 @@ export function Estructura() {
         <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:max-w-275 lg:px-6">
           {/* Encima de las manchas del inicio, que van en su propio contexto de apilamiento. */}
           <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 lg:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-acento/50">
               <Marca className="size-9 shrink-0" />
               <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
-            </div>
+            </Link>
             <div className="flex shrink-0 items-center gap-0.5">
               <SelectorDeTema />
               <Button variant="ghost" size="sm" onClick={cerrarSesion}>
@@ -122,10 +122,10 @@ export function Estructura() {
 function BarraLateral(props: { onRegistrar: () => void; onCerrarSesion: () => void }) {
   return (
     <aside className="fixed inset-y-4 left-4 z-30 hidden w-60 flex-col gap-6 rounded-4xl border border-borde bg-tarjeta p-4 shadow-suave lg:flex">
-      <div className="flex items-center gap-2.5 px-2 pt-2">
+      <Link to="/" className="mx-2 mt-2 flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-acento/50">
         <Marca className="size-9 shrink-0" />
         <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
-      </div>
+      </Link>
 
       <Button className="w-full" onClick={props.onRegistrar}>
         <Plus className="size-5" />
