@@ -103,7 +103,7 @@ Sin configurar nada, la API apunta al stack local. Para otro entorno, define en 
 | `CORS_ORIGINS` | vacío (ningún origen de navegador; en local el proxy de Vite hace todo mismo origen) |
 
 `CORS_ORIGINS` es la lista de orígenes del frontend que pueden llamar a la API, separados por
-comas y sin barra final (por ejemplo `https://cuentas-claras.pages.dev,http://localhost:5173`).
+comas y sin barra final (por ejemplo `https://cuentas-claras-677.pages.dev,http://localhost:5173`).
 Solo se permiten `GET`, `POST`, `PATCH` y `DELETE` con las cabeceras `Authorization` y
 `Content-Type`, y no se habilitan credenciales: la sesión va en el JWT, no en cookies.
 
