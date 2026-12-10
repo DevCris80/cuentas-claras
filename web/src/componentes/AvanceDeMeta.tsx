@@ -5,29 +5,24 @@ import { formatearCOP } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 import { abonoMensualSugerido, estadoDeMeta } from '../lib/metas'
 import { tonoDe } from '../lib/paleta'
+import { BarraDeAvance } from './BarraDeAvance'
+import { MontoAnimado } from './MontoAnimado'
 
 /** Avance de una `MetaDeAhorro`: montos, barra en su color, porcentaje y estado. */
 export function AvanceDeMeta({ meta }: { meta: components['schemas']['MetaLeida'] }) {
   const fechaHoy = hoy()
   const estado = estadoDeMeta(meta, fechaHoy)
   const mensual = abonoMensualSugerido(meta, fechaHoy)
-  const ancho = Math.min(Math.max(meta.porcentaje, 0), 100)
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2 text-sm text-secundario tabular-nums">
         <span>
-          {formatearCOP(meta.avance)} de {formatearCOP(meta.monto_objetivo)}
+          <MontoAnimado valor={meta.avance} /> de {formatearCOP(meta.monto_objetivo)}
         </span>
         <span className="shrink-0 font-medium">{meta.porcentaje} %</span>
       </div>
-      {/* La barra repite lo que ya dice el texto: se oculta a los lectores de pantalla. */}
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-hover">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${ancho}%`, backgroundColor: tonoDe(meta.color) }}
-        />
-      </div>
+      <BarraDeAvance porcentaje={meta.porcentaje} color={tonoDe(meta.color)} />
       {estado === 'cumplida' && (
         <p className="flex items-center gap-1.5 text-sm font-medium text-ingreso">
           <CircleCheck className="size-4 shrink-0" aria-hidden="true" />

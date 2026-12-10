@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react'
 import type { components } from '../api/schema'
 import { formatearCOP } from '../lib/dinero'
 import { cn } from '../lib/utilidades'
+import { BarraDeAvance } from './BarraDeAvance'
 
 /** Cada estado lleva texto e ícono además del color. */
 const ESTADOS = {
@@ -25,13 +26,7 @@ export function AvanceDeBolsillo({ ciclo }: { ciclo: components['schemas']['Cicl
       <p className="text-sm text-secundario tabular-nums">
         Consumido {formatearCOP(ciclo.consumido)} de un cupo de {formatearCOP(ciclo.cupo)}
       </p>
-      {/* La barra repite lo que ya dice el texto: se oculta a los lectores de pantalla. */}
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-hover">
-        <div
-          className={cn('h-full rounded-full', barra)}
-          style={{ width: sinCupo ? 0 : `${Math.min(ciclo.porcentaje, 100)}%` }}
-        />
-      </div>
+      <BarraDeAvance porcentaje={sinCupo ? 0 : ciclo.porcentaje} className={barra} />
       <p className={cn('flex items-center gap-1.5 text-sm font-medium', color)}>
         <Icono className="size-4 shrink-0" aria-hidden="true" />
         {sinCupo ? 'Sin cupo' : `${texto} · ${ciclo.porcentaje} %`}

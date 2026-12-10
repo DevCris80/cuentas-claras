@@ -9,14 +9,21 @@ from cuentas_claras_api.auth import Usuario
 from cuentas_claras_api.bolsillos.tablas import Bolsillo
 from cuentas_claras_api.categorias.tablas import Categoria
 from cuentas_claras_api.cuentas.tablas import Cuenta
-from cuentas_claras_api.metas.tablas import MetaDeAhorro
+from cuentas_claras_api.metas.tablas import Abono, MetaDeAhorro
 from cuentas_claras_api.movimientos.tablas import Movimiento
 from cuentas_claras_api.presupuestos.tablas import Presupuesto
 from cuentas_claras_api.transferencias.tablas import Transferencia
 
 
 def propio[
-    T: Bolsillo | Cuenta | Categoria | MetaDeAhorro | Movimiento | Presupuesto | Transferencia
+    T: Abono
+    | Bolsillo
+    | Cuenta
+    | Categoria
+    | MetaDeAhorro
+    | Movimiento
+    | Presupuesto
+    | Transferencia
 ](
     sesion: Session,
     modelo: type[T],

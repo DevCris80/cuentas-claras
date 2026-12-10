@@ -13,6 +13,7 @@ import { EstadoVacio } from '../componentes/EstadoVacio'
 import { FormularioDeMeta, type ValoresDeMeta } from '../componentes/FormularioDeMeta'
 import { PuntoDeColor } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
+import { AvisoDeMonto, BotonesDeFormulario } from '../componentes/PartesDeFormulario'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
 import { Button } from '../componentes/ui/button'
 import { Card } from '../componentes/ui/card'
@@ -21,11 +22,9 @@ import { Label } from '../componentes/ui/label'
 import { api, pedir } from '../lib/api'
 import { CLAVES } from '../lib/consultas'
 import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
-import { formatearFecha, hoy } from '../lib/fechas'
+import { FECHA_MAXIMA, formatearFecha, hoy } from '../lib/fechas'
 
 type Abono = components['schemas']['AbonoLeido']
-
-const FECHA_MAXIMA = '9999-12-31'
 
 export function DetalleDeMeta() {
   const { metaId = '' } = useParams()
@@ -354,11 +353,7 @@ function FormularioDeAbono(props: {
               setFaltaMonto(false)
             }}
           />
-          {faltaMonto && (
-            <p className="mt-2 text-sm text-gasto" role="alert">
-              Escribe un monto mayor que cero.
-            </p>
-          )}
+          {faltaMonto && <AvisoDeMonto />}
         </div>
         <div>
           <Label htmlFor={`${id}-fecha`}>Fecha</Label>
@@ -385,19 +380,11 @@ function FormularioDeAbono(props: {
           onChange={(e) => cambiar({ nota: e.target.value })}
         />
       </div>
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={props.onCancelar}
-          disabled={props.enviando}
-        >
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={props.enviando}>
-          {props.enviando ? 'Guardando…' : props.textoDeGuardar}
-        </Button>
-      </div>
+      <BotonesDeFormulario
+        textoDeGuardar={props.textoDeGuardar}
+        enviando={props.enviando}
+        onCancelar={props.onCancelar}
+      />
     </form>
   )
 }

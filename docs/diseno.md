@@ -42,9 +42,9 @@ La paleta base no tiene verde ni rojo, y la app los necesita para ingreso, gasto
 
 Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−`) o flecha. Contraste mínimo 4,5:1 para texto en ambos temas; se valida al implementar.
 
-## Color e ícono de Categorías y Cuentas
+## Color e ícono
 
-- Cada `Categoría` tiene un **color** y un **ícono**; cada `Cuenta` tiene un **color**.
+- Cada `Categoría` tiene un **color** y un **ícono**; cada `Cuenta`, `Meta de ahorro` y `Bolsillo` tiene un **color**.
 - El color se elige de una **paleta base de 12 tonos** o se crea uno propio con «+»; al propio se le ajusta la luminosidad según el tema (`tonoDe`) para que se lea en claro y en oscuro. En pantalla se ve solo el color, sin su nombre. Las gráficas de Reportes usan esos mismos colores.
 - La API guarda el nombre del color de la paleta, o el hex (`#a1b2c3`) si es propio. El tono de cada nombre vive en `--paleta-<nombre>` de `web/src/index.css`. En claro el tono es oscuro y en oscuro es claro: todos pasan 4,5:1 sobre el fondo y la tarjeta de su tema (y 3,9:1 o más sobre la tarjeta elevada, suficiente para íconos).
 
