@@ -6,6 +6,8 @@ export function SelectorDePeriodo(props: {
   elegido: string
   etiqueta: string
   onElegir: (periodo: Periodo, nombre: string) => void
+  /** Si se pasa, tocar el atajo activo lo suelta. */
+  onQuitar?: () => void
 }) {
   return (
     <ToggleGroup
@@ -16,6 +18,7 @@ export function SelectorDePeriodo(props: {
       onValueChange={(nombre) => {
         const atajo = ATAJOS.find((opcion) => opcion.nombre === nombre)
         if (atajo) props.onElegir(atajo.periodo(), atajo.nombre)
+        else props.onQuitar?.()
       }}
     >
       {ATAJOS.map((atajo) => (

@@ -10,6 +10,7 @@ import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { FormularioDeMovimiento, RegistroRapido } from '../componentes/FormularioDeMovimiento'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
+import { SelectorDePeriodo } from '../componentes/SelectorDePeriodo'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
 import { IconoSuelto, NombreDeCuenta } from '../componentes/Paleta'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -43,6 +44,7 @@ import {
   useRefrescarMovimientos,
   type ValoresDeMovimiento,
 } from '../lib/movimientos'
+import { ATAJOS } from '../lib/periodos'
 
 type Movimiento = components['schemas']['MovimientoLeido']
 type Cuenta = components['schemas']['CuentaConSaldo']
@@ -115,6 +117,10 @@ export function Movimientos() {
   })
   const error = cuentas.error ?? categorias.error
   const activos = filtrosActivos(filtros)
+  const periodoElegido = ATAJOS.find((atajo) => {
+    const { desde, hasta } = atajo.periodo()
+    return filtros.fecha_desde === desde && filtros.fecha_hasta === hasta
+  })
 
   return (
     <section className="space-y-5">
@@ -174,6 +180,23 @@ export function Movimientos() {
                 </Button>
               )}
             </div>
+            {(activos > 0 || (movimientos.data?.length ?? 0) > 0) && (
+              <div className="mb-3 space-y-2">
+                <SelectorDeTipo
+                  filtros={filtros}
+                  categorias={categorias.data}
+                  onCambiar={setFiltros}
+                />
+                <SelectorDePeriodo
+                  elegido={periodoElegido?.nombre ?? ''}
+                  etiqueta="Período"
+                  onElegir={({ desde, hasta }) =>
+                    setFiltros({ ...filtros, fecha_desde: desde, fecha_hasta: hasta })
+                  }
+                  onQuitar={() => setFiltros({ ...filtros, fecha_desde: '', fecha_hasta: '' })}
+                />
+              </div>
+            )}
             <PanelDeFiltros
               abierto={filtrosAbiertos}
               onCambiarAbierto={setFiltrosAbiertos}
@@ -293,28 +316,7 @@ function PanelDeFiltros(props: {
         )}
         <div>
           <p className="mb-1 text-sm font-medium text-secundario">Tipo</p>
-          <ToggleGroup
-            type="single"
-            value={filtros.tipo || TODAS}
-            aria-label="Tipo"
-            className="grid w-full grid-cols-3"
-            onValueChange={(valor) => {
-              if (!valor) return
-              const tipo = valor === TODAS ? '' : (valor as Tipo)
-              // Se sueltan las categorías del otro tipo: dejarían la lista vacía.
-              const categorias = filtros.categorias.filter(
-                (id) => !tipo || props.categorias.find((c) => c.id === id)?.tipo === tipo,
-              )
-              cambiar({ tipo, categorias })
-            }}
-          >
-            <ToggleGroupItem value={TODAS}>Todos</ToggleGroupItem>
-            {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
-              <ToggleGroupItem key={tipo} value={tipo}>
-                {nombre}s
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <SelectorDeTipo filtros={filtros} categorias={props.categorias} onCambiar={props.onCambiar} />
         </div>
         {/* Agrupadas por tipo: un mismo nombre puede existir como gasto y como ingreso. */}
         {TIPOS_DE_MOVIMIENTO.filter(({ tipo }) => !filtros.tipo || tipo === filtros.tipo).map(
@@ -383,6 +385,44 @@ function PanelDeFiltros(props: {
         </div>
       </div>
     </PanelAdaptable>
+  )
+}
+
+function SelectorDeTipo({
+  filtros,
+  categorias,
+  onCambiar,
+}: {
+  filtros: Filtros
+  categorias: Categoria[]
+  onCambiar: (filtros: Filtros) => void
+}) {
+  return (
+    <ToggleGroup
+      type="single"
+      value={filtros.tipo || TODAS}
+      aria-label="Tipo"
+      className="grid w-full grid-cols-3"
+      onValueChange={(valor) => {
+        if (!valor) return
+        const tipo = valor === TODAS ? '' : (valor as Tipo)
+        onCambiar({
+          ...filtros,
+          tipo,
+          // Se sueltan las categorías del otro tipo: dejarían la lista vacía.
+          categorias: filtros.categorias.filter(
+            (id) => !tipo || categorias.find((c) => c.id === id)?.tipo === tipo,
+          ),
+        })
+      }}
+    >
+      <ToggleGroupItem value={TODAS}>Todos</ToggleGroupItem>
+      {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
+        <ToggleGroupItem key={tipo} value={tipo}>
+          {nombre}s
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }
 
