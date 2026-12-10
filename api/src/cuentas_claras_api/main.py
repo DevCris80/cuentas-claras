@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from cuentas_claras_api.categorias import rutas as categorias
 from cuentas_claras_api.config import get_settings
 from cuentas_claras_api.cuentas import rutas as cuentas
+from cuentas_claras_api.deudas import rutas as deudas
 from cuentas_claras_api.errores import validacion_en_espanol
 from cuentas_claras_api.metas import rutas as metas
 from cuentas_claras_api.movimientos import rutas as movimientos
@@ -27,6 +28,7 @@ def crear_app() -> FastAPI:
 
     app.include_router(sistema.router)
     app.include_router(cuentas.router)
+    app.include_router(deudas.router)
     app.include_router(categorias.router)
     app.include_router(movimientos.router)
     app.include_router(transferencias.router)

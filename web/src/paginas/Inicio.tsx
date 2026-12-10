@@ -28,6 +28,11 @@ type Presupuesto = components['schemas']['PresupuestoLeido']
 /** Cuántos Movimientos recientes se ven en el inicio; el resto está en Movimientos. */
 const RECIENTES = 5
 
+/** El saldo de una `Deuda` es negativo cuando se debe; en pantalla se muestra en positivo. */
+function deudaEnPositivo(saldo: string): string {
+  return saldo.startsWith('-') ? saldo.slice(1) : saldo
+}
+
 /** La entrada de la app: el saldo de todas las Cuentas, el mes en curso y lo último registrado. */
 export function Inicio() {
   const abrirRegistro = useAbrirRegistro()
@@ -121,17 +126,23 @@ function ManchasDeFondo() {
   )
 }
 
-/** Sin `onRegistrar` no hay botón: el estado vacío de «Lo último» ya trae el suyo. */
+/** El total disponible suma solo las `Cuenta`s de dinero; lo que se debe va aparte. */
 function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
-  const total = sumarMontos(props.cuentas.map((cuenta) => cuenta.saldo))
+  const cuentasDeDinero = props.cuentas.filter(
+    (cuenta) => cuenta.tipo === 'digital' || cuenta.tipo === 'efectivo',
+  )
+  const deudas = props.cuentas.filter((cuenta) => cuenta.tipo === 'deuda')
+  const total = sumarMontos(cuentasDeDinero.map((cuenta) => cuenta.saldo))
+  const totalAdeudado = sumarMontos(deudas.map((cuenta) => cuenta.saldo))
   const negativo = Number(total) < 0
-  const cantidad = props.cuentas.length
+  const debe = Number(totalAdeudado) < 0
+  const cantidad = cuentasDeDinero.length
 
   return (
     <div className="space-y-5">
       <div>
         <p className="text-sm font-medium text-secundario">
-          Saldo total{' '}
+          Saldo disponible{' '}
           <Link
             to="/cuentas"
             className="rounded-full underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-acento/50"
@@ -146,6 +157,18 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
         >
           <MontoAnimado valor={total} />
         </p>
+        {debe && (
+          <p className="mt-2 text-sm text-secundario">
+            Debes{' '}
+            <Link
+              to="/cuentas"
+              className="rounded-full font-semibold text-gasto underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-acento/50"
+            >
+              <MontoAnimado valor={Number(deudaEnPositivo(totalAdeudado))} />
+            </Link>{' '}
+            en {deudas.length} {deudas.length === 1 ? 'deuda' : 'deudas'}.
+          </p>
+        )}
       </div>
       {/* En PC ya está arriba en la barra lateral. */}
       {props.onRegistrar && (

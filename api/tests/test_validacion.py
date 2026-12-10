@@ -40,7 +40,7 @@ def test_un_nombre_demasiado_largo_se_explica_en_espanol(cliente: TestClient):
 def test_un_tipo_que_no_existe_se_explica_en_espanol(cliente: TestClient):
     respuesta = cliente.post("/cuentas", json=CUENTA | {"tipo": "banco"})
 
-    assert _mensajes(respuesta) == ["«tipo» debe ser 'digital' o 'efectivo'"]
+    assert _mensajes(respuesta) == ["«tipo» debe ser 'digital', 'efectivo' o 'deuda'"]
 
 
 def test_un_monto_que_no_es_numero_se_explica_con_el_nombre_que_ve_el_usuario(
@@ -100,5 +100,5 @@ def test_varios_errores_a_la_vez_llegan_todos(cliente: TestClient):
 
     assert _mensajes(respuesta) == [
         "«nombre» no puede estar vacío",
-        "«tipo» debe ser 'digital' o 'efectivo'",
+        "«tipo» debe ser 'digital', 'efectivo' o 'deuda'",
     ]
