@@ -74,7 +74,11 @@ export function RegistroRapido({
     tipo: 'gasto',
     monto: '',
     cuenta_id: leerUltimaCuenta(),
-    categoria_id: '',
+    // La cuota de manejo llega en «Servicios», que se puede cambiar; si ya no existe, se elige.
+    categoria_id:
+      (prellenado?.cuota_de_manejo_del_corte &&
+        categorias.find((c) => c.tipo === 'gasto' && c.nombre === 'Servicios')?.id) ||
+      '',
     fecha: null,
     descripcion: '',
     ...prellenado,

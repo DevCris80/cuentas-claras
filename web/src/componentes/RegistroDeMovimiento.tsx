@@ -15,7 +15,7 @@ import { Button } from './ui/button'
 export function RegistroDeMovimiento(props: {
   abierto: boolean
   onCambiarAbierto: (abierto: boolean) => void
-  /** Un gasto ya empezado; solo falta lo demás (la `Categoría`). */
+  /** Un gasto ya empezado. */
   prellenado?: Prellenado
 }) {
   return (
