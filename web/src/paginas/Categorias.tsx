@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias } from '../lib/consultas'
 import { type Color, colorLibre, type Icono, ICONOS_DE } from '../lib/paleta'
+import { esteMes } from '../lib/periodos'
 
 type Categoria = components['schemas']['CategoriaLeida']
 type Tipo = components['schemas']['TipoDeCategoria']
@@ -165,6 +166,17 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
   const [color, setColor] = useState(categoria.color)
   const [icono, setIcono] = useState(categoria.icono)
   const ruta = { params: { path: { categoria_id: categoria.id } } }
+  const mes = esteMes().desde
+  const presupuestos = useQuery({
+    queryKey: [...CLAVES.presupuestos, mes],
+    queryFn: () => pedir(api.GET('/presupuestos', { params: { query: { mes } } })),
+    enabled: eliminando && categoria.tipo === 'gasto',
+  })
+  // Mientras no se sepa (cargando o con error) se avisa en condicional: borrar no se deshace.
+  const avisoDePresupuesto = !presupuestos.data
+    ? 'Si tiene un presupuesto, también se borra. '
+    : presupuestos.data.some((p) => p.categoria_id === categoria.id) &&
+      'También se borra su presupuesto. '
 
   const editar = useMutation({
     mutationFn: (cambios: { nombre: string; color: Color; icono: Icono }) =>
@@ -181,7 +193,10 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
     onSuccess: async () => {
       setEliminando(false)
       toast.success('Categoría eliminada.')
-      await consultas.invalidateQueries({ queryKey: CLAVES.categorias })
+      await Promise.all([
+        consultas.invalidateQueries({ queryKey: CLAVES.categorias }),
+        consultas.invalidateQueries({ queryKey: CLAVES.presupuestos }),
+      ])
     },
     onError: (error) => toast.error(error.message),
   })
@@ -287,7 +302,7 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
         eliminando={eliminar.isPending}
         onConfirmar={() => eliminar.mutate()}
       >
-        {categoria.tipo === 'gasto' && 'Si tiene un presupuesto, también se borra. '}
+        {categoria.tipo === 'gasto' && avisoDePresupuesto}
         No se puede deshacer.
       </ConfirmarEliminacion>
     </li>
