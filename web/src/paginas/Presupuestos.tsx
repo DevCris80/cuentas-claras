@@ -9,6 +9,7 @@ import { Cargando } from '../componentes/Cargando'
 import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { AvanceDePresupuesto } from '../componentes/AvanceDePresupuesto'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { NavegacionDePlanear } from '../componentes/NavegacionDePlanear'
 import { IconoDeCategoria } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -48,6 +49,7 @@ export function Presupuestos() {
 
   return (
     <section className="space-y-5">
+      <NavegacionDePlanear />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Presupuestos de {nombreDelMes(mes)}</h1>
         {!!presupuestos.data?.length && libres.length > 0 && (

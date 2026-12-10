@@ -379,10 +379,147 @@ export interface paths {
         patch: operations["editar_presupuesto_presupuestos__presupuesto_id__patch"];
         trace?: never;
     };
+    "/metas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Metas
+         * @description Las `MetaDeAhorro` del usuario, de la más antigua a la más reciente.
+         */
+        get: operations["listar_metas_metas_get"];
+        put?: never;
+        /**
+         * Crear Meta
+         * @description Crea una `MetaDeAhorro` del usuario, sin `Abono`s todavía.
+         */
+        post: operations["crear_meta_metas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metas/{meta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leer Meta
+         * @description Una `MetaDeAhorro` del usuario con sus `Abono`s, del más reciente al más antiguo.
+         */
+        get: operations["leer_meta_metas__meta_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Meta
+         * @description Elimina una `MetaDeAhorro` y todos sus `Abono`s.
+         */
+        delete: operations["eliminar_meta_metas__meta_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Meta
+         * @description Cambia los campos enviados de una `MetaDeAhorro`; `fecha_objetivo: null` quita la fecha.
+         */
+        patch: operations["editar_meta_metas__meta_id__patch"];
+        trace?: never;
+    };
+    "/metas/{meta_id}/abonos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear Abono
+         * @description Registra un `Abono` (o retiro negativo) en una `MetaDeAhorro` del usuario.
+         */
+        post: operations["crear_abono_metas__meta_id__abonos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metas/{meta_id}/abonos/{abono_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Abono
+         * @description Elimina un `Abono` si la meta no queda con avance negativo.
+         */
+        delete: operations["eliminar_abono_metas__meta_id__abonos__abono_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar Abono
+         * @description Cambia los campos enviados de un `Abono`; ninguno puede quedar en nulo.
+         */
+        patch: operations["editar_abono_metas__meta_id__abonos__abono_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbonoEditado */
+        AbonoEditado: {
+            /** Monto */
+            monto?: number | string | null;
+            /** Fecha */
+            fecha?: string | null;
+            /** Nota */
+            nota?: string | null;
+        };
+        /** AbonoLeido */
+        AbonoLeido: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Monto */
+            monto: string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /** Nota */
+            nota: string;
+        };
+        /** AbonoNuevo */
+        AbonoNuevo: {
+            /** Monto */
+            monto: number | string;
+            /**
+             * Fecha
+             * Format: date
+             */
+            fecha: string;
+            /**
+             * Nota
+             * @default
+             */
+            nota: string;
+        };
         /** CategoriaEditada */
         CategoriaEditada: {
             /** Nombre */
@@ -513,6 +650,73 @@ export interface components {
             /** Porcentaje */
             porcentaje: number;
             estado: components["schemas"]["Estado"];
+        };
+        /** MetaDetalle */
+        MetaDetalle: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Monto Objetivo */
+            monto_objetivo: string;
+            /** Fecha Objetivo */
+            fecha_objetivo: string | null;
+            /** Color */
+            color: components["schemas"]["Color"] | string;
+            /** Avance */
+            avance: string;
+            /** Porcentaje */
+            porcentaje: number;
+            /** Abonos */
+            abonos: components["schemas"]["AbonoLeido"][];
+        };
+        /** MetaEditada */
+        MetaEditada: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Monto Objetivo */
+            monto_objetivo?: number | string | null;
+            /** Fecha Objetivo */
+            fecha_objetivo?: string | null;
+            /** Color */
+            color?: string | null;
+        };
+        /** MetaLeida */
+        MetaLeida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Monto Objetivo */
+            monto_objetivo: string;
+            /** Fecha Objetivo */
+            fecha_objetivo: string | null;
+            /** Color */
+            color: components["schemas"]["Color"] | string;
+            /** Avance */
+            avance: string;
+            /** Porcentaje */
+            porcentaje: number;
+        };
+        /** MetaNueva */
+        MetaNueva: {
+            /** Nombre */
+            nombre: string;
+            /** Monto Objetivo */
+            monto_objetivo: number | string;
+            /** Fecha Objetivo */
+            fecha_objetivo?: string | null;
+            /**
+             * Color
+             * @default pizarra
+             */
+            color: string;
         };
         /** MovimientoEditado */
         MovimientoEditado: {
@@ -1716,6 +1920,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresupuestoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_metas_metas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaLeida"][];
+                };
+            };
+        };
+    };
+    crear_meta_metas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaNueva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leer_meta_metas__meta_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaDetalle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_meta_metas__meta_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_meta_metas__meta_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaEditada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaLeida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_abono_metas__meta_id__abonos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbonoNuevo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbonoLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eliminar_abono_metas__meta_id__abonos__abono_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+                abono_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_abono_metas__meta_id__abonos__abono_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meta_id: string;
+                abono_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbonoEditado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbonoLeido"];
                 };
             };
             /** @description Validation Error */

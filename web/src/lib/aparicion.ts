@@ -4,7 +4,10 @@
  */
 
 /** Las rutas con parámetros: todas sus direcciones son la misma pantalla. */
-const CON_PARAMETRO = [{ patron: /^\/cuentas\/[^/]+$/, pantalla: '/cuentas/:id' }]
+const CON_PARAMETRO = [
+  { patron: /^\/cuentas\/[^/]+$/, pantalla: '/cuentas/:id' },
+  { patron: /^\/planear\/metas\/[^/]+$/, pantalla: '/planear/metas/:metaId' },
+]
 
 /** La pantalla a la que lleva una ruta: el detalle de cualquier cuenta es una sola. */
 export function pantallaDe(ruta: string): string {

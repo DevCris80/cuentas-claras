@@ -7,8 +7,10 @@ import { ProveedorDeTema } from './lib/tema'
 import { Categorias } from './paginas/Categorias'
 import { Cuentas } from './paginas/Cuentas'
 import { DetalleDeCuenta } from './paginas/DetalleDeCuenta'
+import { DetalleDeMeta } from './paginas/DetalleDeMeta'
 import { Inicio } from './paginas/Inicio'
 import { Login } from './paginas/Login'
+import { Metas } from './paginas/Metas'
 import { Movimientos } from './paginas/Movimientos'
 import { Presupuestos } from './paginas/Presupuestos'
 import { Reportes } from './paginas/Reportes'
@@ -36,6 +38,8 @@ export function App() {
                 <Route path="transferencias" element={<Transferencias />} />
                 <Route path="reportes" element={<Reportes />} />
                 <Route path="planear" element={<Presupuestos />} />
+                <Route path="planear/metas" element={<Metas />} />
+                <Route path="planear/metas/:metaId" element={<DetalleDeMeta />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

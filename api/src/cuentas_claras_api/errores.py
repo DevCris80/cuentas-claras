@@ -59,6 +59,8 @@ def _mensaje(tipo: str, campo: str | None, contexto: dict[str, Any]) -> str:
         return f"{c} no es una fecha válida"
     if tipo.startswith("uuid"):
         return f"{c} no es un identificador válido"
+    if tipo == "value_error" and "error" in contexto:
+        return str(contexto["error"])
     return f"{c} no es válido"
 
 

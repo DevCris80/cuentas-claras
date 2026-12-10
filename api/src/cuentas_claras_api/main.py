@@ -7,6 +7,7 @@ from cuentas_claras_api.errores import validacion_en_espanol
 from cuentas_claras_api.rutas import (
     categorias,
     cuentas,
+    metas,
     movimientos,
     presupuestos,
     reportes,
@@ -35,6 +36,7 @@ def crear_app() -> FastAPI:
     app.include_router(transferencias.router)
     app.include_router(reportes.router)
     app.include_router(presupuestos.router)
+    app.include_router(metas.router)
     return app
 
 

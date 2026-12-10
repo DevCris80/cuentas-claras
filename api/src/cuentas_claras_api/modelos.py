@@ -12,6 +12,7 @@ from cuentas_claras_api.db import Base
 
 __all__ = [
     "CATEGORIA_NOMBRE_UNICO",
+    "Abono",
     "Base",
     "COLOR_POR_DEFECTO",
     "ICONO_POR_DEFECTO",
@@ -21,6 +22,7 @@ __all__ = [
     "Cuenta",
     "Icono",
     "LimiteDePresupuesto",
+    "MetaDeAhorro",
     "Movimiento",
     "PRESUPUESTO_UNICO",
     "Presupuesto",
@@ -254,3 +256,44 @@ class LimiteDePresupuesto(Base):
     mes: Mapped[date] = mapped_column(sa.Date, primary_key=True)
     usuario_id: Mapped[UUID] = mapped_column(index=True)
     limite: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+
+
+class MetaDeAhorro(Base):
+    """Objetivo de ahorro con monto y fecha objetivo opcional; avanza solo con sus `Abono`s."""
+
+    __tablename__ = "meta_de_ahorro"
+    __table_args__ = (
+        sa.CheckConstraint("monto_objetivo > 0", name="ck_meta_de_ahorro_monto_positivo"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    usuario_id: Mapped[UUID] = mapped_column(index=True)
+    nombre: Mapped[str] = mapped_column(sa.String(80))
+    monto_objetivo: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+    fecha_objetivo: Mapped[date | None] = mapped_column(sa.Date)
+    color: Mapped[str] = mapped_column(
+        sa.String(20), default=COLOR_POR_DEFECTO, server_default=COLOR_POR_DEFECTO.value
+    )
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
+
+
+class Abono(Base):
+    """Dinero apartado para una `MetaDeAhorro` (negativo si se retira); no toca saldos reales."""
+
+    __tablename__ = "abono"
+    __table_args__ = (sa.CheckConstraint("monto <> 0", name="ck_abono_monto_distinto_de_cero"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    usuario_id: Mapped[UUID] = mapped_column(index=True)
+    # CASCADE: eliminar una `MetaDeAhorro` se lleva sus `Abono`s.
+    meta_id: Mapped[UUID] = mapped_column(
+        sa.ForeignKey(MetaDeAhorro.id, ondelete="CASCADE"), index=True
+    )
+    monto: Mapped[Decimal] = mapped_column(sa.Numeric(14, 2))
+    fecha: Mapped[date] = mapped_column(sa.Date)
+    nota: Mapped[str] = mapped_column(sa.String(200), default="")
+    fecha_creacion: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now()
+    )
