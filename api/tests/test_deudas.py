@@ -230,7 +230,7 @@ def test_cambiar_una_tarjeta_a_prestamo_quitando_sus_campos_exclusivos_funciona(
     )
 
     assert respuesta.status_code == 200
-    assert respuesta.json()["deuda"] == {
+    assert _datos_propios(respuesta.json()) == {
         "tipo_deuda": "prestamo_bancario",
         "tasa_ea": "0.245000",
         "cuota": "150000.00",
