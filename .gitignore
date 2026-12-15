@@ -13,8 +13,9 @@ __pycache__/
 dist/
 *.tsbuildinfo
 
-# worktrees de agentes
+# herramientas locales de agentes
 .claude/worktrees/
+.atl/
 
 # caché de wrangler
 .wrangler

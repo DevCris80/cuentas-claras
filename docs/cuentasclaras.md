@@ -2,10 +2,10 @@
 
 **Tipo:** Sistema de finanzas personales (uso individual)
 **Para:** Cristian Villamil
-**Estado:** v0.4 — Fase 1 completa; Fase 1.5 (despliegue) especificada; decisiones cerradas vía grilling, ver `CONTEXT.md` y `docs/adr/`
-**Última actualización:** 2026-11-06
+**Estado:** Fases 1, 1.5, 1.6 y 2 completas; siguiente: Fase 3 (importación de extractos). Vocabulario en `CONTEXT.md` y decisiones en `docs/adr/`
+**Última actualización:** 2026-12-14
 
-> Este documento es la fuente de verdad del proyecto. Está pensado para pasarse como contexto a Claude Code (por ejemplo, como `CLAUDE.md` o referencia inicial) y guiar la implementación fase por fase. Actualízalo a medida que se tomen decisiones nuevas.
+> Visión, arquitectura de alto nivel y roadmap por fases del proyecto. Para el vocabulario canónico ver `CONTEXT.md`, para decisiones vigentes `docs/adr/` y para reglas operativas del repo `CLAUDE.md`.
 
 ---
 
@@ -107,7 +107,7 @@ Entidades principales, a nivel de borrador — suficiente para arrancar el dise�
 | `Categoría` | Etiqueta de clasificación (comida, transporte, aporte de los padres...), CRUD del usuario | N Movimientos, N Bolsillos |
 | `Bolsillo` | Cupo recargable con ciclos flexibles por categoría y cuentas configurables | Referencia una Categoría, N Cuentas opcionales, N recargas vinculadas a Movimientos |
 | `Meta de ahorro` | Objetivo de ahorro con monto y fecha objetivo | Independiente de categoría de gasto |
-| `Deuda` | Especialización de Cuenta — tarjeta de crédito o préstamo: saldo, tasa, cuota | Movimientos de compra y de pago contra la misma Deuda |
+| `Deuda` | Especialización de Cuenta — tarjeta de crédito, préstamo bancario o préstamo personal: saldo, tasa, cuota | Movimientos de gasto (compras, intereses, cuota de manejo) contra la Deuda; pagos y desembolsos como Transferencias |
 | `Inversión` | Activo o inversión: tipo, valor actual, histórico | N Valorizaciones en el tiempo |
 | `ImportaciónExtracto` | Registro de cada carga de extracto y su resultado | Genera N Movimientos |
 
@@ -142,7 +142,7 @@ Despliegue accesible desde cualquier lugar (nube con capa gratuita), para empeza
 Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (paleta pizarra y malva en claro y oscuro, estilo "Softly"), campo de monto con separador de miles, navegación móvil y de escritorio, pantalla de inicio, color e ícono por categoría y cuenta, y pulido. Ver `docs/diseno.md` y `docs/adr/0006-identidad-visual-softly.md`.
 
 ### Fase 2 — Metas, bolsillos y deudas
-En este orden: metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md` `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md` y `docs/adr/0008-presupuesto-se-retira-bolsillo-lo-cubre.md` (los límites mensuales por categoría se retiraron: los cubre `Bolsillo`).
+En este orden: metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md`, `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md` y `docs/adr/0008-presupuesto-se-retira-bolsillo-lo-cubre.md` (los límites mensuales por categoría se retiraron: los cubre `Bolsillo`).
 
 ### Fase 3 — Importación de extractos
 Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimientos ya registrados manualmente.

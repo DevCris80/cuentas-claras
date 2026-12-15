@@ -1,14 +1,10 @@
-## Agent skills
+## Domain
 
-### Issue tracker
+- Canonical glossary (Spanish domain terms and terms to avoid): `CONTEXT.md`.
+- Architecture decisions: `docs/adr/`.
+- Vision and phased roadmap: `docs/cuentasclaras.md`.
 
-GitHub Issues (via the `gh` CLI), on `DevCris80/cuentas-claras`. See `docs/agents/issue-tracker.md`.
-
-### Domain docs
-
-Single-context: `CONTEXT.md` at the repo root + `docs/adr/`. See `docs/agents/domain.md`.
-
-### Diseño
+## Diseño
 
 Colores, tipografía, formato de montos, librerías de UI (`shadcn/ui`, `Sonner`, `Vaul`, `NumberFlow`) y restricciones anti-slop: `docs/diseno.md`. Los colores solo existen como variables de tema en `web/src/index.css`, sin hex sueltos. Todo monto que se escribe usa `CampoMonto`, no `type="number"`. Toda pantalla nueva o modificada debe respetar las restricciones anti-slop de `docs/diseno.md`.
 
