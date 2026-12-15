@@ -1,5 +1,5 @@
 import { Delete } from 'lucide-react'
-import type { FocusEvent, ReactNode, Ref } from 'react'
+import { type FocusEvent, type ReactNode, type Ref, useEffect, useRef } from 'react'
 
 import type { Operador, Tecla } from '@/lib/calculadora'
 import { cn } from '@/lib/utilidades'
@@ -26,6 +26,9 @@ function nombreDe(tecla: Tecla): string | undefined {
   return SIGNOS[tecla as Operador]
 }
 
+/** Cuánto hay que mantener oprimido «borrar» para que se borre todo. */
+const PULSACION_LARGA_MS = 500
+
 /** El teclado propio de los montos en pantallas táctiles. */
 export function Digitadora({
   ref,
@@ -38,6 +41,28 @@ export function Digitadora({
   encabezado?: ReactNode
   className?: string
 }) {
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Al soltar tras una pulsación larga llega un clic que ya no debe borrar nada.
+  const yaLimpio = useRef(false)
+  const soltar = () => clearTimeout(espera.current)
+  useEffect(() => soltar, [])
+
+  const oprimirBorrar = {
+    onPointerDown: () => {
+      soltar()
+      yaLimpio.current = false
+      espera.current = setTimeout(() => {
+        yaLimpio.current = true
+        props.onPulsar('limpiar')
+      }, PULSACION_LARGA_MS)
+    },
+    onPointerUp: soltar,
+    onPointerLeave: soltar,
+    onPointerCancel: soltar,
+    // En Android mantener oprimido abre el menú contextual.
+    onContextMenu: (evento: { preventDefault: () => void }) => evento.preventDefault(),
+  }
+
   return (
     <div
       ref={ref}
@@ -59,9 +84,16 @@ export function Digitadora({
             key={tecla}
             type="button"
             variant={tecla in SIGNOS ? 'outline' : 'secondary'}
-            className="h-12 touch-manipulation rounded-2xl px-0 text-xl [@media(max-height:40rem)]:h-10"
+            className="h-12 touch-manipulation select-none rounded-2xl px-0 text-xl [@media(max-height:40rem)]:h-10"
             aria-label={nombreDe(tecla)}
-            onClick={() => props.onPulsar(tecla)}
+            {...(tecla === 'borrar' ? oprimirBorrar : {})}
+            onClick={() => {
+              if (tecla === 'borrar' && yaLimpio.current) {
+                yaLimpio.current = false
+                return
+              }
+              props.onPulsar(tecla)
+            }}
           >
             {tecla === 'borrar' ? <Delete className="size-5" aria-hidden="true" /> : tecla}
           </Button>

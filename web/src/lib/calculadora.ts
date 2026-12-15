@@ -15,7 +15,7 @@ import {
 } from './dinero.ts'
 
 export type Operador = '+' | '−' | '×' | '÷'
-export type Tecla = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'borrar' | Operador
+export type Tecla = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'borrar' | 'limpiar' | Operador
 
 interface Opciones {
   /** El monto puede ser negativo (solo el saldo inicial de una cuenta). */
@@ -112,6 +112,8 @@ export function tieneOperacion(expresion: string): boolean {
 
 /** Lo que queda al pulsar `tecla` en la digitadora. */
 export function pulsarTecla(expresion: string, tecla: Tecla, opciones: Opciones = {}): string {
+  // Mantener oprimido «borrar».
+  if (tecla === 'limpiar') return ''
   const terminaEnSigno = SIGNO.test(expresion.slice(-1))
   let texto: string
   if (tecla === 'borrar') {

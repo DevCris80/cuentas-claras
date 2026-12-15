@@ -86,6 +86,7 @@ En pantallas táctiles (puntero principal: el dedo) los montos se escriben con e
 - Teclas: dígitos, coma decimal, borrar y `÷ × − +`. El resultado va en grande, con la operación debajo.
 - **Registrar un movimiento** ocupa toda la pantalla: cerrar arriba a la izquierda, monto grande, datos en medio, digitadora fija abajo y el botón de guardar. Al escribir la descripción la digitadora se esconde para dejar sitio al teclado del sistema. La tarjeta de registro de Movimientos solo aparece en PC: en táctil se registra desde el «+».
 - **Los demás formularios** abren la digitadora abajo al tocar el monto, con «Listo».
+- **Borrar** quita lo último; mantenerlo oprimido borra toda la operación.
 - **«Saldo actual»** es un botón bajo la descripción en movimientos y transferencias (no una tecla): escribe el saldo de la cuenta (en una transferencia, la de origen) o, si es un pago a una Deuda, lo que se debe.
 
 ## Tema

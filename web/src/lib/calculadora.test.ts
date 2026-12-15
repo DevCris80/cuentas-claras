@@ -135,3 +135,8 @@ test('textoDeOperacion muestra la operación con espacios, como bajo el resultad
   assert.equal(textoDeOperacion('5.000'), '')
   assert.equal(textoDeOperacion('-5.000'), '')
 })
+
+test('limpiar borra toda la operación', () => {
+  assert.equal(pulsar(['5', '+', '2', 'limpiar']), '')
+  assert.equal(pulsar(['limpiar']), '')
+})

@@ -258,7 +258,8 @@ export function FormularioDeMovimiento(props: {
   )
 
   const campoDeMonto = (
-    <div>
+    // Con aire arriba: si no, el borde del monto enfocado queda cortado contra el título.
+    <div className={pantallaCompleta ? 'pt-2' : undefined}>
       <Label htmlFor={`${id}-monto`} className={pantallaCompleta ? 'sr-only' : undefined}>
         Monto (COP)
       </Label>
