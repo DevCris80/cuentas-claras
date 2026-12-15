@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Leer Salud
-         * @description Comprueba que la API est� viva y llega a la base de datos. No requiere sesi�n.
+         * @description Comprueba que la API está viva y llega a la base de datos. No requiere sesión.
          */
         get: operations["leer_salud_salud_get"];
         put?: never;
@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Leer Yo
-         * @description El `Usuario` de la sesi�n actual.
+         * @description El `Usuario` de la sesión actual.
          */
         get: operations["leer_yo_yo_get"];
         put?: never;
@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Listar Cuentas
-         * @description Las `Cuenta`s del usuario con su saldo, de la m�s antigua a la m�s reciente.
+         * @description Las `Cuenta`s del usuario con su saldo, de la más antigua a la más reciente.
          */
         get: operations["listar_cuentas_cuentas_get"];
         put?: never;
@@ -61,7 +61,7 @@ export interface paths {
          * Crear Cuenta
          * @description Crea una `Cuenta` con su `Saldo inicial` y su fecha de corte.
          *
-         *     Una `Deuda` se crea por `/deudas`, que adem�s guarda sus datos propios.
+         *     Una `Deuda` se crea por `/deudas`, que además guarda sus datos propios.
          */
         post: operations["crear_cuenta_cuentas_post"];
         delete?: never;
@@ -95,7 +95,7 @@ export interface paths {
          * Editar Cuenta
          * @description Cambia el nombre, el color, el `Saldo inicial` o la fecha de corte.
          *
-         *     Lo que no se env�a no cambia.
+         *     Lo que no se envía no cambia.
          */
         patch: operations["editar_cuenta_cuentas__cuenta_id__patch"];
         trace?: never;
@@ -109,9 +109,9 @@ export interface paths {
         };
         /**
          * Listar Renglones
-         * @description Los `Rengl�n`es de una `Cuenta`, del m�s nuevo al m�s viejo.
+         * @description Los `Renglón`es de una `Cuenta`, del más nuevo al más viejo.
          *
-         *     El `Saldo inicial` m�s los renglones que afectan el saldo da el saldo de la `Cuenta`.
+         *     El `Saldo inicial` más los renglones que afectan el saldo da el saldo de la `Cuenta`.
          */
         get: operations["listar_renglones_cuentas__cuenta_id__renglones_get"];
         put?: never;
@@ -131,13 +131,13 @@ export interface paths {
         };
         /**
          * Listar Deudas
-         * @description Las `Deuda`s del usuario con su saldo, de la m�s antigua a la m�s reciente.
+         * @description Las `Deuda`s del usuario con su saldo, de la más antigua a la más reciente.
          */
         get: operations["listar_deudas_deudas_get"];
         put?: never;
         /**
          * Crear Deuda
-         * @description Crea una `Deuda`: su `Cuenta` y sus datos propios (tipo, tasa, cuota, d�as).
+         * @description Crea una `Deuda`: su `Cuenta` y sus datos propios (tipo, tasa, cuota, días).
          */
         post: operations["crear_deuda_deudas_post"];
         delete?: never;
@@ -155,7 +155,7 @@ export interface paths {
         };
         /**
          * Listar Alertas De Deudas
-         * @description Las `Deuda`s con pago en los pr�ximos 3 d�as o cuota de manejo por atender.
+         * @description Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por atender.
          */
         get: operations["listar_alertas_de_deudas_deudas_alertas_get"];
         put?: never;
@@ -191,7 +191,7 @@ export interface paths {
          * Editar Deuda
          * @description Cambia los datos propios de la `Deuda` o los atributos de su `Cuenta`.
          *
-         *     Lo que no se env�a no cambia; los campos opcionales se quitan envi�ndolos en `null`.
+         *     Lo que no se envía no cambia; los campos opcionales se quitan enviándolos en `null`.
          */
         patch: operations["editar_deuda_deudas__cuenta_id__patch"];
         trace?: never;
@@ -207,9 +207,9 @@ export interface paths {
         put?: never;
         /**
          * Atender Cuota De Manejo
-         * @description Omite la cuota de manejo del corte vigente en `corte` (sin �l, el de hoy).
+         * @description Omite la cuota de manejo del corte vigente en `corte` (sin él, el de hoy).
          *
-         *     No crea ning�n gasto: para registrarla, `POST /movimientos` con `cuota_de_manejo_del_corte`.
+         *     No crea ningún gasto: para registrarla, `POST /movimientos` con `cuota_de_manejo_del_corte`.
          */
         post: operations["atender_cuota_de_manejo_deudas__cuenta_id__cuota_de_manejo_atendida_post"];
         delete?: never;
@@ -227,7 +227,7 @@ export interface paths {
         };
         /**
          * Listar Categorias
-         * @description Las `Categor�a`s del usuario, ordenadas por tipo y luego por nombre.
+         * @description Las `Categoría`s del usuario, ordenadas por tipo y luego por nombre.
          *
          *     La primera vez le crea las predefinidas.
          */
@@ -235,7 +235,7 @@ export interface paths {
         put?: never;
         /**
          * Crear Categoria
-         * @description Crea una `Categor�a` del usuario.
+         * @description Crea una `Categoría` del usuario.
          */
         post: operations["crear_categoria_categorias_post"];
         delete?: never;
@@ -256,14 +256,14 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Categoria
-         * @description Elimina una `Categor�a` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409.
+         * @description Elimina una `Categoría` del usuario, salvo que tenga `Movimiento`s o `Bolsillo`s: 409.
          */
         delete: operations["eliminar_categoria_categorias__categoria_id__delete"];
         options?: never;
         head?: never;
         /**
          * Editar Categoria
-         * @description Cambia el nombre, el color o el �cono de una `Categor�a`; lo que no se env�a no cambia.
+         * @description Cambia el nombre, el color o el ícono de una `Categoría`; lo que no se envía no cambia.
          *
          *     Su tipo no se puede cambiar.
          */
@@ -279,13 +279,13 @@ export interface paths {
         };
         /**
          * Listar Movimientos
-         * @description Los `Movimiento`s del usuario, del m�s reciente al m�s antiguo.
+         * @description Los `Movimiento`s del usuario, del más reciente al más antiguo.
          *
-         *     Entre los de una misma fecha va primero el �ltimo que se registr�. Los filtros se
-         *     combinan: sin ninguno van todos; las dos fechas del rango entran en �l, y repetir
-         *     `categoria_id` trae los de cualquiera de esas `Categor�a`s. Con `limite` solo
-         *     vienen los primeros de esa lista (los m�s recientes). Filtrar por una
-         *     `Cuenta` o `Categor�a` que no existe, o de otro usuario, da una lista vac�a.
+         *     Entre los de una misma fecha va primero el último que se registró. Los filtros se
+         *     combinan: sin ninguno van todos; las dos fechas del rango entran en él, y repetir
+         *     `categoria_id` trae los de cualquiera de esas `Categoría`s. Con `limite` solo
+         *     vienen los primeros de esa lista (los más recientes). Filtrar por una
+         *     `Cuenta` o `Categoría` que no existe, o de otro usuario, da una lista vacía.
          */
         get: operations["listar_movimientos_movimientos_get"];
         put?: never;
@@ -325,7 +325,7 @@ export interface paths {
         head?: never;
         /**
          * Editar Movimiento
-         * @description Cambia los campos enviados de un `Movimiento`; lo que no se env�a no cambia.
+         * @description Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia.
          *
          *     Si queda como ingreso sobre una `Deuda`, 422 si supera lo que se debe o aumenta un sobrepago.
          */
@@ -341,7 +341,7 @@ export interface paths {
         };
         /**
          * Listar Transferencias
-         * @description Las `Transferencia`s del usuario, de la fecha m�s reciente a la m�s antigua.
+         * @description Las `Transferencia`s del usuario, de la fecha más reciente a la más antigua.
          */
         get: operations["listar_transferencias_transferencias_get"];
         put?: never;
@@ -381,7 +381,7 @@ export interface paths {
         head?: never;
         /**
          * Editar Transferencia
-         * @description Cambia cualquier campo de una `Transferencia`; lo que no se env�a no cambia.
+         * @description Cambia cualquier campo de una `Transferencia`; lo que no se envía no cambia.
          *
          *     Si queda entrando a una `Deuda`, 422 si supera lo que se debe o aumenta un sobrepago.
          */
@@ -397,10 +397,10 @@ export interface paths {
         };
         /**
          * Resumir Periodo
-         * @description Totales de ingresos y gastos de un per�odo, y su desglose por `Categor�a`.
+         * @description Totales de ingresos y gastos de un período, y su desglose por `Categoría`.
          *
          *     Cuenta cada `Movimiento` del usuario con fecha entre `desde` y `hasta`, ambos incluidos,
-         *     tambi�n los anteriores a la fecha de corte de su `Cuenta`: no cambian el saldo, pero son
+         *     también los anteriores a la fecha de corte de su `Cuenta`: no cambian el saldo, pero son
          *     historial que alimenta los reportes. Las `Transferencia`s nunca entran: mover plata entre
          *     `Cuenta`s propias no es ingreso ni gasto (ADR-0004). Con `cuenta_id`, solo los
          *     `Movimiento`s de esa `Cuenta`.
@@ -423,7 +423,7 @@ export interface paths {
         };
         /**
          * Listar Metas
-         * @description Las `MetaDeAhorro` del usuario, de la m�s antigua a la m�s reciente.
+         * @description Las `MetaDeAhorro` del usuario, de la más antigua a la más reciente.
          */
         get: operations["listar_metas_metas_get"];
         put?: never;
@@ -447,7 +447,7 @@ export interface paths {
         };
         /**
          * Leer Meta
-         * @description Una `MetaDeAhorro` del usuario con sus `Abono`s, del m�s reciente al m�s antiguo.
+         * @description Una `MetaDeAhorro` del usuario con sus `Abono`s, del más reciente al más antiguo.
          */
         get: operations["leer_meta_metas__meta_id__get"];
         put?: never;
@@ -519,13 +519,13 @@ export interface paths {
         };
         /**
          * Listar Bolsillos
-         * @description Los `Bolsillo`s del usuario con su `Ciclo` actual, del m�s antiguo al m�s reciente.
+         * @description Los `Bolsillo`s del usuario con su `Ciclo` actual, del más antiguo al más reciente.
          */
         get: operations["listar_bolsillos_bolsillos_get"];
         put?: never;
         /**
          * Crear Bolsillo
-         * @description Crea un `Bolsillo` sobre una `Categor�a` de gasto y abre su primer `Ciclo`.
+         * @description Crea un `Bolsillo` sobre una `Categoría` de gasto y abre su primer `Ciclo`.
          */
         post: operations["crear_bolsillo_bolsillos_post"];
         delete?: never;
@@ -543,7 +543,7 @@ export interface paths {
         };
         /**
          * Listar Alertas De Bolsillos
-         * @description Los `Bolsillo`s cuyo `Ciclo` actual est� `cerca` o `agotado`, del m�s consumido al menos.
+         * @description Los `Bolsillo`s cuyo `Ciclo` actual está `cerca` o `agotado`, del más consumido al menos.
          */
         get: operations["listar_alertas_de_bolsillos_bolsillos_alertas_get"];
         put?: never;
@@ -570,14 +570,14 @@ export interface paths {
         post?: never;
         /**
          * Eliminar Bolsillo
-         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin v�nculo.
+         * @description Elimina un `Bolsillo` con sus `Ciclo`s y recargas. Sus `Movimiento`s quedan sin vínculo.
          */
         delete: operations["eliminar_bolsillo_bolsillos__bolsillo_id__delete"];
         options?: never;
         head?: never;
         /**
          * Editar Bolsillo
-         * @description Cambia el nombre, el color o las `Cuenta`s sugeridas; lo que no se env�a no cambia.
+         * @description Cambia el nombre, el color o las `Cuenta`s sugeridas; lo que no se envía no cambia.
          */
         patch: operations["editar_bolsillo_bolsillos__bolsillo_id__patch"];
         trace?: never;
@@ -593,7 +593,7 @@ export interface paths {
         put?: never;
         /**
          * Recargar Bolsillo
-         * @description Ampl�a el cupo del `Ciclo` actual.
+         * @description Amplía el cupo del `Ciclo` actual.
          */
         post: operations["recargar_bolsillo_bolsillos__bolsillo_id__recargas_post"];
         delete?: never;
@@ -633,7 +633,7 @@ export interface paths {
         put?: never;
         /**
          * Cerrar Ciclo
-         * @description Cierra el `Ciclo` actual y abre el siguiente al d�a siguiente.
+         * @description Cierra el `Ciclo` actual y abre el siguiente al día siguiente.
          *
          *     Con `arrastrar`, lo disponible (sobrante o faltante) pasa al nuevo.
          */
@@ -842,7 +842,7 @@ export interface components {
         };
         /**
          * Color
-         * @description Paleta base de `Categor�a`s, `Cuenta`s, `Meta de ahorro`s y `Bolsillo`s (`docs/diseno.md`).
+         * @description Paleta base de `Categoría`s, `Cuenta`s, `Meta de ahorro`s y `Bolsillo`s (`docs/diseno.md`).
          *
          *     Son nombres, no hex: el tono de cada uno en claro y en oscuro vive en `web/src/index.css`.
          * @enum {string}
@@ -850,7 +850,7 @@ export interface components {
         Color: "pizarra" | "malva" | "salvia" | "terracota" | "ocre" | "lavanda" | "ciruela" | "musgo" | "cielo" | "durazno" | "petroleo" | "grafito";
         /**
          * CorteLeido
-         * @description El �ltimo corte de una tarjeta de cr�dito.
+         * @description El último corte de una tarjeta de crédito.
          */
         CorteLeido: {
             /**
@@ -943,7 +943,7 @@ export interface components {
         };
         /**
          * DeudaConVencimientos
-         * @description Suma lo que depende del d�a en que se consulta; solo lo devuelve `/deudas`.
+         * @description Suma lo que depende del día en que se consulta; solo lo devuelve `/deudas`.
          */
         DeudaConVencimientos: {
             tipo_deuda: components["schemas"]["TipoDeDeuda"];
@@ -985,7 +985,7 @@ export interface components {
         };
         /**
          * DeudaLeida
-         * @description Los datos de una `Deuda` que acompa�an a su `Cuenta`; el saldo va en la `Cuenta`.
+         * @description Los datos de una `Deuda` que acompañan a su `Cuenta`; el saldo va en la `Cuenta`.
          */
         DeudaLeida: {
             tipo_deuda: components["schemas"]["TipoDeDeuda"];
@@ -1043,7 +1043,7 @@ export interface components {
         };
         /**
          * Icono
-         * @description �conos que puede llevar una `Categor�a`: cada uno es un �cono de lucide en el frontend.
+         * @description Íconos que puede llevar una `Categoría`: cada uno es un ícono de lucide en el frontend.
          * @enum {string}
          */
         Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes" | "extra" | "ventas" | "inversiones";
@@ -1225,7 +1225,7 @@ export interface components {
         };
         /**
          * Renglon
-         * @description Una l�nea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`.
+         * @description Una línea del detalle de una `Cuenta`: un `Movimiento` o una `Transferencia`.
          */
         Renglon: {
             /**
@@ -1302,7 +1302,7 @@ export interface components {
         TipoDeDeuda: "tarjeta_de_credito" | "prestamo_bancario" | "prestamo_personal";
         /**
          * TotalDeCategoria
-         * @description Lo que suman los `Movimiento`s de una `Categor�a` en el per�odo.
+         * @description Lo que suman los `Movimiento`s de una `Categoría` en el período.
          */
         TotalDeCategoria: {
             /**
