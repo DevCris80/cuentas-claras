@@ -5,6 +5,7 @@ servidor Postgres, así que nunca tocan los datos de desarrollo.
 """
 
 import os
+import shutil
 import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -43,8 +44,10 @@ from cuentas_claras_api.main import app  # noqa: E402
 @cache
 def _estado_supabase() -> dict[str, str]:
     """Variables del stack local (`supabase status`), para no versionar ninguna clave."""
+    # En Windows `npx` es un `.cmd`: hay que dar su ruta completa para poder ejecutarlo.
+    npx = shutil.which("npx") or "npx"
     salida = subprocess.run(
-        ["npx", "supabase", "status", "-o", "env"],
+        [npx, "supabase", "status", "-o", "env"],
         cwd=RAIZ_API.parent,
         capture_output=True,
         text=True,
