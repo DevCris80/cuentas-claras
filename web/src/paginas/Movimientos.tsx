@@ -44,6 +44,7 @@ import {
   useRefrescarMovimientos,
   type ValoresDeMovimiento,
 } from '../lib/movimientos'
+import { useEsTactil } from '../lib/pantalla'
 import { ATAJOS } from '../lib/periodos'
 
 type Movimiento = components['schemas']['MovimientoLeido']
@@ -91,6 +92,7 @@ export function Movimientos() {
   const [filtros, setFiltros] = useState(SIN_FILTROS)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const invertido = rangoInvertido(filtros)
+  const tactil = useEsTactil()
 
   const cuentas = useCuentas()
   const categorias = useCategorias()
@@ -132,9 +134,11 @@ export function Movimientos() {
       )}
       {!(cuentas.data && categorias.data) && !error && (
         <div className="space-y-5">
-          <Card className="p-5">
-            <Cargando forma="formulario" />
-          </Card>
+          {!tactil && (
+            <Card className="p-5">
+              <Cargando forma="formulario" />
+            </Card>
+          )}
           <Cargando forma="lista" />
         </div>
       )}
@@ -151,9 +155,12 @@ export function Movimientos() {
               Para registrar un movimiento primero necesitas una cuenta.
             </EstadoVacio>
           ) : (
-            <Card className="p-5">
-              <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
-            </Card>
+            // En pantallas táctiles se registra a pantalla completa desde el «+».
+            !tactil && (
+              <Card className="p-5">
+                <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
+              </Card>
+            )
           )}
           <section aria-labelledby="titulo-lista">
             <div className="mb-2 flex min-h-9 items-center justify-between gap-2 pl-1">

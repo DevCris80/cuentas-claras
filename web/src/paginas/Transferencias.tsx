@@ -24,6 +24,7 @@ import {
 } from '../componentes/ui/select'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCuentas } from '../lib/consultas'
+import { errorDePago, saldoParaCampo } from '../lib/deudas'
 import { formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
 import { formatearFecha, hoy } from '../lib/fechas'
 
@@ -277,13 +278,38 @@ function FormularioDeTransferencia(props: {
     cambiar({ cuenta_origen_id: origen, cuenta_destino_id: destino })
   }
 
+  const origen = props.cuentas.find((c) => c.id === valores.cuenta_origen_id)
+  const destino = props.cuentas.find((c) => c.id === valores.cuenta_destino_id)
+  // Al editar (se puede cancelar), lo que esta transferencia ya le hizo al saldo de esa cuenta.
+  const anteriorEn = (cuentaId: string) => {
+    const { inicial } = props
+    if (!props.onCancelar) return undefined
+    const entraba = inicial.cuenta_destino_id === cuentaId
+    if (!entraba && inicial.cuenta_origen_id !== cuentaId) return undefined
+    return {
+      efecto: `${entraba ? '' : '-'}${montoParaAPI(inicial.monto)}`,
+      fecha: inicial.fecha,
+    }
+  }
+  // Hacia una Deuda es lo que se debe; si no, el saldo de la cuenta origen.
+  const fuente = destino?.tipo === 'deuda' ? destino : origen
+  // Sacar plata de una Deuda no es pagarla: ahí no hay saldo que traer.
+  const sinSaldo = destino?.tipo !== 'deuda' && origen?.tipo === 'deuda'
+  const saldo = fuente && !sinSaldo ? saldoParaCampo(fuente, anteriorEn(fuente.id)) : null
+  // Guardando no se avisa: el saldo ya puede incluir lo que se está mandando.
+  const monto = montoParaAPI(valores.monto)
+  const errorDeDeuda =
+    destino && !props.enviando && Number(monto) > 0
+      ? errorDePago(destino, { monto, fecha: valores.fecha }, anteriorEn(destino.id))
+      : null
+
   function guardar(evento: FormEvent) {
     evento.preventDefault()
-    const monto = montoParaAPI(valores.monto)
     if (monto === '' || Number(monto) <= 0) {
       setFaltaMonto(true)
       return
     }
+    if (errorDeDeuda) return
     props.onGuardar({
       ...valores,
       monto,
@@ -343,9 +369,28 @@ function FormularioDeTransferencia(props: {
             placeholder="200.000"
             required
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            disabled={saldo === null}
+            onClick={() => {
+              if (saldo === null) return
+              cambiar({ monto: saldo })
+              setFaltaMonto(false)
+            }}
+          >
+            Saldo actual
+          </Button>
           {faltaMonto && (
             <p className="mt-2 text-sm text-gasto" role="alert">
               Escribe un monto mayor que cero.
+            </p>
+          )}
+          {errorDeDeuda && (
+            <p className="mt-2 text-sm text-gasto" role="alert">
+              {errorDeDeuda}
             </p>
           )}
         </div>

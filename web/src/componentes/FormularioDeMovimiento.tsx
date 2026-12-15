@@ -7,6 +7,7 @@ import type { components } from '@/api/schema'
 import { api, pedir } from '@/lib/api'
 import { bolsilloPreseleccionado } from '@/lib/bolsillos'
 import { useBolsillos } from '@/lib/consultas'
+import { errorDePago, saldoParaCampo } from '@/lib/deudas'
 import { formatearCOP, montoParaAPI } from '@/lib/dinero'
 import { hoy } from '@/lib/fechas'
 import {
@@ -16,6 +17,8 @@ import {
   useRefrescarMovimientos,
   type ValoresDeMovimiento,
 } from '@/lib/movimientos'
+import { cn } from '@/lib/utilidades'
+import { useEsTactil } from '@/lib/pantalla'
 import { CampoMonto } from './CampoMonto'
 import { EstadoVacio } from './EstadoVacio'
 import { NombreDeCuenta, IconoSuelto, PuntoDeColor } from './Paleta'
@@ -130,8 +133,9 @@ export function RegistroRapido({
 
 /**
  * Formulario compartido por registrar y editar. Con `onCancelar` es el de editar
- * (Cancelar / Guardar); sin él, el de registro rápido, con un solo botón ancho.
- * Espera al menos una `Cuenta`.
+ * (Cancelar / Guardar); sin él, el de registro rápido, con un solo botón ancho y, en
+ * pantallas táctiles, a pantalla completa: monto arriba, datos en medio y la digitadora
+ * fija abajo. Espera al menos una `Cuenta`.
  */
 export function FormularioDeMovimiento(props: {
   inicial: ValoresIniciales
@@ -145,6 +149,11 @@ export function FormularioDeMovimiento(props: {
   const [valores, setValores] = useState(props.inicial)
   const [faltaCategoria, setFaltaCategoria] = useState(false)
   const [faltaMonto, setFaltaMonto] = useState(false)
+  const tactil = useEsTactil()
+  const pantallaCompleta = tactil && !props.onCancelar
+  const [anclaDelTeclado, setAnclaDelTeclado] = useState<HTMLDivElement | null>(null)
+  // Escribiendo texto manda el teclado del sistema: la digitadora le deja el sitio.
+  const [escribiendoTexto, setEscribiendoTexto] = useState(false)
 
   // La cuenta recordada pudo haberse eliminado: entonces se usa la primera.
   const cuentaId = props.cuentas.some((c) => c.id === valores.cuenta_id)
@@ -177,17 +186,38 @@ export function FormularioDeMovimiento(props: {
     setValores({ ...valores, ...cambios })
   }
 
+  const cuenta = props.cuentas.find((c) => c.id === cuentaId)
+  // Al editar, lo que este movimiento ya le hizo al saldo de la cuenta.
+  const { inicial } = props
+  const anterior =
+    props.onCancelar && inicial.fecha && inicial.cuenta_id === cuentaId
+      ? {
+          efecto: `${inicial.tipo === 'ingreso' ? '' : '-'}${montoParaAPI(inicial.monto)}`,
+          fecha: inicial.fecha,
+        }
+      : undefined
+  // En una Deuda solo un ingreso es un pago: un gasto no trae lo que se debe.
+  const sinSaldo = cuenta?.tipo === 'deuda' && valores.tipo !== 'ingreso'
+  const saldo = cuenta && !sinSaldo ? saldoParaCampo(cuenta, anterior) : null
+  // Un ingreso en una Deuda es un pago: no puede pasar de lo que se debe. Guardando no se
+  // avisa: el saldo ya puede incluir lo que se está mandando.
+  const monto = montoParaAPI(valores.monto)
+  const errorDeDeuda =
+    valores.tipo === 'ingreso' && cuenta && !props.enviando && Number(monto) > 0
+      ? errorDePago(cuenta, { monto, fecha }, anterior)
+      : null
+
   function guardar(evento: FormEvent) {
     evento.preventDefault()
     if (!categoriaElegida) {
       setFaltaCategoria(true)
       return
     }
-    const monto = montoParaAPI(valores.monto)
     if (monto === '' || Number(monto) <= 0) {
       setFaltaMonto(true)
       return
     }
+    if (errorDeDeuda) return
     props.onGuardar({
       ...valores,
       monto,
@@ -199,55 +229,84 @@ export function FormularioDeMovimiento(props: {
     })
   }
 
-  return (
-    <form onSubmit={guardar} className="space-y-4">
-      {!esCuota && (
-        <div>
-          <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
-          <ToggleGroup
-            type="single"
-            value={valores.tipo}
-            aria-label="Tipo de movimiento"
-            className="grid w-full grid-cols-2"
-            onValueChange={(valor) => {
-              if (!valor) return
-              // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
-              cambiar({
-                tipo: valor as Tipo,
-                categoria_id: '',
-                bolsillo_id: undefined,
-                recarga_bolsillo_id: undefined,
-              })
-            }}
-          >
-            {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
-              <ToggleGroupItem key={tipo} value={tipo}>
-                {nombre}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      )}
+  const campoDeTipo = !esCuota && (
+    <div>
+      <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
+      <ToggleGroup
+        type="single"
+        value={valores.tipo}
+        aria-label="Tipo de movimiento"
+        className="grid w-full grid-cols-2"
+        onValueChange={(valor) => {
+          if (!valor) return
+          // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
+          cambiar({
+            tipo: valor as Tipo,
+            categoria_id: '',
+            bolsillo_id: undefined,
+            recarga_bolsillo_id: undefined,
+          })
+        }}
+      >
+        {TIPOS_DE_MOVIMIENTO.map(({ tipo, nombre }) => (
+          <ToggleGroupItem key={tipo} value={tipo}>
+            {nombre}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  )
 
-      <div>
-        <Label htmlFor={`${id}-monto`}>Monto (COP)</Label>
-        <CampoMonto
-          id={`${id}-monto`}
-          className="text-xl font-semibold"
-          valor={valores.monto}
-          onCambiar={(monto) => {
-            cambiar({ monto })
+  const campoDeMonto = (
+    <div>
+      <Label htmlFor={`${id}-monto`} className={pantallaCompleta ? 'sr-only' : undefined}>
+        Monto (COP)
+      </Label>
+      <CampoMonto
+        id={`${id}-monto`}
+        className={pantallaCompleta ? undefined : 'text-xl font-semibold'}
+        destacado={pantallaCompleta}
+        tecladoEn={
+          pantallaCompleta ? (escribiendoTexto ? null : anclaDelTeclado) : undefined
+        }
+        valor={valores.monto}
+        onCambiar={(monto) => {
+          cambiar({ monto })
+          setFaltaMonto(false)
+        }}
+        required
+      />
+      {/* Junto al monto, como una etiqueta: escribe el saldo sin tener que teclearlo. */}
+      <div className={cn('mt-2 flex', pantallaCompleta && 'justify-center')}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={saldo === null}
+          onClick={() => {
+            if (saldo === null) return
+            cambiar({ monto: saldo })
             setFaltaMonto(false)
           }}
-          required
-        />
-        {faltaMonto && (
-          <p className="mt-2 text-sm text-gasto" role="alert">
-            Escribe un monto mayor que cero.
-          </p>
-        )}
+        >
+          Saldo actual
+        </Button>
       </div>
+      {faltaMonto && (
+        <p className="mt-2 text-sm text-gasto" role="alert">
+          Escribe un monto mayor que cero.
+        </p>
+      )}
+      {errorDeDeuda && (
+        <p className="mt-2 text-sm text-gasto" role="alert">
+          {errorDeDeuda}
+        </p>
+      )}
+    </div>
+  )
 
+  const demasCampos = (
+    <>
       {delTipo.length === 0 ? (
         <EstadoVacio
           accion={
@@ -354,28 +413,54 @@ export function FormularioDeMovimiento(props: {
           maxLength={200}
           value={valores.descripcion}
           onChange={(e) => cambiar({ descripcion: e.target.value })}
+          onFocus={() => setEscribiendoTexto(true)}
+          // Con retraso: que la digitadora no tape lo que se está tocando antes del clic.
+          onBlur={() => setTimeout(() => setEscribiendoTexto(false), 100)}
         />
       </div>
+    </>
+  )
 
-      {props.onCancelar ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={props.onCancelar}
-            disabled={props.enviando}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={props.enviando}>
-            {props.enviando ? 'Guardando…' : 'Guardar'}
-          </Button>
+  const botones = props.onCancelar ? (
+    <div className="grid grid-cols-2 gap-2">
+      <Button
+        variant="secondary"
+        type="button"
+        onClick={props.onCancelar}
+        disabled={props.enviando}
+      >
+        Cancelar
+      </Button>
+      <Button type="submit" disabled={props.enviando}>
+        {props.enviando ? 'Guardando…' : 'Guardar'}
+      </Button>
+    </div>
+  ) : (
+    <Button className="w-full" type="submit" disabled={props.enviando || delTipo.length === 0}>
+      {props.enviando ? 'Guardando…' : `Registrar ${valores.tipo}`}
+    </Button>
+  )
+
+  if (pantallaCompleta) {
+    return (
+      <form onSubmit={guardar} className="flex min-h-0 flex-1 flex-col gap-3">
+        {campoDeMonto}
+        <div className="min-h-24 flex-1 space-y-4 overflow-y-auto px-1 py-1">
+          {campoDeTipo}
+          {demasCampos}
         </div>
-      ) : (
-        <Button className="w-full" type="submit" disabled={props.enviando || delTipo.length === 0}>
-          {props.enviando ? 'Guardando…' : `Registrar ${valores.tipo}`}
-        </Button>
-      )}
+        <div ref={setAnclaDelTeclado} className="empty:hidden" />
+        {botones}
+      </form>
+    )
+  }
+
+  return (
+    <form onSubmit={guardar} className="space-y-4">
+      {campoDeTipo}
+      {campoDeMonto}
+      {demasCampos}
+      {botones}
     </form>
   )
 }

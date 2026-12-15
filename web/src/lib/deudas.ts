@@ -1,5 +1,11 @@
 import type { components } from '../api/schema'
-import { formatearCOP, montoParaAPI } from './dinero.ts'
+import {
+  aCentavos,
+  deCentavos,
+  formatearCOP,
+  montoDesdeAPI,
+  montoParaAPI,
+} from './dinero.ts'
 import type { Color } from './paleta'
 
 export type TipoDeDeuda = components['schemas']['TipoDeDeuda']
@@ -113,4 +119,59 @@ export function proyectarDeuda(
     if (saldo <= 0) return { meses, intereses }
   }
   return 'mas_de_un_siglo'
+}
+
+/** Lo que hace falta de una `Cuenta` para saber cuánto se le puede pagar. */
+interface CuentaPagable {
+  tipo: string
+  saldo: string
+  fecha_saldo_inicial: string
+}
+
+/** Lo que el registro que se edita ya le hizo a la cuenta: positivo si entró plata. */
+export interface EfectoAnterior {
+  efecto: string
+  fecha: string
+}
+
+/** Lo que ya contaba en el saldo: lo anterior al saldo inicial no lo cambió. */
+function yaContado(cuenta: CuentaPagable, anterior?: EfectoAnterior): bigint {
+  return anterior && anterior.fecha >= cuenta.fecha_saldo_inicial
+    ? aCentavos(anterior.efecto)
+    : 0n
+}
+
+/**
+ * Por qué no se puede hacer ese pago a una `Deuda` (transferencia que entra o ingreso), o
+ * `null` si se puede. El tope es lo que se debe sin contar el pago que se está editando;
+ * editarlo sin subirlo se permite aunque la deuda ya esté pagada de más.
+ */
+export function errorDePago(
+  cuenta: CuentaPagable,
+  pago: { monto: string; fecha: string },
+  anterior?: EfectoAnterior,
+): string | null {
+  if (cuenta.tipo !== 'deuda' || pago.fecha < cuenta.fecha_saldo_inicial) return null
+  const contado = yaContado(cuenta, anterior)
+  const debe = contado - aCentavos(cuenta.saldo)
+  const tope = contado > debe ? contado : debe
+  if (aCentavos(pago.monto) <= tope) return null
+  if (debe <= 0n) return 'Esta deuda ya está al día'
+  // `formatearCOP` separa el «$» con un espacio duro; el mensaje es el mismo de la API.
+  return `Solo debes ${formatearCOP(deCentavos(debe)).replace(/\u00a0/g, ' ')}`
+}
+
+/**
+ * Lo que escribe «Saldo actual» en el campo del monto: el saldo de la cuenta o, en una
+ * `Deuda`, lo que se debe (contando de vuelta el pago que se edita). `null` si no hay nada.
+ */
+export function saldoParaCampo(cuenta: CuentaPagable, anterior?: EfectoAnterior): string | null {
+  let centavos = aCentavos(cuenta.saldo)
+  if (cuenta.tipo === 'deuda') {
+    const contado = yaContado(cuenta, anterior)
+    const debe = contado - centavos
+    // El mismo tope de `errorDePago`: lo que escribe el botón siempre se puede guardar.
+    centavos = contado > debe ? contado : debe
+  }
+  return centavos > 0n ? montoDesdeAPI(deCentavos(centavos)) : null
 }

@@ -71,12 +71,22 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 ## Números y montos
 
 - Siempre con formato colombiano: **punto para miles, coma para decimales** (`$ 1.500.000`, `$ 80.000,50`). Vale al mostrar y al escribir.
-- Los montos se escriben con el componente `CampoMonto` (campo de texto con teclado numérico, nunca `type="number"`):
+- Los montos se escriben con el componente `CampoMonto` (campo de texto, nunca `type="number"`; en PC pide teclado numérico y en táctil usa la «Digitadora»):
   - Pone el punto de miles mientras se escribe.
   - Solo la coma separa decimales (hasta 2); un punto tecleado se ignora.
   - Acepta pegar `1500000` o `1.500.000`; una pegada con más de una coma (`1,500,000`) se lee como formato inglés.
   - Al editar, carga el monto con formato.
   - Envía a la API el texto decimal (`"80000.50"`).
+  - Acepta operaciones `+ − × ÷` (`12.000+3.500`), con × y ÷ antes que + y −. El resultado se calcula exacto y se redondea a centavos; al salir del campo, pulsar «Listo» o guardar queda solo el resultado. Una operación sin terminar (`5.000 +`) vale `5.000`. Un resultado negativo solo se acepta donde el monto puede serlo.
+
+### Digitadora
+
+En pantallas táctiles (puntero principal: el dedo) los montos se escriben con el teclado propio de la app (`Digitadora`), no con el del sistema; en PC se sigue escribiendo con el teclado físico.
+
+- Teclas: dígitos, coma decimal, borrar y `÷ × − +`. El resultado va en grande, con la operación debajo.
+- **Registrar un movimiento** ocupa toda la pantalla: cerrar arriba a la izquierda, monto grande, datos en medio, digitadora fija abajo y el botón de guardar. Al escribir la descripción la digitadora se esconde para dejar sitio al teclado del sistema. La tarjeta de registro de Movimientos solo aparece en PC: en táctil se registra desde el «+».
+- **Los demás formularios** abren la digitadora abajo al tocar el monto, con «Listo».
+- **«Saldo actual»** es un botón bajo la descripción en movimientos y transferencias (no una tecla): escribe el saldo de la cuenta (en una transferencia, la de origen) o, si es un pago a una Deuda, lo que se debe.
 
 ## Tema
 
@@ -108,7 +118,7 @@ Para evitar el aspecto genérico de componentes hechos a mano y cuidar accesibil
 
 Lo que comparten las pantallas, para que las de la Fase 2 sigan igual:
 
-- **Flujos encima de la pantalla**: registrar, editar, filtrar, crear una cuenta y confirmar una eliminación se abren en `PanelAdaptable`: drawer de Vaul en móvil y `Dialog` en PC, con el mismo contenido. Toma el foco al abrir y lo devuelve al botón que lo abrió (si ya no está, al `<main>`, como cuando se elimina una fila: `lib/foco.ts`). Mientras guarda o elimina (`ocupado`) no se cierra. Nada se edita dentro de la fila de una lista.
+- **Flujos encima de la pantalla**: registrar, editar, filtrar, crear una cuenta y confirmar una eliminación se abren en `PanelAdaptable`: drawer de Vaul en móvil y `Dialog` en PC, con el mismo contenido (registrar un movimiento, a pantalla completa en táctil: ver «Digitadora»). Toma el foco al abrir y lo devuelve al botón que lo abrió (si ya no está, al `<main>`, como cuando se elimina una fila: `lib/foco.ts`). Mientras guarda o elimina (`ocupado`) no se cierra. Nada se edita dentro de la fila de una lista.
 - **Eliminar** siempre pregunta antes (`ConfirmarEliminacion`), con lo que se va a borrar y "No se puede deshacer".
 - **Avisos**: confirmaciones y errores de guardar van en toasts de Sonner. Solo quedan en la pantalla los errores de un campo (junto al campo, `role="alert"`) y el error al cargar una pantalla (`Alert`).
 - **Carga**: esqueletos con la forma de lo que va a llegar (`Cargando`: lista, tarjetas, formulario, inicio, cuenta o reporte), que asoman tras 0,25 s para no parpadear si la API responde rápido. Nunca un "Cargando…" suelto.

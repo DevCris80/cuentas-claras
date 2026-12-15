@@ -10,7 +10,8 @@ import { Button } from './ui/button'
 
 /**
  * Registro rápido de un Movimiento desde cualquier pantalla: un drawer táctil en el
- * celular y un `Dialog` en PC. Se cierra solo al guardar o al seguir un enlace.
+ * celular (a pantalla completa si es táctil) y un `Dialog` en PC. Se cierra solo al guardar o
+ * al seguir un enlace.
  */
 export function RegistroDeMovimiento(props: {
   abierto: boolean
@@ -23,6 +24,7 @@ export function RegistroDeMovimiento(props: {
       abierto={props.abierto}
       onCambiarAbierto={props.onCambiarAbierto}
       titulo="Registrar movimiento"
+      pantallaCompletaEnTactil
     >
       <ContenidoDelRegistro
         prellenado={props.prellenado}
