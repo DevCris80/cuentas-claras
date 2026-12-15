@@ -1,7 +1,13 @@
 """Deudas: Cuentas especializadas con tipo, tasa, cuota y días propios."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from fastapi.testclient import TestClient
+from httpx2 import Response
+
+from cuentas_claras_api.main import app
 
 LULO = {
     "nombre": "Lulo Bank",
@@ -55,7 +61,9 @@ def _categoria(cliente: TestClient, nombre: str = "Comida", tipo: str = "gasto")
     return respuesta.json()["id"]
 
 
-def _gasto(cliente: TestClient, cuenta_id: str, categoria_id: str, monto: str) -> None:
+def _gasto(
+    cliente: TestClient, cuenta_id: str, categoria_id: str, monto: str, fecha: str = "2026-02-10"
+) -> None:
     respuesta = cliente.post(
         "/movimientos",
         json={
@@ -63,7 +71,7 @@ def _gasto(cliente: TestClient, cuenta_id: str, categoria_id: str, monto: str) -
             "categoria_id": categoria_id,
             "tipo": "gasto",
             "monto": monto,
-            "fecha": "2026-02-10",
+            "fecha": fecha,
         },
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -222,7 +230,7 @@ def test_cambiar_una_tarjeta_a_prestamo_quitando_sus_campos_exclusivos_funciona(
     )
 
     assert respuesta.status_code == 200
-    assert respuesta.json()["deuda"] == {
+    assert _datos_propios(respuesta.json()) == {
         "tipo_deuda": "prestamo_bancario",
         "tasa_ea": "0.245000",
         "cuota": "150000.00",
@@ -395,6 +403,9 @@ def test_a_pagar_en_este_corte_descuenta_los_pagos_posteriores_al_corte(cliente:
     assert corte["fecha"] == "2026-02-20"
     assert corte["a_pagar"] == "350000.00"
 
+    # Un gasto posterior al corte no cambia el corte del 20, pero sí el saldo total: así pagar
+    # más que el corte (900.000 > 350.000) sigue probando el tope en cero sin sobrepagar la deuda.
+    _gasto(cliente, tarjeta, comida, "600000", "2026-02-22")
     _pagar(cliente, banco, tarjeta, "900000", "2026-02-25")
     assert _leer(cliente, tarjeta, "2026-03-01")["corte"]["a_pagar"] == "0.00"
 
@@ -571,3 +582,300 @@ def test_el_resumen_filtrado_por_cuenta_solo_trae_los_gastos_de_la_deuda(
     ajeno = cliente_de_otro.get("/reportes/resumen", params=periodo).json()
     assert ajeno["total_gastos"] == "0.00"
     assert ajeno["gastos_por_categoria"] == []
+
+
+# --- Bloqueo de sobrepago ---
+
+
+def _intentar_transferencia(
+    cliente: TestClient, origen_id: str, destino_id: str, monto: str, fecha: str = "2026-02-10"
+) -> Response:
+    return cliente.post(
+        "/transferencias",
+        json={
+            "cuenta_origen_id": origen_id,
+            "cuenta_destino_id": destino_id,
+            "monto": monto,
+            "fecha": fecha,
+        },
+    )
+
+
+def _intentar_movimiento(
+    cliente: TestClient,
+    cuenta_id: str,
+    categoria_id: str,
+    tipo: str,
+    monto: str,
+    fecha: str = "2026-02-10",
+) -> Response:
+    return cliente.post(
+        "/movimientos",
+        json={
+            "cuenta_id": cuenta_id,
+            "categoria_id": categoria_id,
+            "tipo": tipo,
+            "monto": monto,
+            "fecha": fecha,
+        },
+    )
+
+
+def test_pagar_una_deuda_por_encima_de_lo_debido_por_transferencia_se_rechaza(
+    cliente: TestClient,
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000")["id"]
+    con_centavos = _deuda(cliente, PERSONAL, nombre="Con centavos", saldo_inicial="-200000.50")[
+        "id"
+    ]
+
+    rechazo = _intentar_transferencia(cliente, banco, deuda, "500000")
+    assert rechazo.status_code == 422
+    assert rechazo.json() == {"detail": "Solo debes $ 200.000"}
+    assert cliente.get("/transferencias").json() == []
+    assert _saldo(cliente, deuda) == "-200000.00"
+    assert _saldo(cliente, banco) == "1500000.00"
+
+    rechazo_centavos = _intentar_transferencia(cliente, banco, con_centavos, "200000.51")
+    assert rechazo_centavos.status_code == 422
+    assert rechazo_centavos.json() == {"detail": "Solo debes $ 200.000,50"}
+
+    exacto = _intentar_transferencia(cliente, banco, con_centavos, "200000.50")
+    assert exacto.status_code == 201, exacto.text
+    assert _saldo(cliente, con_centavos) == "0.00"
+
+    al_dia = _intentar_transferencia(cliente, banco, con_centavos, "1")
+    assert al_dia.status_code == 422
+    assert al_dia.json() == {"detail": "Esta deuda ya está al día"}
+
+
+def test_registrar_un_ingreso_sobre_una_deuda_por_encima_de_lo_debido_se_rechaza(
+    cliente: TestClient,
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000")["id"]
+    salario = _categoria(cliente, "Salario", "ingreso")
+    comida = _categoria(cliente, "Comida", "gasto")
+
+    rechazo = _intentar_movimiento(cliente, deuda, salario, "ingreso", "500000")
+    assert rechazo.status_code == 422
+    assert rechazo.json() == {"detail": "Solo debes $ 200.000"}
+    assert cliente.get("/movimientos").json() == []
+    assert _saldo(cliente, deuda) == "-200000.00"
+
+    exacto = _intentar_movimiento(cliente, deuda, salario, "ingreso", "200000")
+    assert exacto.status_code == 201, exacto.text
+    assert _saldo(cliente, deuda) == "0.00"
+
+    al_dia = _intentar_movimiento(cliente, deuda, salario, "ingreso", "1")
+    assert al_dia.status_code == 422
+    assert al_dia.json() == {"detail": "Esta deuda ya está al día"}
+
+    # Los gastos sobre la deuda y los ingresos en cuentas normales siguen sin límite.
+    assert _intentar_movimiento(cliente, deuda, comida, "gasto", "50000").status_code == 201
+    assert _saldo(cliente, deuda) == "-50000.00"
+    assert _intentar_movimiento(cliente, banco, salario, "ingreso", "900000").status_code == 201
+
+
+def test_pago_o_ingreso_anterior_al_saldo_inicial_pasa_y_salidas_no_tienen_limite(
+    cliente: TestClient,
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000", fecha_saldo_inicial="2026-02-01")[
+        "id"
+    ]
+    salario = _categoria(cliente, "Salario", "ingreso")
+
+    pago_viejo = _intentar_transferencia(cliente, banco, deuda, "900000", "2026-01-31")
+    ingreso_viejo = _intentar_movimiento(cliente, deuda, salario, "ingreso", "900000", "2026-01-15")
+    desembolso = _intentar_transferencia(cliente, deuda, banco, "900000", "2026-02-10")
+
+    assert pago_viejo.status_code == 201, pago_viejo.text
+    assert ingreso_viejo.status_code == 201, ingreso_viejo.text
+    assert desembolso.status_code == 201, desembolso.text
+    assert _saldo(cliente, deuda) == "-1100000.00"
+
+
+def test_editar_transferencia_hacia_deuda_cuenta_su_monto_y_valida_destino_y_fecha(
+    cliente: TestClient,
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    efectivo = cliente.post(
+        "/cuentas", json=LULO | {"nombre": "Efectivo", "tipo": "efectivo"}
+    ).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-300000", fecha_saldo_inicial="2026-02-01")[
+        "id"
+    ]
+
+    pago = _transferencia(cliente, banco, deuda, "200000")
+    assert _saldo(cliente, deuda) == "-100000.00"
+
+    # Cuenta su propio monto anterior (200.000): subirlo a 300.000 pasa, a 300.001 falla.
+    subido = cliente.patch(f"/transferencias/{pago['id']}", json={"monto": "300000"})
+    assert subido.status_code == 200, subido.text
+    assert _saldo(cliente, deuda) == "0.00"
+
+    sobrepago = cliente.patch(f"/transferencias/{pago['id']}", json={"monto": "300001"})
+    assert sobrepago.status_code == 422
+    assert sobrepago.json() == {"detail": "Solo debes $ 300.000"}
+    assert _saldo(cliente, deuda) == "0.00"
+
+    # Un pago anterior al corte no contaba en el saldo: pasarlo a después del corte falla.
+    vieja = _intentar_transferencia(cliente, banco, deuda, "400000", "2026-01-20").json()
+    mover_a_hoy = cliente.patch(f"/transferencias/{vieja['id']}", json={"fecha": "2026-02-15"})
+    assert mover_a_hoy.status_code == 422
+    assert mover_a_hoy.json() == {"detail": "Esta deuda ya está al día"}
+
+    # Pasar el pago actual a antes del corte libera el saldo de la deuda aunque suba el monto.
+    mover_antes = cliente.patch(
+        f"/transferencias/{pago['id']}", json={"fecha": "2026-01-25", "monto": "500000"}
+    )
+    assert mover_antes.status_code == 200, mover_antes.text
+    assert _saldo(cliente, deuda) == "-300000.00"
+
+    # Mover una transferencia de otra cuenta hacia la deuda también valida el tope.
+    otra = _transferencia(cliente, banco, efectivo, "400000")
+    hacia_deuda = cliente.patch(f"/transferencias/{otra['id']}", json={"cuenta_destino_id": deuda})
+    assert hacia_deuda.status_code == 422
+    assert hacia_deuda.json() == {"detail": "Solo debes $ 300.000"}
+
+    # Invertir un desembolso (deuda -> banco) descuenta el efecto negativo que tenía en la deuda.
+    desembolso = _transferencia(cliente, deuda, banco, "200000")
+    assert _saldo(cliente, deuda) == "-500000.00"
+    invertir_alto = cliente.patch(
+        f"/transferencias/{desembolso['id']}",
+        json={"cuenta_origen_id": banco, "cuenta_destino_id": deuda, "monto": "400000"},
+    )
+    assert invertir_alto.status_code == 422
+    assert invertir_alto.json() == {"detail": "Solo debes $ 300.000"}
+
+    invertir_justo = cliente.patch(
+        f"/transferencias/{desembolso['id']}",
+        json={"cuenta_origen_id": banco, "cuenta_destino_id": deuda, "monto": "300000"},
+    )
+    assert invertir_justo.status_code == 200, invertir_justo.text
+    assert _saldo(cliente, deuda) == "0.00"
+
+    # Sacar la transferencia de la deuda hacia una cuenta normal siempre se permite.
+    sacar = cliente.patch(
+        f"/transferencias/{desembolso['id']}", json={"cuenta_destino_id": efectivo}
+    )
+    assert sacar.status_code == 200, sacar.text
+    assert _saldo(cliente, deuda) == "-300000.00"
+
+
+def test_editar_movimiento_sobre_deuda_valida_monto_fecha_cuenta_y_tipo(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000", fecha_saldo_inicial="2026-02-01")[
+        "id"
+    ]
+    comida = _categoria(cliente, "Comida", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+
+    gasto = _intentar_movimiento(cliente, deuda, comida, "gasto", "50000").json()
+    assert _saldo(cliente, deuda) == "-250000.00"
+
+    # Cambiar el gasto de 50.000 a ingreso descuenta ese gasto: solo se deben 200.000.
+    a_ingreso_alto = cliente.patch(
+        f"/movimientos/{gasto['id']}",
+        json={"tipo": "ingreso", "categoria_id": salario, "monto": "250000"},
+    )
+    assert a_ingreso_alto.status_code == 422
+    assert a_ingreso_alto.json() == {"detail": "Solo debes $ 200.000"}
+    assert _saldo(cliente, deuda) == "-250000.00"
+
+    a_ingreso_justo = cliente.patch(
+        f"/movimientos/{gasto['id']}",
+        json={"tipo": "ingreso", "categoria_id": salario, "monto": "200000"},
+    )
+    assert a_ingreso_justo.status_code == 200, a_ingreso_justo.text
+    assert _saldo(cliente, deuda) == "0.00"
+
+    subir_ingreso = cliente.patch(f"/movimientos/{gasto['id']}", json={"monto": "210000"})
+    assert subir_ingreso.status_code == 422
+    assert subir_ingreso.json() == {"detail": "Solo debes $ 200.000"}
+
+    # Fecha anterior al saldo inicial -> posterior al saldo inicial se rechaza si sobrepaga.
+    ing_viejo = _intentar_movimiento(
+        cliente, deuda, salario, "ingreso", "300000", "2026-01-15"
+    ).json()
+    assert (
+        cliente.patch(f"/movimientos/{ing_viejo['id']}", json={"fecha": "2026-02-10"}).status_code
+        == 422
+    )
+
+    # Mover un ingreso desde otra cuenta hacia la deuda se rechaza si sobrepaga.
+    ing_banco = _intentar_movimiento(cliente, banco, salario, "ingreso", "300000").json()
+    mover_a_deuda = cliente.patch(f"/movimientos/{ing_banco['id']}", json={"cuenta_id": deuda})
+    assert mover_a_deuda.status_code == 422
+    assert mover_a_deuda.json() == {"detail": "Esta deuda ya está al día"}
+
+    # Volver el ingreso a gasto siempre pasa.
+    assert (
+        cliente.patch(
+            f"/movimientos/{gasto['id']}", json={"tipo": "gasto", "categoria_id": comida}
+        ).status_code
+        == 200
+    )
+
+
+def test_deuda_ya_sobrepagada_permite_ediciones_que_no_aumentan_el_sobrepago(
+    cliente: TestClient,
+):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000")["id"]
+    comida = _categoria(cliente, "Comida", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+
+    gasto = _intentar_movimiento(cliente, deuda, comida, "gasto", "50000").json()
+    pago = _transferencia(cliente, banco, deuda, "200000")
+    ingreso = _intentar_movimiento(cliente, deuda, salario, "ingreso", "50000").json()
+    assert _saldo(cliente, deuda) == "0.00"
+
+    # Borrar un gasto o corregir el saldo inicial de la deuda queda sin restricciones.
+    assert cliente.delete(f"/movimientos/{gasto['id']}").status_code == 204
+    assert _saldo(cliente, deuda) == "50000.00"
+    assert cliente.patch(f"/deudas/{deuda}", json={"saldo_inicial": "-190000"}).status_code == 200
+    assert _saldo(cliente, deuda) == "60000.00"
+    assert cliente.patch(f"/deudas/{deuda}", json={"saldo_inicial": "-200000"}).status_code == 200
+    assert _saldo(cliente, deuda) == "50000.00"
+
+    # Editar descripción o bajar monto se permite aunque la deuda siga sobrepagada.
+    ruta_pago = f"/transferencias/{pago['id']}"
+    assert cliente.patch(ruta_pago, json={"descripcion": "Abono"}).status_code == 200
+    assert cliente.patch(ruta_pago, json={"monto": "180000"}).status_code == 200
+    assert _saldo(cliente, deuda) == "30000.00"
+    assert cliente.patch(ruta_pago, json={"monto": "190000"}).status_code == 422
+
+    ruta_ingreso = f"/movimientos/{ingreso['id']}"
+    assert cliente.patch(ruta_ingreso, json={"descripcion": "Nota"}).status_code == 200
+    assert cliente.patch(ruta_ingreso, json={"monto": "40000"}).status_code == 200
+    assert _saldo(cliente, deuda) == "20000.00"
+    assert cliente.patch(ruta_ingreso, json={"monto": "45000"}).status_code == 422
+
+
+def test_pagos_concurrentes_a_una_deuda_no_pueden_sobrepagarla(cliente: TestClient):
+    banco = cliente.post("/cuentas", json=LULO).json()["id"]
+    deuda = _deuda(cliente, PERSONAL, saldo_inicial="-200000")["id"]
+    salario = _categoria(cliente, "Salario", "ingreso")
+    cabeceras = {"Authorization": cliente.headers["authorization"]}
+    barrera = Barrier(2)
+
+    def pagar_por_transferencia() -> int:
+        with TestClient(app, headers=cabeceras) as c:
+            barrera.wait()
+            return _intentar_transferencia(c, banco, deuda, "150000").status_code
+
+    def pagar_por_ingreso() -> int:
+        with TestClient(app, headers=cabeceras) as c:
+            barrera.wait()
+            return _intentar_movimiento(c, deuda, salario, "ingreso", "150000").status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(pagar_por_transferencia)
+        f2 = pool.submit(pagar_por_ingreso)
+        codigos = sorted((f1.result(), f2.result()))
+
+    assert codigos == [201, 422]
+    assert _saldo(cliente, deuda) == "-50000.00"

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cuerpoDeDeuda, proyectarDeuda, type ValoresDeDeuda } from './deudas.ts'
+import {
+  cuerpoDeDeuda,
+  errorDePago,
+  proyectarDeuda,
+  saldoParaCampo,
+  type ValoresDeDeuda,
+} from './deudas.ts'
 
 const TARJETA: ValoresDeDeuda = {
   nombre: 'Visa',
@@ -81,4 +87,72 @@ test('con tasa cero no hay intereses', () => {
 
 test('un pago apenas por encima del interés no cuelga la pantalla', () => {
   assert.equal(proyectarDeuda(1_000_000, 10_000.000001, UNO_MENSUAL), 'mas_de_un_siglo')
+})
+
+const DEUDA = { tipo: 'deuda', saldo: '-200000.00', fecha_saldo_inicial: '2026-01-01' } as const
+const pago = (monto: string, fecha = '2026-03-01') => ({ monto, fecha })
+
+test('no se puede pagar más de lo que se debe', () => {
+  assert.equal(errorDePago(DEUDA, pago('500000.00')), 'Solo debes $ 200.000')
+  assert.equal(errorDePago(DEUDA, pago('200000.01')), 'Solo debes $ 200.000')
+  assert.equal(errorDePago(DEUDA, pago('200000.00')), null)
+  assert.equal(
+    errorDePago({ ...DEUDA, saldo: '-200000.50' }, pago('200000.51')),
+    'Solo debes $ 200.000,50',
+  )
+})
+
+test('una deuda al día no recibe pagos', () => {
+  for (const saldo of ['0.00', '5000.00']) {
+    assert.equal(errorDePago({ ...DEUDA, saldo }, pago('1.00')), 'Esta deuda ya está al día')
+  }
+})
+
+test('un pago anterior al saldo inicial no tiene tope', () => {
+  assert.equal(errorDePago(DEUDA, pago('500000.00', '2025-12-31')), null)
+  assert.equal(errorDePago(DEUDA, pago('500000.00', '2026-01-01')), 'Solo debes $ 200.000')
+})
+
+test('al editar un pago cuenta de vuelta lo que ya había pagado', () => {
+  const anterior = { efecto: '50000.00', fecha: '2026-02-01' }
+  assert.equal(errorDePago(DEUDA, pago('250000.00'), anterior), null)
+  assert.equal(errorDePago(DEUDA, pago('250000.01'), anterior), 'Solo debes $ 250.000')
+})
+
+test('un pago anterior al saldo inicial no devuelve nada al editarlo', () => {
+  const anterior = { efecto: '50000.00', fecha: '2025-12-01' }
+  assert.equal(errorDePago(DEUDA, pago('200000.01'), anterior), 'Solo debes $ 200.000')
+})
+
+test('lo editado que antes era un cargo se descuenta', () => {
+  const anterior = { efecto: '-50000.00', fecha: '2026-02-01' }
+  assert.equal(errorDePago(DEUDA, pago('150000.00'), anterior), null)
+  assert.equal(errorDePago(DEUDA, pago('150000.01'), anterior), 'Solo debes $ 150.000')
+})
+
+test('en una deuda pagada de más se puede editar sin agrandar el exceso', () => {
+  const pasada = { ...DEUDA, saldo: '100000.00' }
+  const anterior = { efecto: '300000.00', fecha: '2026-02-01' }
+  assert.equal(errorDePago(pasada, pago('300000.00'), anterior), null)
+  assert.equal(errorDePago(pasada, pago('250000.00'), anterior), null)
+  assert.equal(errorDePago(pasada, pago('300000.01'), anterior), 'Solo debes $ 200.000')
+})
+
+test('una cuenta que no es deuda no tiene tope', () => {
+  assert.equal(errorDePago({ ...DEUDA, tipo: 'efectivo' }, pago('500000.00')), null)
+})
+
+test('saldoParaCampo escribe lo que se debe de una deuda', () => {
+  assert.equal(saldoParaCampo(DEUDA), '200.000')
+  assert.equal(saldoParaCampo(DEUDA, { efecto: '50000.00', fecha: '2026-02-01' }), '250.000')
+  // Un cargo que se convierte en pago deja de deberse: es el mismo tope de `errorDePago`.
+  assert.equal(saldoParaCampo(DEUDA, { efecto: '-50000.00', fecha: '2026-02-01' }), '150.000')
+  assert.equal(saldoParaCampo({ ...DEUDA, saldo: '0.00' }), null)
+})
+
+test('saldoParaCampo escribe el saldo de una cuenta, si hay', () => {
+  const cuenta = { ...DEUDA, tipo: 'digital' }
+  assert.equal(saldoParaCampo({ ...cuenta, saldo: '80000.50' }), '80.000,50')
+  assert.equal(saldoParaCampo({ ...cuenta, saldo: '-5000.00' }), null)
+  assert.equal(saldoParaCampo({ ...cuenta, saldo: '0.00' }), null)
 })

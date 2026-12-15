@@ -31,17 +31,24 @@ export function esNegativo(monto: string): boolean {
   return Number(monto) < 0
 }
 
+/** Un monto de la API en centavos, sin pasar por punto flotante: `"-0.50"` → `-50n`. */
+export function aCentavos(monto: string): bigint {
+  const negativo = monto.startsWith('-')
+  const [entero = '', decimales = ''] = monto.replace('-', '').split('.')
+  const centavos = BigInt(entero || '0') * 100n + BigInt((decimales + '00').slice(0, 2))
+  return negativo ? -centavos : centavos
+}
+
+/** El texto decimal de la API para esos centavos: `-50n` → `"-0.50"`. */
+export function deCentavos(centavos: bigint): string {
+  const signo = centavos < 0n ? '-' : ''
+  const absoluto = centavos < 0n ? -centavos : centavos
+  return `${signo}${absoluto / 100n}.${(absoluto % 100n).toString().padStart(2, '0')}`
+}
+
 /** Suma exacta de montos de la API: ["1500000.00", "80000.50"] → "1580000.50". */
 export function sumarMontos(montos: string[]): string {
-  const total = montos.reduce((suma, monto) => {
-    const negativo = monto.startsWith('-')
-    const [entero = '', decimales = ''] = monto.replace('-', '').split('.')
-    const centavos = BigInt(entero || '0') * 100n + BigInt((decimales + '00').slice(0, 2))
-    return suma + (negativo ? -centavos : centavos)
-  }, 0n)
-  const signo = total < 0n ? '-' : ''
-  const absoluto = total < 0n ? -total : total
-  return `${signo}${absoluto / 100n}.${(absoluto % 100n).toString().padStart(2, '0')}`
+  return deCentavos(montos.reduce((suma, monto) => suma + aCentavos(monto), 0n))
 }
 
 /** Pone un punto cada tres dígitos: `"1500000"` → `"1.500.000"`. */

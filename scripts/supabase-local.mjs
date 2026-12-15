@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +8,8 @@ export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export function estadoSupabase() {
   let salida
   try {
-    salida = execFileSync('npx', ['supabase', 'status', '-o', 'env'], {
+    // Con shell: en Windows `npx` es un `.cmd` y Node no lo ejecuta directamente.
+    salida = execSync('npx supabase status -o env', {
       cwd: RAIZ,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],

@@ -1,5 +1,7 @@
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -15,9 +17,9 @@ from cuentas_claras_api.categorias.tablas import (
     TipoDeCategoria,
 )
 from cuentas_claras_api.comun.propios import propio
-from cuentas_claras_api.cuentas.tablas import Cuenta
+from cuentas_claras_api.cuentas.tablas import Cuenta, TipoDeCuenta
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.deudas.consultas import atender_corte
+from cuentas_claras_api.deudas.consultas import atender_corte, verificar_pago_a_deuda
 from cuentas_claras_api.deudas.tablas import Deuda
 from cuentas_claras_api.movimientos.peticiones import MovimientoEditado, MovimientoNuevo
 from cuentas_claras_api.movimientos.respuestas import MovimientoLeido
@@ -26,15 +28,46 @@ from cuentas_claras_api.movimientos.tablas import Movimiento
 router = APIRouter(prefix="/movimientos", tags=["movimientos"])
 
 
-def _movimiento_del_usuario(sesion: Session, usuario: Usuario, movimiento_id: UUID) -> Movimiento:
+@dataclass(frozen=True)
+class _MovimientoAnterior:
+    cuenta_id: UUID
+    tipo: TipoDeCategoria
+    monto: Decimal
+    fecha: date
+
+
+def _movimiento_del_usuario(
+    sesion: Session, usuario: Usuario, movimiento_id: UUID, *, bloquear: bool = False
+) -> Movimiento:
     """El `Movimiento` pedido, o 404 si no existe o es de otro usuario."""
-    return propio(sesion, Movimiento, usuario, movimiento_id, "El movimiento no existe")
+    return propio(
+        sesion,
+        Movimiento,
+        usuario,
+        movimiento_id,
+        "El movimiento no existe",
+        bloquear=bloquear,
+    )
 
 
-def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
+def _aporte_a_cuenta(anterior: _MovimientoAnterior, cuenta: Cuenta) -> Decimal:
+    """Efecto con signo que el `Movimiento` tenía antes de editarse sobre el saldo de `cuenta`."""
+    if anterior.cuenta_id != cuenta.id or anterior.fecha < cuenta.fecha_saldo_inicial:
+        return Decimal("0.00")
+    return anterior.monto if anterior.tipo == TipoDeCategoria.INGRESO else -anterior.monto
+
+
+def _validar(
+    sesion: Session,
+    usuario: Usuario,
+    movimiento: Movimiento,
+    *,
+    anterior: _MovimientoAnterior | None = None,
+) -> None:
     """422 si la `Cuenta` o la `Categoría` no son del usuario, o si el tipo no es el de esta.
 
-    También si el `Bolsillo` vinculado no es del usuario o de esa `Categoría`, o si es un ingreso.
+    También si el `Bolsillo` vinculado no es del usuario o de esa `Categoría`, si es un ingreso
+    con bolsillo, o si es un ingreso sobre una `Deuda` que supera lo que se debe.
 
     Se llama al registrar y al editar, con los cambios ya aplicados al `Movimiento`. La
     `Cuenta` o `Categoría` de otro usuario es como si no existiera.
@@ -45,35 +78,53 @@ def _validar(sesion: Session, usuario: Usuario, movimiento: Movimiento) -> None:
         cuenta = sesion.get(Cuenta, movimiento.cuenta_id)
         categoria = sesion.get(Categoria, movimiento.categoria_id)
         bolsillo = sesion.get(Bolsillo, movimiento.bolsillo_id) if movimiento.bolsillo_id else None
-    if cuenta is None or cuenta.usuario_id != usuario.id:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "La cuenta del movimiento no existe"
-        )
-    if categoria is None or categoria.usuario_id != usuario.id:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "La categoría del movimiento no existe"
-        )
-    if categoria.tipo != movimiento.tipo:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"La categoría «{categoria.nombre}» es de {categoria.tipo}: "
-            f"no sirve para un movimiento de {movimiento.tipo}",
-        )
-    if movimiento.bolsillo_id is None:
-        return
-    if bolsillo is None or bolsillo.usuario_id != usuario.id:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo del movimiento no existe"
-        )
-    if movimiento.tipo != TipoDeCategoria.GASTO:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "Solo un gasto se descuenta de un bolsillo"
-        )
-    if bolsillo.categoria_id != categoria.id:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"El bolsillo «{bolsillo.nombre}» no es de la categoría «{categoria.nombre}»",
-        )
+        if cuenta is None or cuenta.usuario_id != usuario.id:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "La cuenta del movimiento no existe"
+            )
+        if categoria is None or categoria.usuario_id != usuario.id:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "La categoría del movimiento no existe"
+            )
+        if categoria.tipo != movimiento.tipo:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"La categoría «{categoria.nombre}» es de {categoria.tipo}: "
+                f"no sirve para un movimiento de {movimiento.tipo}",
+            )
+        if movimiento.bolsillo_id is not None:
+            if bolsillo is None or bolsillo.usuario_id != usuario.id:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "El bolsillo del movimiento no existe"
+                )
+            if movimiento.tipo != TipoDeCategoria.GASTO:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "Solo un gasto se descuenta de un bolsillo",
+                )
+            if bolsillo.categoria_id != categoria.id:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    f"El bolsillo «{bolsillo.nombre}» no es de la categoría «{categoria.nombre}»",
+                )
+        if cuenta.tipo == TipoDeCuenta.DEUDA and movimiento.tipo == TipoDeCategoria.INGRESO:
+            cuenta_bloqueada = propio(
+                sesion,
+                Cuenta,
+                usuario,
+                cuenta.id,
+                "La cuenta del movimiento no existe",
+                bloquear=True,
+            )
+            verificar_pago_a_deuda(
+                sesion,
+                cuenta_bloqueada,
+                monto_nuevo=movimiento.monto,
+                fecha_nueva=movimiento.fecha,
+                aporte_anterior=_aporte_a_cuenta(anterior, cuenta_bloqueada)
+                if anterior is not None
+                else Decimal("0.00"),
+            )
 
 
 def _recargar(sesion: Session, usuario: Usuario, ingreso: Movimiento, bolsillo_id: UUID) -> None:
@@ -106,7 +157,10 @@ def _recargar(sesion: Session, usuario: Usuario, ingreso: Movimiento, bolsillo_i
 def registrar_movimiento(
     datos: MovimientoNuevo, usuario: UsuarioActual, sesion: Sesion
 ) -> Movimiento:
-    """Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario."""
+    """Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario.
+
+    Si es un ingreso sobre una `Deuda`, 422 si supera lo que se debe (desde su fecha de corte).
+    """
     movimiento = Movimiento(
         usuario_id=usuario.id,
         **datos.model_dump(exclude={"recarga_bolsillo_id", "cuota_de_manejo_del_corte"}),
@@ -181,12 +235,21 @@ def leer_movimiento(movimiento_id: UUID, usuario: UsuarioActual, sesion: Sesion)
 def editar_movimiento(
     movimiento_id: UUID, datos: MovimientoEditado, usuario: UsuarioActual, sesion: Sesion
 ) -> Movimiento:
-    """Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia."""
-    movimiento = _movimiento_del_usuario(sesion, usuario, movimiento_id)
+    """Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia.
+
+    Si queda como ingreso sobre una `Deuda`, 422 si supera lo que se debe o aumenta un sobrepago.
+    """
+    movimiento = _movimiento_del_usuario(sesion, usuario, movimiento_id, bloquear=True)
+    anterior = _MovimientoAnterior(
+        cuenta_id=movimiento.cuenta_id,
+        tipo=movimiento.tipo,
+        monto=movimiento.monto,
+        fecha=movimiento.fecha,
+    )
     for campo, valor in datos.model_dump(exclude_unset=True).items():
         if valor is not None or campo == "bolsillo_id":
             setattr(movimiento, campo, valor)
-    _validar(sesion, usuario, movimiento)
+    _validar(sesion, usuario, movimiento, anterior=anterior)
     recarga = sesion.scalar(select(Recarga).where(Recarga.movimiento_id == movimiento.id))
     if recarga is not None:
         if movimiento.tipo != TipoDeCategoria.INGRESO:

@@ -292,6 +292,8 @@ export interface paths {
         /**
          * Registrar Movimiento
          * @description Registra un `Movimiento` de ingreso o de gasto en una `Cuenta` del usuario.
+         *
+         *     Si es un ingreso sobre una `Deuda`, 422 si supera lo que se debe (desde su fecha de corte).
          */
         post: operations["registrar_movimiento_movimientos_post"];
         delete?: never;
@@ -324,6 +326,8 @@ export interface paths {
         /**
          * Editar Movimiento
          * @description Cambia los campos enviados de un `Movimiento`; lo que no se envía no cambia.
+         *
+         *     Si queda como ingreso sobre una `Deuda`, 422 si supera lo que se debe o aumenta un sobrepago.
          */
         patch: operations["editar_movimiento_movimientos__movimiento_id__patch"];
         trace?: never;
@@ -344,6 +348,8 @@ export interface paths {
         /**
          * Crear Transferencia
          * @description Registra una `Transferencia` entre dos `Cuenta`s del usuario.
+         *
+         *     Si el destino es una `Deuda`, 422 si el pago supera lo que se debe (desde su fecha de corte).
          */
         post: operations["crear_transferencia_transferencias_post"];
         delete?: never;
@@ -376,6 +382,8 @@ export interface paths {
         /**
          * Editar Transferencia
          * @description Cambia cualquier campo de una `Transferencia`; lo que no se envía no cambia.
+         *
+         *     Si queda entrando a una `Deuda`, 422 si supera lo que se debe o aumenta un sobrepago.
          */
         patch: operations["editar_transferencia_transferencias__transferencia_id__patch"];
         trace?: never;

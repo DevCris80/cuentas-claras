@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "preview": "vite preview",
-    "gen:api": "uv run --project ../api python -m cuentas_claras_api.exportar_openapi > node_modules/.openapi.json && openapi-typescript node_modules/.openapi.json -o src/api/schema.d.ts"
+    "gen:api": "uv run --project ../api python -X utf8 -m cuentas_claras_api.exportar_openapi > node_modules/.openapi.json && openapi-typescript node_modules/.openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.3.0",

@@ -28,8 +28,9 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  claseDeCerrar,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { claseDeCerrar?: string }) {
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -45,7 +46,10 @@ function DialogContent({
       >
         {children}
         <DialogPrimitive.Close
-          className="absolute top-4 right-4 rounded-full p-1.5 text-secundario transition-colors hover:bg-hover hover:text-texto focus-visible:ring-2 focus-visible:ring-acento/40 focus-visible:outline-none"
+          className={cn(
+            'absolute top-4 right-4 rounded-full p-1.5 text-secundario transition-colors hover:bg-hover hover:text-texto focus-visible:ring-2 focus-visible:ring-acento/40 focus-visible:outline-none',
+            claseDeCerrar,
+          )}
           aria-label="Cerrar"
         >
           <X className="size-4" />
