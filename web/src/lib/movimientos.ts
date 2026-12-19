@@ -9,6 +9,25 @@ import { cruceDeUmbral } from './bolsillos'
 
 export type Tipo = components['schemas']['TipoDeCategoria']
 
+/** Dónde se recuerda la última `Cuenta` de dinero usada, para no tener que elegirla en cada registro. */
+const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
+
+export function leerUltimaCuenta(): string {
+  try {
+    return localStorage.getItem(ULTIMA_CUENTA) ?? ''
+  } catch {
+    return '' // Sin almacenamiento (modo privado): se usa la primera cuenta.
+  }
+}
+
+export function recordarCuenta(cuentaId: string) {
+  try {
+    localStorage.setItem(ULTIMA_CUENTA, cuentaId)
+  } catch {
+    // Sin almacenamiento no se recuerda; registrar sigue funcionando.
+  }
+}
+
 export const TIPOS_DE_MOVIMIENTO: { tipo: Tipo; nombre: string }[] = [
   { tipo: 'gasto', nombre: 'Gasto' },
   { tipo: 'ingreso', nombre: 'Ingreso' },

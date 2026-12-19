@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { useCategorias, useCuentas } from '@/lib/consultas'
+import { esCuentaDeDinero } from '@/lib/deudas'
 import { Cargando } from './Cargando'
 import { EstadoVacio } from './EstadoVacio'
 import { type Prellenado, RegistroRapido } from './FormularioDeMovimiento'
@@ -53,7 +54,10 @@ function ContenidoDelRegistro({
     )
   }
   if (!(cuentas.data && categorias.data)) return <Cargando forma="formulario" />
-  if (cuentas.data.length === 0) {
+  // Un Movimiento solo se registra en cuentas de dinero; la cuota de manejo (prellenada)
+  // conserva su tarjeta, que no lo es.
+  const cuentasVisibles = prellenado ? cuentas.data : cuentas.data.filter(esCuentaDeDinero)
+  if (cuentasVisibles.length === 0) {
     return (
       <EstadoVacio
         accion={
@@ -68,7 +72,7 @@ function ContenidoDelRegistro({
   }
   return (
     <RegistroRapido
-      cuentas={cuentas.data}
+      cuentas={cuentasVisibles}
       categorias={categorias.data}
       prellenado={prellenado}
       onRegistrado={onRegistrado}
