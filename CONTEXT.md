@@ -24,7 +24,7 @@ _Avoid_: retiro, traspaso, movimiento entre cuentas
 
 **Renglón**:
 Una línea del detalle de una `Cuenta`: un `Movimiento` suyo o una `Transferencia` en la que participa, con el monto visto desde esa `Cuenta` (positivo si entra, negativo si sale). El `Saldo inicial` más los renglones desde la fecha de corte da el saldo.
-_Avoid_: extracto (es el archivo del banco, ver `ImportaciónExtracto`), línea, asiento
+_Avoid_: extracto, línea, asiento
 
 **Categoría**:
 Etiqueta de clasificación de un `Movimiento` (comida, transporte, aporte de los padres...). El usuario tiene CRUD completo sobre sus propias categorías desde el inicio — no es una lista fija. Lleva un `Color` y un `Ícono`, que la identifican en listas y en las gráficas de reportes. Todo `Usuario` recibe una sola vez un juego de `Categoría`s predefinidas, que puede editar o eliminar como las demás. La IA sugiere categoría al registrar un movimiento; las correcciones manuales alimentan su aprendizaje.
@@ -58,6 +58,3 @@ _Avoid_: crédito, préstamo (usar Deuda como término paraguas), pasivo
 
 **Inversión**:
 Activo o inversión: tipo, valor actual, histórico de valorizaciones. Alimenta el cálculo de patrimonio neto (activos − deudas).
-
-**ImportaciónExtracto**:
-Registro de cada carga de extracto bancario (CSV/Excel/PDF) y su resultado. Genera N `Movimiento`. El extracto original se procesa y se descarta o cifra — no queda archivo suelto.
