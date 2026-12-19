@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type ClipboardEvent,
   type FocusEvent,
   type KeyboardEvent,
   use,
@@ -31,6 +32,7 @@ const TECLAS_FISICAS: Partial<Record<string, Tecla>> = {
   '-': '−',
   '*': '×',
   x: '×',
+  X: '×',
   '/': '÷',
   ',': ',',
   Backspace: 'borrar',
@@ -81,7 +83,8 @@ export function CampoMonto(props: {
     setEstado({ expresion: props.valor, emitido: props.valor })
   }
   const { expresion } = estado
-  const { monto, resultado, error } = resolverMonto(expresion, opciones)
+  const enOperacion = tieneOperacion(expresion)
+  const { resultado, error } = resolverMonto(expresion, opciones)
   const operacion = textoDeOperacion(expresion)
   // Una vez hubo operación, su renglón se queda: si desapareciera al salir del campo, el
   // botón que se está tocando se movería.
@@ -116,7 +119,7 @@ export function CampoMonto(props: {
     // La API rechaza un monto mayor que MONTO_MAXIMO: se queda lo que ya había.
     const rechazado = expresionExcedeMaximo(formateado)
     const siguiente = rechazado ? expresion : formateado
-    const visible = tactil ? resolverMonto(siguiente, opciones).resultado : siguiente
+    const visible = resolverMonto(siguiente, opciones).resultado
     // Si React recibe el mismo valor no vuelve a pintar el campo, así que se corrige el
     // texto tecleado aquí: un punto de más no debe quedarse en pantalla.
     if (texto !== visible) {
@@ -134,13 +137,55 @@ export function CampoMonto(props: {
     if (siguiente !== expresion) escribir(siguiente)
   }
 
+  function todoSeleccionado(): boolean {
+    const el = campo.current
+    return (
+      el !== null &&
+      texto.length > 0 &&
+      el.selectionStart === 0 &&
+      el.selectionEnd === texto.length
+    )
+  }
+
   function alPulsarTeclaFisica(evento: KeyboardEvent) {
     if (evento.key === 'Enter') return colapsar()
-    if (!tactil || evento.ctrlKey || evento.metaKey || evento.altKey) return
+    if ((!tactil && !enOperacion) || evento.ctrlKey || evento.metaKey || evento.altKey) return
+    const seleccionado = todoSeleccionado()
+    if ((evento.key === 'Backspace' || evento.key === 'Delete') && seleccionado) {
+      evento.preventDefault()
+      pulsar('limpiar')
+      return
+    }
+    if (evento.key === 'Delete') {
+      evento.preventDefault()
+      return
+    }
     const tecla = /^\d$/.test(evento.key) ? (evento.key as Tecla) : TECLAS_FISICAS[evento.key]
-    if (!tecla) return
+    if (tecla) {
+      evento.preventDefault()
+      if (seleccionado && tecla !== 'borrar' && /^\d$|,$/.test(tecla)) {
+        const inicial = formatearExpresionAlEscribir(tecla, opciones)
+        if (!expresionExcedeMaximo(inicial)) escribir(inicial)
+        return
+      }
+      pulsar(tecla)
+      return
+    }
+    if (evento.key.length === 1) evento.preventDefault()
+  }
+
+  function alPegar(evento: ClipboardEvent<HTMLInputElement>) {
+    if (!tactil && !enOperacion) return
     evento.preventDefault()
-    pulsar(tecla)
+    const pegado = evento.clipboardData.getData('text')
+    const base = todoSeleccionado() || !enOperacion ? pegado : `${expresion}${pegado}`
+    const siguiente = formatearExpresionAlEscribir(base, opciones)
+    if (siguiente !== '' && !expresionExcedeMaximo(siguiente)) escribir(siguiente)
+  }
+
+  function alCortar() {
+    if ((!tactil && !enOperacion) || !todoSeleccionado()) return
+    setTimeout(() => pulsar('limpiar'), 0)
   }
 
   function cerrar() {
@@ -193,12 +238,10 @@ export function CampoMonto(props: {
     }
   }, [conDigitadora, fija, enElCuerpo])
 
-  const texto = tactil ? resultado : expresion
-  // Bajo el campo: en PC lo que va dando; en la pantalla de registro, la operación. Con la
-  // digitadora que se abre al tocar, la operación va en ella.
-  let renglon: string | null = null
-  if (!tactil) renglon = operacion && !error ? `= ${monto}` : ''
-  else if (fija) renglon = operacion
+  const texto = resultado
+  // Bajo el campo: en PC y en la pantalla de registro, la operación. Con la digitadora
+  // que se abre al tocar, la operación va en su encabezado.
+  const renglon = !tactil || fija ? operacion : null
 
   const entrada = (
     <Input
@@ -222,6 +265,8 @@ export function CampoMonto(props: {
       value={texto}
       onChange={cambiar}
       onKeyDown={alPulsarTeclaFisica}
+      onPaste={alPegar}
+      onCut={alCortar}
       onFocus={() => setAbierto(true)}
       onClick={() => setAbierto(true)}
       onBlur={alSalir}
