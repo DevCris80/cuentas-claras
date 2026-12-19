@@ -53,7 +53,7 @@ Registro de dinero que el `Usuario` aparta para una `Meta de ahorro` (monto, fec
 _Avoid_: aporte (ya es `Aporte de los padres`), depósito
 
 **Deuda**:
-Especialización de `Cuenta`: dinero que el `Usuario` debe. Es de uno de tres tipos: tarjeta de crédito, préstamo bancario o préstamo personal (alguien le prestó). Tasa, cuota y fecha de pago son opcionales; la tarjeta de crédito suma fecha de corte y valor de la cuota de manejo. Un gasto hecho con la `Deuda` (compra con tarjeta, almuerzo que pagó quien prestó) es un `Movimiento` de gasto directamente contra ella, igual que los intereses y la cuota de manejo. Recibir el dinero de un préstamo y pagar la `Deuda` son `Transferencia`s, no ingresos ni gastos. Se muestra como lo que se debe, aparte del dinero disponible.
+Especialización de `Cuenta`: dinero que el `Usuario` debe. Es de uno de tres tipos: tarjeta de crédito, préstamo bancario o préstamo personal (alguien le prestó). Tasa, cuota y fecha de pago son opcionales; la tarjeta de crédito suma fecha de corte y valor de la cuota de manejo. Un gasto hecho con la `Deuda` (compra con tarjeta, almuerzo que pagó quien prestó) es un `Movimiento` de gasto directamente contra ella, igual que los intereses y la cuota de manejo. Recibir el dinero de un préstamo y pagar la `Deuda` (en la interfaz, «Abono») son `Transferencia`s, no ingresos ni gastos. Se muestra como lo que se debe, aparte del dinero disponible.
 _Avoid_: crédito, préstamo (usar Deuda como término paraguas), pasivo
 
 **Inversión**:

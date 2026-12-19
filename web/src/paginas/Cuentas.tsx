@@ -37,6 +37,7 @@ import {
   type ValoresDeDeuda,
 } from '../lib/deudas'
 import { esNegativo, formatearCOP, montoDesdeAPI, montoParaAPI } from '../lib/dinero'
+import { useRegistro } from '../lib/estructura'
 import { formatearFecha, hoy } from '../lib/fechas'
 import { type Color, colorLibre } from '../lib/paleta'
 
@@ -232,6 +233,7 @@ export function Cuentas({ vista = 'cuentas' }: { vista?: 'cuentas' | 'deudas' })
 
 function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
   const consultas = useQueryClient()
+  const { abrirDeuda } = useRegistro()
   const [eliminando, setEliminando] = useState(false)
   const deuda = cuenta.deuda
 
@@ -276,8 +278,8 @@ function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
       </p>
 
       <div className="flex flex-wrap justify-end gap-2">
-        <Button asChild size="sm">
-          <Link to={`/transferencias?destino=${cuenta.id}`}>Registrar pago</Link>
+        <Button size="sm" onClick={() => abrirDeuda({ deudaId: cuenta.id, accion: 'abono' })}>
+          Registrar pago
         </Button>
         <Button asChild variant="outline" size="sm">
           <Link to={`/cuentas/${cuenta.id}`}>Ver detalle</Link>

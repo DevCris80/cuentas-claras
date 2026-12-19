@@ -16,6 +16,7 @@ import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { condicionesDeDeuda, nombreDeTipoDeDeuda } from '../lib/deudas'
 import { esNegativo, formatearCOP } from '../lib/dinero'
+import { useRegistro } from '../lib/estructura'
 import { formatearFecha, hoy } from '../lib/fechas'
 import { EditarCuenta } from './Cuentas'
 
@@ -29,6 +30,7 @@ function deudaEnPositivo(saldo: string): string {
 /** Los `Movimiento`s y `Transferencia`s de una `Cuenta`, para explicar su saldo renglón a renglón. */
 export function DetalleDeCuenta() {
   const { cuentaId = '' } = useParams()
+  const { abrirDeuda } = useRegistro()
   const ruta = { params: { path: { cuenta_id: cuentaId } } }
   const cuenta = useQuery({
     queryKey: [...CLAVES.cuentas, cuentaId],
@@ -155,13 +157,15 @@ export function DetalleDeCuenta() {
             </div>
           )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button asChild size="sm">
-              {cuenta.data.tipo === 'deuda' ? (
-                <Link to={`/transferencias?destino=${cuentaId}`}>Registrar pago</Link>
-              ) : (
+            {cuenta.data.tipo === 'deuda' ? (
+              <Button size="sm" onClick={() => abrirDeuda({ deudaId: cuentaId, accion: 'abono' })}>
+                Registrar pago
+              </Button>
+            ) : (
+              <Button asChild size="sm">
                 <Link to={`/transferencias?origen=${cuentaId}`}>Transferir</Link>
-              )}
-            </Button>
+              </Button>
+            )}
             <EditarCuenta cuenta={cuenta.data} />
           </div>
         </Card>

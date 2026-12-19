@@ -8,6 +8,7 @@ import { Cargando } from '../componentes/Cargando'
 import { AvanceDeBolsillo } from '../componentes/AvanceDeBolsillo'
 import { CuotaDeManejo } from '../componentes/CuotaDeManejo'
 import { EstadoVacio } from '../componentes/EstadoVacio'
+import { MenuDeRegistro } from '../componentes/MenuDeRegistro'
 import { MontoAnimado } from '../componentes/MontoAnimado'
 import { MovimientoEnLista } from '../componentes/MovimientoEnLista'
 import { PuntoDeColor } from '../componentes/Paleta'
@@ -17,7 +18,7 @@ import { Card } from '../componentes/ui/card'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas } from '../lib/consultas'
 import { formatearCOP, sumarMontos } from '../lib/dinero'
-import { useAbrirRegistro } from '../lib/estructura'
+import { useRegistro } from '../lib/estructura'
 import { formatearFecha, hoy, nombreDelMes } from '../lib/fechas'
 import { esteMes } from '../lib/periodos'
 
@@ -37,7 +38,7 @@ function deudaEnPositivo(saldo: string): string {
 
 /** La entrada de la app: el saldo de todas las Cuentas, el mes en curso y lo último registrado. */
 export function Inicio() {
-  const abrirRegistro = useAbrirRegistro()
+  const { abrirMovimiento, abrirDeuda } = useRegistro()
   const mes = esteMes()
 
   // Las mismas claves que las otras pantallas: comparten caché y se refrescan juntas.
@@ -112,9 +113,16 @@ export function Inicio() {
           <div className="space-y-8">
             <SaldoTotal
               cuentas={cuentas.data}
-              onRegistrar={movimientos.data.length > 0 ? abrirRegistro : undefined}
+              onMovimiento={abrirMovimiento}
+              onDeuda={() => abrirDeuda()}
+              conRegistro={movimientos.data.length > 0}
             />
-            {deudas.data.length > 0 && <AlertasDeDeudas deudas={deudas.data} />}
+            {deudas.data.length > 0 && (
+              <AlertasDeDeudas
+                deudas={deudas.data}
+                onPagar={(id) => abrirDeuda({ deudaId: id, accion: 'abono' })}
+              />
+            )}
             {bolsillos.data.length > 0 && <AlertasDeBolsillos bolsillos={bolsillos.data} />}
             <MesEnCurso resumen={resumen.data} />
           </div>
@@ -122,7 +130,8 @@ export function Inicio() {
             movimientos={movimientos.data}
             categorias={categorias.data}
             cuentas={cuentas.data}
-            onRegistrar={abrirRegistro}
+            onMovimiento={abrirMovimiento}
+            onDeuda={() => abrirDeuda()}
           />
         </div>
       )}
@@ -145,7 +154,13 @@ function ManchasDeFondo() {
 }
 
 /** El total disponible suma solo las `Cuenta`s de dinero; lo que se debe va aparte. */
-function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
+function SaldoTotal(props: {
+  cuentas: Cuenta[]
+  onMovimiento: () => void
+  onDeuda: () => void
+  /** Sin movimientos aún, el registro lo ofrece «Lo último». */
+  conRegistro: boolean
+}) {
   const cuentasDeDinero = props.cuentas.filter(
     (cuenta) => cuenta.tipo === 'digital' || cuenta.tipo === 'efectivo',
   )
@@ -189,18 +204,31 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
         )}
       </div>
       {/* En PC ya está arriba en la barra lateral. */}
-      {props.onRegistrar && (
-        <Button size="lg" className="lg:hidden" onClick={props.onRegistrar}>
-          <Plus className="size-5" />
-          Registrar movimiento
-        </Button>
+      {props.conRegistro && (
+        <MenuDeRegistro
+          side="bottom"
+          align="start"
+          onMovimiento={props.onMovimiento}
+          onDeuda={props.onDeuda}
+        >
+          <Button size="lg" className="lg:hidden">
+            <Plus className="size-5" />
+            Registrar
+          </Button>
+        </MenuDeRegistro>
       )}
     </div>
   )
 }
 
 /** Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por registrar. */
-function AlertasDeDeudas({ deudas }: { deudas: components['schemas']['CuentaDeDeuda'][] }) {
+function AlertasDeDeudas({
+  deudas,
+  onPagar,
+}: {
+  deudas: components['schemas']['CuentaDeDeuda'][]
+  onPagar: (deudaId: string) => void
+}) {
   return (
     <SeccionDeAlertas titulo="Deudas por atender" ruta="/cuentas/deudas" enlace="Ver deudas">
       {deudas.map((cuenta) => (
@@ -220,8 +248,8 @@ function AlertasDeDeudas({ deudas }: { deudas: components['schemas']['CuentaDeDe
                 Paga antes del {formatearFecha(cuenta.deuda.pago_proximo)}
                 {cuenta.deuda.corte && ` · ${formatearCOP(cuenta.deuda.corte.a_pagar)}`}
               </p>
-              <Button variant="secondary" size="sm" asChild>
-                <Link to={`/transferencias?destino=${cuenta.id}`}>Registrar pago</Link>
+              <Button variant="secondary" size="sm" onClick={() => onPagar(cuenta.id)}>
+                Registrar pago
               </Button>
             </div>
           )}
@@ -325,7 +353,8 @@ function Recientes(props: {
   movimientos: Movimiento[]
   categorias: Categoria[]
   cuentas: Cuenta[]
-  onRegistrar: () => void
+  onMovimiento: () => void
+  onDeuda: () => void
 }) {
   return (
     <section aria-labelledby="titulo-recientes">
@@ -345,10 +374,17 @@ function Recientes(props: {
       {props.movimientos.length === 0 ? (
         <EstadoVacio
           accion={
-            <Button variant="secondary" onClick={props.onRegistrar}>
-              <Plus className="size-5" />
-              Registrar el primero
-            </Button>
+            <MenuDeRegistro
+              side="bottom"
+              align="center"
+              onMovimiento={props.onMovimiento}
+              onDeuda={props.onDeuda}
+            >
+              <Button variant="secondary">
+                <Plus className="size-5" />
+                Registrar el primero
+              </Button>
+            </MenuDeRegistro>
           }
         >
           Aún no hay movimientos. El primero puede ser el café de hoy.

@@ -84,7 +84,8 @@ Regla: el color **nunca es el único indicador**; siempre va con signo (`+`/`−
 En pantallas táctiles (puntero principal: el dedo) los montos se escriben con el teclado propio de la app (`Digitadora`), no con el del sistema; en PC se sigue escribiendo con el teclado físico.
 
 - Teclas: dígitos, coma decimal, borrar y `÷ × − +`. El resultado va en grande, con la operación debajo.
-- **Registrar un movimiento** ocupa toda la pantalla: cerrar arriba a la izquierda, monto grande, datos en medio, digitadora fija abajo y el botón de guardar. Al escribir la descripción la digitadora se esconde para dejar sitio al teclado del sistema. La tarjeta de registro de Movimientos solo aparece en PC: en táctil se registra desde el «+».
+- **Registrar un movimiento o en una deuda** ocupa toda la pantalla: cerrar arriba a la izquierda, monto grande, datos en medio, digitadora fija abajo y el botón de guardar. Al escribir la descripción la digitadora se esconde para dejar sitio al teclado del sistema. La tarjeta de registro de Movimientos solo aparece en PC: en táctil se registra desde el «+».
+- **Sin selección por defecto**: «Gasto / Ingreso» (y «Abono / Gasto» en una tarjeta de crédito, al entrar por el «+») arrancan sin elegir; las categorías aparecen al elegir el tipo y enviar sin elegirlo muestra una alerta junto al selector.
 - **Los demás formularios** abren la digitadora abajo al tocar el monto, con «Listo».
 - **Borrar** quita lo último; mantenerlo oprimido borra toda la operación.
 - **«Saldo actual»** es un botón bajo la descripción en movimientos y transferencias (no una tecla): escribe el saldo de la cuenta (en una transferencia, la de origen) o, si es un pago a una Deuda, lo que se debe.
@@ -95,8 +96,10 @@ Claro y oscuro. Sigue el del dispositivo, con un interruptor manual en ajustes.
 
 ## Navegación
 
-- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" para registrar un movimiento en un drawer de Vaul. Lleva las secciones principales (Inicio, Movimientos, Cuentas); las demás (Reportes, Planear, Transferir, Categorías) van en «Más»: el inicio ya muestra lo gastado e ingresado en el mes. La sección activa se marca con una píldora detrás del ícono y texto en negrita, no solo con color.
-- **PC (pantallas anchas)**: barra lateral fija a la izquierda, mismos íconos y paleta, con "Registrar movimiento" arriba; el contenido va centrado a ~1100px. "Registrar movimiento" abre un `Dialog`. Pantalla ancha es desde el corte `lg` de Tailwind (64rem).
+- **Registrar**: el «+» móvil, el botón «Registrar» de la barra lateral en PC y los botones de registrar del Inicio abren un mini-menú (`DropdownMenu`) con «Movimiento» y «Deuda». Los dos paneles van a pantalla completa con Digitadora en táctil. En «Movimiento» solo aparecen cuentas de dinero. En «Deuda», el abono es una transferencia desde una cuenta de dinero hacia la deuda, y el gasto aplica solo a tarjetas de crédito (los préstamos solo admiten abonos). Los botones «Registrar pago» abren «Deuda → Abono» con esa deuda ya elegida, sin cambiar de pantalla.
+- **Cuentas**: se alterna entre «Cuentas» (dinero) y «Deudas» con la misma navegación de píldora que Planear.
+- **Móvil**: barra flotante en forma de píldora abajo (alcance del pulgar), con un botón central "+" que abre el mini-menú de registro. Lleva las secciones principales (Inicio, Movimientos, Cuentas); las demás (Reportes, Planear, Transferir, Categorías) van en «Más»: el inicio ya muestra lo gastado e ingresado en el mes. La sección activa se marca con una píldora detrás del ícono y texto en negrita, no solo con color.
+- **PC (pantallas anchas)**: barra lateral fija a la izquierda, mismos íconos y paleta, con «Registrar» arriba; el contenido va centrado a ~1100px. Sus opciones abren un `Dialog`. Pantalla ancha es desde el corte `lg` de Tailwind (64rem).
 - **Inicio** (`/`, la entrada de la app): manda el saldo total de las `Cuenta`s, grande y sin tarjeta; debajo, el mes en curso con lo gastado más grande que lo ingresado; al lado en PC (debajo en móvil), los últimos 5 `Movimiento`s. Es la única pantalla con manchas de fondo.
 
 ## Logo e imágenes
