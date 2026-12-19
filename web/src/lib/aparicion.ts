@@ -5,7 +5,7 @@
 
 /** Las rutas con parámetros: todas sus direcciones son la misma pantalla. */
 const CON_PARAMETRO = [
-  { patron: /^\/cuentas\/[^/]+$/, pantalla: '/cuentas/:id' },
+  { patron: /^\/cuentas\/(?!deudas$)[^/]+$/, pantalla: '/cuentas/:id' },
   { patron: /^\/planear\/metas\/[^/]+$/, pantalla: '/planear/metas/:metaId' },
   { patron: /^\/planear\/bolsillos\/[^/]+$/, pantalla: '/planear/bolsillos/:id' },
 ]

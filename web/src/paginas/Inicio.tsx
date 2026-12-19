@@ -179,7 +179,7 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
           <p className="mt-2 text-sm text-secundario">
             Debes{' '}
             <Link
-              to="/cuentas"
+              to="/cuentas/deudas"
               className="rounded-full font-semibold text-gasto underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-acento/50"
             >
               <MontoAnimado valor={Number(deudaEnPositivo(totalAdeudado))} />
@@ -202,7 +202,7 @@ function SaldoTotal(props: { cuentas: Cuenta[]; onRegistrar?: () => void }) {
 /** Las `Deuda`s con pago en los próximos 3 días o cuota de manejo por registrar. */
 function AlertasDeDeudas({ deudas }: { deudas: components['schemas']['CuentaDeDeuda'][] }) {
   return (
-    <SeccionDeAlertas titulo="Deudas por atender" ruta="/cuentas" enlace="Ver deudas">
+    <SeccionDeAlertas titulo="Deudas por atender" ruta="/cuentas/deudas" enlace="Ver deudas">
       {deudas.map((cuenta) => (
         <li key={cuenta.id} className="space-y-2 px-4 py-3">
           <div className="flex items-center gap-2">

@@ -10,6 +10,7 @@ import { ConfirmarEliminacion } from '../componentes/ConfirmarEliminacion'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { FormularioDeDeuda } from '../componentes/FormularioDeDeuda'
 import { MontoAnimado } from '../componentes/MontoAnimado'
+import { NavegacionDeCuentas } from '../componentes/NavegacionDeCuentas'
 import { NombreDeCuenta, SelectorDeColor } from '../componentes/Paleta'
 import { PanelAdaptable } from '../componentes/PanelAdaptable'
 import { Alert, AlertDescription } from '../componentes/ui/alert'
@@ -29,6 +30,7 @@ import { CLAVES, useCuentas } from '../lib/consultas'
 import {
   condicionesDeDeuda,
   cuerpoDeDeuda,
+  esCuentaDeDinero,
   nombreDeTipoDeDeuda,
   TIPOS_DE_DEUDA,
   type TipoDeDeuda,
@@ -70,7 +72,7 @@ function valoresParaEditarDeuda(cuenta: Cuenta): ValoresDeDeuda {
 }
 
 
-export function Cuentas() {
+export function Cuentas({ vista = 'cuentas' }: { vista?: 'cuentas' | 'deudas' }) {
   const consultas = useQueryClient()
   const [creando, setCreando] = useState(false)
   const [creandoDeuda, setCreandoDeuda] = useState(false)
@@ -97,72 +99,81 @@ export function Cuentas() {
     onError: (error) => toast.error(error.message),
   })
 
-  const deDinero = cuentas.data?.filter((cuenta) => cuenta.tipo !== 'deuda') ?? []
+  const esDeudas = vista === 'deudas'
+  const deDinero = cuentas.data?.filter(esCuentaDeDinero) ?? []
   const deudas = cuentas.data?.filter((cuenta) => cuenta.tipo === 'deuda') ?? []
+  const cargada = !cuentas.isPending && !cuentas.isError
   const deudasPorTipo = (tipo: TipoDeDeuda) =>
     deudas.filter((cuenta) => cuenta.deuda?.tipo_deuda === tipo)
 
   return (
     <section className="space-y-4">
+      <NavegacionDeCuentas />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Cuentas</h1>
-        <div className="flex gap-2">
+        <h1 className="text-xl font-semibold">{esDeudas ? 'Deudas' : 'Cuentas'}</h1>
+        {esDeudas ? (
+          <Button size="sm" onClick={() => setCreandoDeuda(true)}>
+            Nueva deuda
+          </Button>
+        ) : (
           <Button size="sm" onClick={() => setCreando(true)}>
             Nueva cuenta
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => setCreandoDeuda(true)}>
-            Nueva deuda
-          </Button>
-        </div>
+        )}
       </div>
 
-      <PanelAdaptable
-        abierto={creando}
-        onCambiarAbierto={setCreando}
-        ocupado={crear.isPending}
-        titulo="Nueva cuenta"
-      >
-        <FormularioDeCuenta
-          inicial={{
-            nombre: '',
-            tipo: 'digital',
-            saldo_inicial: '',
-            fecha_saldo_inicial: hoy(),
-            color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
-          }}
-          conTipo
-          textoDeGuardar="Crear cuenta"
-          enviando={crear.isPending}
-          onGuardar={crear.mutate}
-          onCancelar={() => setCreando(false)}
-        />
-      </PanelAdaptable>
+      {!esDeudas && (
+        <PanelAdaptable
+          abierto={creando}
+          onCambiarAbierto={setCreando}
+          ocupado={crear.isPending}
+          titulo="Nueva cuenta"
+        >
+          <FormularioDeCuenta
+            inicial={{
+              nombre: '',
+              tipo: 'digital',
+              saldo_inicial: '',
+              fecha_saldo_inicial: hoy(),
+              color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
+            }}
+            conTipo
+            textoDeGuardar="Crear cuenta"
+            enviando={crear.isPending}
+            onGuardar={crear.mutate}
+            onCancelar={() => setCreando(false)}
+          />
+        </PanelAdaptable>
+      )}
 
-      <PanelAdaptable
-        abierto={creandoDeuda}
-        onCambiarAbierto={setCreandoDeuda}
-        ocupado={crearDeuda.isPending}
-        titulo="Nueva deuda"
-      >
-        <FormularioDeDeuda
-          inicial={{
-            nombre: '',
-            tipo_deuda: 'tarjeta_de_credito',
-            saldo_inicial: '',
-            fecha_saldo_inicial: hoy(),
-            color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
-            tasa_ea: '',
-            cuota: '',
-            dia_de_pago: '',
-            dia_de_corte: '',
-            cuota_de_manejo: '',
-          }}
-          textoDeGuardar="Crear deuda"
-          enviando={crearDeuda.isPending}
-          onGuardar={crearDeuda.mutate}
-          onCancelar={() => setCreandoDeuda(false)}
-        />
-      </PanelAdaptable>
+      {esDeudas && (
+        <PanelAdaptable
+          abierto={creandoDeuda}
+          onCambiarAbierto={setCreandoDeuda}
+          ocupado={crearDeuda.isPending}
+          titulo="Nueva deuda"
+        >
+          <FormularioDeDeuda
+            inicial={{
+              nombre: '',
+              tipo_deuda: 'tarjeta_de_credito',
+              saldo_inicial: '',
+              fecha_saldo_inicial: hoy(),
+              color: colorLibre(cuentas.data?.map((c) => c.color) ?? []),
+              tasa_ea: '',
+              cuota: '',
+              dia_de_pago: '',
+              dia_de_corte: '',
+              cuota_de_manejo: '',
+            }}
+            textoDeGuardar="Crear deuda"
+            enviando={crearDeuda.isPending}
+            onGuardar={crearDeuda.mutate}
+            onCancelar={() => setCreandoDeuda(false)}
+          />
+        </PanelAdaptable>
+      )}
 
       {cuentas.isPending && <Cargando forma="tarjetas" />}
       {cuentas.isError && (
@@ -170,14 +181,21 @@ export function Cuentas() {
           <AlertDescription>{cuentas.error.message}</AlertDescription>
         </Alert>
       )}
-      {cuentas.data?.length === 0 && (
+      {!esDeudas && cargada && deDinero.length === 0 && (
         <EstadoVacio
           accion={<Button onClick={() => setCreando(true)}>Crear mi primera cuenta</Button>}
         >
           Aún no tienes cuentas. Crea la primera con el dinero que tienes hoy.
         </EstadoVacio>
       )}
-      {deDinero.length > 0 && (
+      {esDeudas && cargada && deudas.length === 0 && (
+        <EstadoVacio
+          accion={<Button onClick={() => setCreandoDeuda(true)}>Crear mi primera deuda</Button>}
+        >
+          Aún no tienes deudas.
+        </EstadoVacio>
+      )}
+      {!esDeudas && deDinero.length > 0 && (
         <ul className="space-y-3">
           {deDinero.map((cuenta) => (
             <li key={cuenta.id}>
@@ -186,17 +204,16 @@ export function Cuentas() {
           ))}
         </ul>
       )}
-      {deudas.length > 0 && (
-        <div className="space-y-4 pt-2">
-          <h2 className="text-sm font-semibold text-secundario">Deudas</h2>
+      {esDeudas && deudas.length > 0 && (
+        <div className="space-y-4">
           {TIPOS_DE_DEUDA.map(({ tipo, nombre }) => {
             const delTipo = deudasPorTipo(tipo)
             if (delTipo.length === 0) return null
             return (
               <section key={tipo} aria-labelledby={`deudas-${tipo}`} className="space-y-2">
-                <h3 id={`deudas-${tipo}`} className="pl-1 text-sm text-secundario">
+                <h2 id={`deudas-${tipo}`} className="pl-1 text-sm text-secundario">
                   {nombre}
-                </h3>
+                </h2>
                 <ul className="space-y-3">
                   {delTipo.map((cuenta) => (
                     <li key={cuenta.id}>
@@ -235,9 +252,9 @@ function TarjetaDeDeuda({ cuenta }: { cuenta: Cuenta }) {
     <Card className="space-y-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 className="font-semibold">
+          <h3 className="font-semibold">
             <NombreDeCuenta cuenta={cuenta} className="gap-2" punto="size-3" />
-          </h4>
+          </h3>
           {deuda && (
             <p className="text-sm text-secundario">{nombreDeTipoDeDeuda(deuda.tipo_deuda)}</p>
           )}

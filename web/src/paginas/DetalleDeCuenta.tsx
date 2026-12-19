@@ -79,12 +79,14 @@ export function DetalleDeCuenta() {
     return partes.filter(Boolean).join(' · ')
   }
 
+  const esDeuda = (cuenta.data ?? cuentas.data?.find((c) => c.id === cuentaId))?.tipo === 'deuda'
+
   return (
     <section className="space-y-4">
       <Button asChild variant="ghost" size="sm" className="-ml-3">
-        <Link to="/cuentas">
+        <Link to={esDeuda ? '/cuentas/deudas' : '/cuentas'}>
           <ArrowLeft />
-          Cuentas
+          {esDeuda ? 'Deudas' : 'Cuentas'}
         </Link>
       </Button>
 
