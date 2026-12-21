@@ -12,6 +12,8 @@ import { formatearCOP, montoParaAPI } from '@/lib/dinero'
 import { hoy } from '@/lib/fechas'
 import {
   guardarConAviso,
+  leerUltimaCuenta,
+  recordarCuenta,
   TIPOS_DE_MOVIMIENTO,
   type Tipo,
   useRefrescarMovimientos,
@@ -31,31 +33,16 @@ import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 type Cuenta = components['schemas']['CuentaConSaldo']
 type Categoria = components['schemas']['CategoriaLeida']
 /** Con `fecha: null` es la de hoy, aunque el formulario lleve abierto desde ayer. */
-type ValoresIniciales = Omit<ValoresDeMovimiento, 'fecha'> & { fecha: string | null }
+type ValoresIniciales = Omit<ValoresDeMovimiento, 'fecha' | 'tipo'> & {
+  fecha: string | null
+  /** `''` es «sin elegir»: el alta obliga a escoger entre gasto e ingreso. */
+  tipo: Tipo | ''
+}
 
 export type Prellenado = Pick<
   ValoresIniciales,
   'cuenta_id' | 'monto' | 'descripcion' | 'cuota_de_manejo_del_corte'
 >
-
-/** Dónde se recuerda la última `Cuenta` usada, para no tener que elegirla en cada registro. */
-const ULTIMA_CUENTA = 'cuentas-claras:ultima-cuenta'
-
-function leerUltimaCuenta(): string {
-  try {
-    return localStorage.getItem(ULTIMA_CUENTA) ?? ''
-  } catch {
-    return '' // Sin almacenamiento (modo privado): se usa la primera cuenta.
-  }
-}
-
-function recordarCuenta(cuentaId: string) {
-  try {
-    localStorage.setItem(ULTIMA_CUENTA, cuentaId)
-  } catch {
-    // Sin almacenamiento no se recuerda; registrar sigue funcionando.
-  }
-}
 
 /**
  * El registro rápido: pensado para anotar un gasto en efectivo con pocos toques. Lo usan
@@ -74,7 +61,9 @@ export function RegistroRapido({
 }) {
   const refrescar = useRefrescarMovimientos()
   const [inicial, setInicial] = useState<ValoresIniciales>(() => ({
-    tipo: 'gasto',
+    // Sin tipo por defecto: que quien registra vea qué está haciendo. La cuota de manejo
+    // (prellenada) es siempre un gasto.
+    tipo: prellenado ? 'gasto' : '',
     monto: '',
     cuenta_id: leerUltimaCuenta(),
     // La cuota de manejo llega en «Servicios», que se puede cambiar; si ya no existe, se elige.
@@ -103,9 +92,12 @@ export function RegistroRapido({
       // Se conserva todo menos el monto y la descripción: lo siguiente suele ser parecido.
       const fecha = valores.fecha === hoy() ? null : valores.fecha
       // El Bolsillo vuelve a preseleccionarse solo; recargar se elige cada vez.
+      // El tipo y la categoría vuelven a pedirse: cada registro es una elección explícita.
       setInicial({
         ...valores,
         fecha,
+        tipo: prellenado ? 'gasto' : '',
+        categoria_id: '',
         monto: '',
         descripcion: '',
         bolsillo_id: undefined,
@@ -147,6 +139,7 @@ export function FormularioDeMovimiento(props: {
 }) {
   const id = useId()
   const [valores, setValores] = useState(props.inicial)
+  const [faltaTipo, setFaltaTipo] = useState(false)
   const [faltaCategoria, setFaltaCategoria] = useState(false)
   const [faltaMonto, setFaltaMonto] = useState(false)
   const tactil = useEsTactil()
@@ -160,7 +153,7 @@ export function FormularioDeMovimiento(props: {
     ? valores.cuenta_id
     : (props.cuentas[0]?.id ?? '')
   const fecha = valores.fecha ?? hoy()
-  const delTipo = props.categorias.filter((c) => c.tipo === valores.tipo)
+  const delTipo = valores.tipo ? props.categorias.filter((c) => c.tipo === valores.tipo) : []
   const categoriaElegida = delTipo.some((c) => c.id === valores.categoria_id)
   const bolsillos = useBolsillos()
   const delGasto =
@@ -209,6 +202,10 @@ export function FormularioDeMovimiento(props: {
 
   function guardar(evento: FormEvent) {
     evento.preventDefault()
+    if (!valores.tipo) {
+      setFaltaTipo(true)
+      return
+    }
     if (!categoriaElegida) {
       setFaltaCategoria(true)
       return
@@ -220,6 +217,7 @@ export function FormularioDeMovimiento(props: {
     if (errorDeDeuda) return
     props.onGuardar({
       ...valores,
+      tipo: valores.tipo,
       monto,
       fecha,
       cuenta_id: cuentaId,
@@ -229,7 +227,7 @@ export function FormularioDeMovimiento(props: {
     })
   }
 
-  const campoDeTipo = !esCuota && (
+  const campoDeTipo = !esCuota && !(props.onCancelar && cuenta?.tipo === 'deuda' && props.inicial.tipo === 'gasto') && (
     <div>
       <p className="mb-1 text-sm font-medium text-secundario">Tipo de movimiento</p>
       <ToggleGroup
@@ -239,6 +237,7 @@ export function FormularioDeMovimiento(props: {
         className="grid w-full grid-cols-2"
         onValueChange={(valor) => {
           if (!valor) return
+          setFaltaTipo(false)
           // Las categorías son de un solo tipo: al cambiarlo hay que volver a elegir.
           cambiar({
             tipo: valor as Tipo,
@@ -254,6 +253,11 @@ export function FormularioDeMovimiento(props: {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+      {faltaTipo && !valores.tipo && (
+        <p className="mt-2 text-sm text-gasto" role="alert">
+          Elige si es gasto o ingreso.
+        </p>
+      )}
     </div>
   )
 
@@ -275,7 +279,6 @@ export function FormularioDeMovimiento(props: {
           cambiar({ monto })
           setFaltaMonto(false)
         }}
-        required
       />
       {/* Junto al monto, como una etiqueta: escribe el saldo sin tener que teclearlo. */}
       <div className={cn('mt-2 flex', pantallaCompleta && 'justify-center')}>
@@ -308,7 +311,7 @@ export function FormularioDeMovimiento(props: {
 
   const demasCampos = (
     <>
-      {delTipo.length === 0 ? (
+      {valores.tipo === '' ? null : delTipo.length === 0 ? (
         <EstadoVacio
           accion={
             <Button asChild variant="secondary">
@@ -437,8 +440,16 @@ export function FormularioDeMovimiento(props: {
       </Button>
     </div>
   ) : (
-    <Button className="w-full" type="submit" disabled={props.enviando || delTipo.length === 0}>
-      {props.enviando ? 'Guardando…' : `Registrar ${valores.tipo}`}
+    <Button
+      className="w-full"
+      type="submit"
+      disabled={props.enviando || (valores.tipo !== '' && delTipo.length === 0)}
+    >
+      {props.enviando
+        ? 'Guardando…'
+        : valores.tipo
+          ? `Registrar ${valores.tipo}`
+          : 'Registrar movimiento'}
     </Button>
   )
 
@@ -466,7 +477,7 @@ export function FormularioDeMovimiento(props: {
   )
 }
 
-function SelectorDeBolsillo(props: {
+export function SelectorDeBolsillo(props: {
   id: string
   etiqueta: string
   bolsillos: components['schemas']['BolsilloLeido'][]

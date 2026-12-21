@@ -33,6 +33,7 @@ export function App() {
               <Route element={<Estructura />}>
                 <Route index element={<Inicio />} />
                 <Route path="cuentas" element={<Cuentas />} />
+                <Route path="cuentas/deudas" element={<Cuentas vista="deudas" />} />
                 <Route path="cuentas/:cuentaId" element={<DetalleDeCuenta />} />
                 <Route path="categorias" element={<Categorias />} />
                 <Route path="movimientos" element={<Movimientos />} />

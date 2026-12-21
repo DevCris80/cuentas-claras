@@ -16,6 +16,8 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 
 import { Aparicion } from './componentes/Aparicion'
 import { Marca } from './componentes/Marca'
+import { MenuDeRegistro } from './componentes/MenuDeRegistro'
+import { RegistroDeDeuda } from './componentes/RegistroDeDeuda'
 import { RegistroDeMovimiento } from './componentes/RegistroDeMovimiento'
 import { SelectorDeTema } from './componentes/SelectorDeTema'
 import { Button } from './componentes/ui/button'
@@ -26,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from './componentes/ui/dropdown-menu'
 import { pantallaDe } from './lib/aparicion'
-import type { ContextoDeEstructura } from './lib/estructura'
+import type { ContextoDeEstructura, OpcionesDeDeuda } from './lib/estructura'
 import { vigilarFoco } from './lib/foco'
 import { supabase } from './lib/supabase'
 import { cn } from './lib/utilidades'
@@ -54,14 +56,21 @@ export function Estructura() {
   const sesion = useSesion()
   const consultas = useQueryClient()
   const { pathname, key } = useLocation()
-  const [registroAbierto, setRegistroAbierto] = useState(false)
+  const [movimientoAbierto, setMovimientoAbierto] = useState(false)
+  const [registroDeuda, setRegistroDeuda] = useState<OpcionesDeDeuda & { abierto: boolean }>({
+    abierto: false,
+  })
   // Si desde el registro se navega (p. ej. a crear una cuenta), se cierra. Se mira la
   // `key` y no la ruta: un enlace a la pantalla en la que ya se está también navega.
   const [navegacionAnterior, setNavegacionAnterior] = useState(key)
   if (navegacionAnterior !== key) {
     setNavegacionAnterior(key)
-    setRegistroAbierto(false)
+    setMovimientoAbierto(false)
+    setRegistroDeuda((actual) => (actual.abierto ? { ...actual, abierto: false } : actual))
   }
+  const abrirMovimiento = () => setMovimientoAbierto(true)
+  const abrirDeuda = (opciones: OpcionesDeDeuda = {}) =>
+    setRegistroDeuda({ ...opciones, abierto: true })
 
   if (sesion === undefined) return null
   if (sesion === null) return <Navigate to="/login" replace />
@@ -73,7 +82,11 @@ export function Estructura() {
 
   return (
     <div className="min-h-dvh">
-      <BarraLateral onRegistrar={() => setRegistroAbierto(true)} onCerrarSesion={cerrarSesion} />
+      <BarraLateral
+        onMovimiento={abrirMovimiento}
+        onDeuda={() => abrirDeuda()}
+        onCerrarSesion={cerrarSesion}
+      />
 
       <div className="lg:pl-68">
         <div className="mx-auto flex min-h-dvh max-w-2xl flex-col lg:max-w-275 lg:px-6">
@@ -99,27 +112,38 @@ export function Estructura() {
             className="flex-1 px-4 outline-none pb-[calc(env(safe-area-inset-bottom)+7rem)] lg:pt-8 lg:pb-12">
             <Aparicion key={pantallaDe(pathname)} pantalla={pantallaDe(pathname)}>
               <Outlet
-                context={
-                  { abrirRegistro: () => setRegistroAbierto(true) } satisfies ContextoDeEstructura
-                }
+                context={{ abrirMovimiento, abrirDeuda } satisfies ContextoDeEstructura}
               />
             </Aparicion>
           </main>
         </div>
       </div>
 
-      <BarraFlotante pathname={pathname} onRegistrar={() => setRegistroAbierto(true)} />
+      <BarraFlotante
+        pathname={pathname}
+        onMovimiento={abrirMovimiento}
+        onDeuda={() => abrirDeuda()}
+      />
 
-      <RegistroDeMovimiento
-        abierto={registroAbierto}
-        onCambiarAbierto={setRegistroAbierto}
+      <RegistroDeMovimiento abierto={movimientoAbierto} onCambiarAbierto={setMovimientoAbierto} />
+      <RegistroDeDeuda
+        abierto={registroDeuda.abierto}
+        onCambiarAbierto={(abierto) =>
+          setRegistroDeuda((actual) => ({ ...actual, abierto }))
+        }
+        deudaInicialId={registroDeuda.deudaId}
+        accionInicial={registroDeuda.accion}
       />
     </div>
   )
 }
 
-/** PC: barra fija a la izquierda con «Registrar movimiento» arriba. */
-function BarraLateral(props: { onRegistrar: () => void; onCerrarSesion: () => void }) {
+/** PC: barra fija a la izquierda con «Registrar» arriba. */
+function BarraLateral(props: {
+  onMovimiento: () => void
+  onDeuda: () => void
+  onCerrarSesion: () => void
+}) {
   return (
     <aside className="fixed inset-y-4 left-4 z-30 hidden w-60 flex-col gap-6 rounded-4xl border border-borde bg-tarjeta p-4 shadow-suave lg:flex">
       <Link to="/" className="mx-2 mt-2 flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-acento/50">
@@ -127,10 +151,17 @@ function BarraLateral(props: { onRegistrar: () => void; onCerrarSesion: () => vo
         <span className="truncate text-lg font-semibold tracking-tight">Cuentas Claras</span>
       </Link>
 
-      <Button className="w-full" onClick={props.onRegistrar}>
-        <Plus className="size-5" />
-        Registrar movimiento
-      </Button>
+      <MenuDeRegistro
+        side="bottom"
+        align="start"
+        onMovimiento={props.onMovimiento}
+        onDeuda={props.onDeuda}
+      >
+        <Button className="w-full">
+          <Plus className="size-5" />
+          Registrar
+        </Button>
+      </MenuDeRegistro>
 
       <nav aria-label="Secciones" className="flex-1">
         <ul className="space-y-1">
@@ -174,7 +205,7 @@ const ESTILO_DE_ITEM = cn(
 )
 
 /** Celular: píldora flotante abajo, al alcance del pulgar, con «+» en el centro. */
-function BarraFlotante(props: { pathname: string; onRegistrar: () => void }) {
+function BarraFlotante(props: { pathname: string; onMovimiento: () => void; onDeuda: () => void }) {
   const [antes, despues] = [PRINCIPALES.slice(0, 2), PRINCIPALES.slice(2)]
   const enSecundaria = SECUNDARIAS.some((s) => props.pathname.startsWith(s.ruta))
 
@@ -188,14 +219,17 @@ function BarraFlotante(props: { pathname: string; onRegistrar: () => void }) {
           <ItemDeBarra key={seccion.ruta} {...seccion} />
         ))}
         <li className="flex flex-1 justify-center">
-          <Button
-            size="icon"
-            className="size-12 [&_svg]:size-6"
-            aria-label="Registrar movimiento"
-            onClick={props.onRegistrar}
+          <MenuDeRegistro
+            side="top"
+            align="center"
+            sideOffset={12}
+            onMovimiento={props.onMovimiento}
+            onDeuda={props.onDeuda}
           >
-            <Plus />
-          </Button>
+            <Button size="icon" className="size-12 [&_svg]:size-6" aria-label="Registrar">
+              <Plus />
+            </Button>
+          </MenuDeRegistro>
         </li>
         {despues.map((seccion) => (
           <ItemDeBarra key={seccion.ruta} {...seccion} />

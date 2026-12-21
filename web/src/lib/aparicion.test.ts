@@ -14,6 +14,11 @@ test('pantallaDe deja igual las pantallas sin parámetros', () => {
   assert.equal(pantallaDe('/movimientos'), '/movimientos')
 })
 
+test('pantallaDe no confunde la pantalla de deudas con el detalle de una cuenta', () => {
+  assert.equal(pantallaDe('/cuentas/deudas'), '/cuentas/deudas')
+  assert.equal(pantallaDe('/cuentas/deudas/'), '/cuentas/deudas')
+})
+
 test('pantallaDe ignora la barra final', () => {
   assert.equal(pantallaDe('/cuentas/'), '/cuentas')
 })

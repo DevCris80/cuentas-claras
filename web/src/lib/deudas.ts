@@ -26,6 +26,27 @@ export interface ValoresDeDeuda {
   cuota_de_manejo: string
 }
 
+export type AccionDeDeuda = 'abono' | 'gasto'
+
+/** Una `Cuenta` de dinero (digital o efectivo), a diferencia de una `Deuda`. */
+export function esCuentaDeDinero(cuenta: { tipo: string }): boolean {
+  return cuenta.tipo === 'digital' || cuenta.tipo === 'efectivo'
+}
+
+/** Lo que se puede registrar en una `Deuda`: solo la tarjeta de crédito admite gastos. */
+export function accionesDeDeuda(tipo: TipoDeDeuda): readonly AccionDeDeuda[] {
+  return tipo === 'tarjeta_de_credito' ? ['abono', 'gasto'] : ['abono']
+}
+
+/** La acción con que abre el registro: la tarjeta obliga a elegir si no hay una preferida. */
+export function accionInicialDeDeuda(
+  tipo: TipoDeDeuda,
+  preferida?: AccionDeDeuda,
+): AccionDeDeuda | '' {
+  if (tipo !== 'tarjeta_de_credito') return 'abono'
+  return preferida ?? ''
+}
+
 /** Los tres tipos de `Deuda`, en el orden en que se agrupan en la lista. */
 export const TIPOS_DE_DEUDA: { tipo: TipoDeDeuda; nombre: string }[] = [
   { tipo: 'tarjeta_de_credito', nombre: 'Tarjetas de crédito' },

@@ -2,8 +2,8 @@
 
 **Tipo:** Sistema de finanzas personales (uso individual)
 **Para:** Cristian Villamil
-**Estado:** Fases 1, 1.5, 1.6 y 2 completas; siguiente: Fase 3 (importación de extractos). Vocabulario en `CONTEXT.md` y decisiones en `docs/adr/`
-**Última actualización:** 2026-12-14
+**Estado:** Fases 1, 1.5, 1.6 y 2 completas; Fase 3 descartada; siguiente: Fase 4 (capa de IA). Vocabulario en `CONTEXT.md` y decisiones en `docs/adr/`
+**Última actualización:** 2026-12-15
 
 > Visión, arquitectura de alto nivel y roadmap por fases del proyecto. Para el vocabulario canónico ver `CONTEXT.md`, para decisiones vigentes `docs/adr/` y para reglas operativas del repo `CLAUDE.md`.
 
@@ -34,7 +34,7 @@ Tarjetas de crédito, préstamos y cuotas; fechas de pago, tasas, saldo pendient
 Registro de activos e inversiones, evolución del patrimonio neto (activos − deudas) mes a mes.
 
 ### 2.5 Módulo transversal — asistente con IA
-- **Categorización automática**: al importar o registrar un movimiento, un modelo sugiere la categoría a partir de la descripción, aprendiendo de las correcciones manuales.
+- **Categorización automática**: al registrar un movimiento, un modelo sugiere la categoría a partir de la descripción, aprendiendo de las correcciones manuales.
 - **Insights periódicos**: resumen conversacional del mes ("gastaste 18% más en restaurantes que el mes pasado") en vez de solo gráficas.
 - **Asistente de consulta**: preguntas en lenguaje natural sobre las propias finanzas ("¿cuánto le debo aún a la tarjeta?", "¿voy bien con la meta de ahorro?").
 
@@ -46,11 +46,11 @@ El dinero entra por tres canales distintos, así que el sistema necesita más de
 
 | Fuente | Naturaleza | Método de ingreso |
 |---|---|---|
-| Lulo Bank | Cuenta digital, movimientos electrónicos | Importación de extracto (Excel/PDF) — sin Open Banking público en Colombia hoy, así que la conexión directa a la API del banco no es viable a corto plazo. |
-| Efectivo | Gastos e ingresos en mano | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA). |
+| Lulo Bank | Cuenta digital, movimientos electrónicos | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA en la Fase 4) — sin Open Banking público en Colombia hoy, así que la conexión directa a la API del banco no es viable a corto plazo. |
+| Efectivo | Gastos e ingresos en mano | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA en la Fase 4). |
 | Aportes de los padres | Ingresos periódicos u ocasionales | Registro manual como ingreso, con su propia categoría/etiqueta para diferenciarlo de ingresos propios. |
 
-**Implicación de diseño:** el modelo de datos necesita una entidad `Cuenta` con un `tipo_origen` (digital, efectivo) y un módulo de importación capaz de parsear CSV/Excel y, más adelante, PDF con OCR — en vez de asumir un único flujo de datos "bancario". Los aportes de los padres no son un tipo de `Cuenta` propio: son una `Categoría` de ingreso sobre una `Cuenta` existente (ver `CONTEXT.md`).
+**Implicación de diseño:** el modelo de datos necesita una entidad `Cuenta` con un `tipo_origen` (digital, efectivo) — en vez de asumir un único flujo de datos "bancario". Los aportes de los padres no son un tipo de `Cuenta` propio: son una `Categoría` de ingreso sobre una `Cuenta` existente (ver `CONTEXT.md`).
 
 ---
 
@@ -65,7 +65,7 @@ El dinero entra por tres canales distintos, así que el sistema necesita más de
 
 ## 5. Arquitectura propuesta
 
-Una API REST en FastAPI concentra la lógica de negocio y expone endpoints consumidos por un frontend web instalable (PWA). La importación de extractos y la IA se modelan como servicios internos separados, para poder evolucionarlos o incluso extraerlos sin tocar el núcleo de movimientos.
+Una API REST en FastAPI concentra la lógica de negocio y expone endpoints consumidos por un frontend web instalable (PWA). La IA se modela como un servicio interno separado, para poder evolucionarlo o incluso extraerlo sin tocar el núcleo de movimientos.
 
 ```mermaid
 flowchart TB
@@ -73,14 +73,12 @@ flowchart TB
     API["API — FastAPI\nREST · verifica JWT de Supabase Auth · reglas de negocio"]
     DB[("Postgres (Supabase)\nmovimientos · cuentas · deudas")]
     Auth["Supabase Auth\nlogin · JWT"]
-    Import["Servicio de importación\nCSV · Excel · PDF (OCR)"]
     AI["Servicio de IA\ncategorización · insights\nasistente conversacional"]
 
     Client --> API
     Client -->|"login · refresco de sesión"| Auth
     API --> DB
     API -->|"verifica JWT"| Auth
-    API --> Import
     API --> AI
 ```
 
@@ -89,7 +87,6 @@ FastAPI es la única capa de API — no se expone la API autogenerada de Supabas
 Capas de soporte:
 - **Base de datos** — `SQLAlchemy` 2.0, sobre Postgres de Supabase (stack local en desarrollo, gestionado en producción)
 - **Auth** — Supabase Auth (login + JWT); el frontend inicia sesión directo con `supabase-js` y FastAPI verifica el JWT
-- **Importación** — `pandas` / `openpyxl`
 - **IA** — API de LLM (agente propio)
 
 ---
@@ -109,7 +106,6 @@ Entidades principales, a nivel de borrador — suficiente para arrancar el dise�
 | `Meta de ahorro` | Objetivo de ahorro con monto y fecha objetivo | Independiente de categoría de gasto |
 | `Deuda` | Especialización de Cuenta — tarjeta de crédito, préstamo bancario o préstamo personal: saldo, tasa, cuota | Movimientos de gasto (compras, intereses, cuota de manejo) contra la Deuda; pagos y desembolsos como Transferencias |
 | `Inversión` | Activo o inversión: tipo, valor actual, histórico | N Valorizaciones en el tiempo |
-| `ImportaciónExtracto` | Registro de cada carga de extracto y su resultado | Genera N Movimientos |
 
 ---
 
@@ -123,10 +119,9 @@ Basado en FastAPI, con las piezas mínimas para no sobre-construir en esta prime
 | ORM / datos | `SQLAlchemy` 2.0 + `Alembic` | Migraciones versionadas desde el día uno; Alembic es el único dueño de las tablas de negocio |
 | Base de datos | `PostgreSQL` de `Supabase`: stack local (`supabase start`) en desarrollo y tests, proyecto gestionado en producción | Tipos de dato financieros (`DECIMAL`) y soporte real de fechas/consultas agregadas; mismo motor y mismo Auth en dev y prod, sin depender del free tier (que pausa por inactividad) para desarrollar |
 | Auth | `Supabase Auth` (JWT): login desde el frontend con `supabase-js`, verificado en FastAPI | Cumple "contraseña + JWT desde el inicio" sin construir login a mano para un solo usuario |
-| Importación | `pandas` + `openpyxl` | Lectura de extractos CSV/Excel de Lulo Bank |
 | IA | API de LLM (Claude/OpenAI) vía agente propio | Categorización, insights y el asistente conversacional |
 | Frontend | PWA ligera con `React` + `TypeScript` (`Vite`), tipos del cliente generados desde el OpenAPI | Estado cliente ágil para registro rápido desde el celular (autocompletado de categoría, validación instantánea). Instalable, pero sin modo offline por ahora |
-| Empaquetado | `Docker` para servicios propios (API, importación) | Supabase cubre base de datos y auth gestionados; no se monta un Postgres propio en docker-compose |
+| Empaquetado | `Docker` para la API | Supabase cubre base de datos y auth gestionados; no se monta un Postgres propio en docker-compose |
 
 ---
 
@@ -144,8 +139,8 @@ Que la app tenga imagen propia antes de sumarle pantallas: sistema de diseño (p
 ### Fase 2 — Metas, bolsillos y deudas
 En este orden: metas de ahorro con `Abono`s virtuales, bolsillos recargables con ciclos que cierra el usuario y gasto vinculado a un bolsillo, y deudas (tarjeta de crédito, préstamo bancario, préstamo personal) con pagos como `Transferencia`, recordatorio de cuota de manejo en la fecha de corte, "a pagar en este corte" y una calculadora de meses e intereses con tasa E.A. Las alertas son solo dentro de la app, sin push. Ver `CONTEXT.md`, `docs/adr/0001-deuda-especializacion-de-cuenta.md`, `docs/adr/0007-bolsillo-separado-de-presupuesto-y-cuenta.md` y `docs/adr/0008-presupuesto-se-retira-bolsillo-lo-cubre.md` (los límites mensuales por categoría se retiraron: los cubre `Bolsillo`).
 
-### Fase 3 — Importación de extractos
-Carga de archivos de Lulo Bank (CSV/Excel), parseo y conciliación contra movimientos ya registrados manualmente.
+### Fase 3 — Importación de extractos (descartada)
+Se descartó por innecesaria: el registro de movimientos es manual y rápido, tanto en Lulo Bank como en efectivo. Se conserva el número para no desalinear las referencias a las Fases 4, 5 y 6 ni los ADRs históricos.
 
 ### Fase 4 — Capa de IA
 Categorización automática con aprendizaje de correcciones, resumen mensual conversacional, asistente de consultas en lenguaje natural.
@@ -162,7 +157,6 @@ Página pública de presentación de la app, con el estilo de `docs/diseno.md`. 
 
 - Autenticación con contraseña + JWT desde el inicio vía Supabase Auth, aunque sea de un solo usuario — evita dejarlo "para después" y nunca hacerlo.
 - Variables sensibles (claves de API de IA, credenciales de base de datos) fuera del código, en variables de entorno.
-- Los extractos bancarios cargados se procesan y se descartan (o se cifran en reposo) — no quedan archivos originales sueltos en el servidor.
 - Las llamadas al servicio de IA deben poder desactivarse por completo si en algún momento no se quiere que ningún movimiento salga del sistema.
 - Backups periódicos de la base de datos. **Pendiente:** no se hacen en la Fase 1.5 (riesgo aceptado, ver ADR-0005).
 
@@ -171,7 +165,6 @@ Página pública de presentación de la app, con el estilo de `docs/diseno.md`. 
 ## 10. Decisiones pendientes
 
 - **Proveedor de IA**: qué modelo/API usar para el agente de categorización e insights, y su costo esperado con el volumen real de movimientos. (Fase 4, no bloquea Fase 1.)
-- **Dónde correr el servicio de importación en producción**: la API ya tiene destino (Cloud Run, ver `docs/adr/0005-despliegue-cloud-run-y-cloudflare-pages.md`); falta decidir si la importación vive en el mismo servicio o aparte. Se decide al llegar a la Fase 3.
 - **Backups de la base de datos**: no se hacen por ahora (riesgo aceptado, ver ADR-0005). Revisar cuando haya meses de historial cargado.
 - **Dinero que el usuario presta** (alguien le debe): fuera de la Fase 2.
 - **Notificaciones push** para alertas: por ahora solo dentro de la app.

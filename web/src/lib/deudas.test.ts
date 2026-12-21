@@ -2,12 +2,46 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  accionesDeDeuda,
+  accionInicialDeDeuda,
   cuerpoDeDeuda,
   errorDePago,
+  esCuentaDeDinero,
   proyectarDeuda,
   saldoParaCampo,
+  type AccionDeDeuda,
   type ValoresDeDeuda,
 } from './deudas.ts'
+
+test('solo las cuentas digitales y de efectivo son cuentas de dinero', () => {
+  assert.equal(esCuentaDeDinero({ tipo: 'digital' }), true)
+  assert.equal(esCuentaDeDinero({ tipo: 'efectivo' }), true)
+  assert.equal(esCuentaDeDinero({ tipo: 'deuda' }), false)
+})
+
+test('la tarjeta de crédito admite abono y gasto; los préstamos solo abono', () => {
+  assert.deepEqual(accionesDeDeuda('tarjeta_de_credito'), ['abono', 'gasto'])
+  assert.deepEqual(accionesDeDeuda('prestamo_bancario'), ['abono'])
+  assert.deepEqual(accionesDeDeuda('prestamo_personal'), ['abono'])
+})
+
+test('los préstamos siempre empiezan en abono, con o sin acción preferida', () => {
+  const preferidas: Array<AccionDeDeuda | undefined> = [undefined, 'abono', 'gasto']
+  for (const preferida of preferidas) {
+    assert.equal(accionInicialDeDeuda('prestamo_bancario', preferida), 'abono')
+    assert.equal(accionInicialDeDeuda('prestamo_personal', preferida), 'abono')
+  }
+})
+
+test('la tarjeta de crédito no preselecciona acción si no hay preferida', () => {
+  assert.equal(accionInicialDeDeuda('tarjeta_de_credito', undefined), '')
+  assert.equal(accionInicialDeDeuda('tarjeta_de_credito'), '')
+})
+
+test('la tarjeta de crédito respeta la acción preferida', () => {
+  assert.equal(accionInicialDeDeuda('tarjeta_de_credito', 'abono'), 'abono')
+  assert.equal(accionInicialDeDeuda('tarjeta_de_credito', 'gasto'), 'gasto')
+})
 
 const TARJETA: ValoresDeDeuda = {
   nombre: 'Visa',

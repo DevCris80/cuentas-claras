@@ -35,6 +35,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '../componentes/ui/toggle-group'
 import { api, pedir } from '../lib/api'
 import { CLAVES, useCategorias, useCuentas, useBolsillos } from '../lib/consultas'
+import { esCuentaDeDinero } from '../lib/deudas'
 import { formatearCOP, montoDesdeAPI } from '../lib/dinero'
 import { formatearFecha } from '../lib/fechas'
 import {
@@ -118,6 +119,8 @@ export function Movimientos() {
     placeholderData: keepPreviousData,
   })
   const error = cuentas.error ?? categorias.error
+  // Un Movimiento nuevo solo se registra en cuentas de dinero; en las deudas, desde «Deuda».
+  const cuentasDeDinero = cuentas.data?.filter(esCuentaDeDinero) ?? []
   const activos = filtrosActivos(filtros)
   const periodoElegido = ATAJOS.find((atajo) => {
     const { desde, hasta } = atajo.periodo()
@@ -144,7 +147,7 @@ export function Movimientos() {
       )}
       {cuentas.data && categorias.data && (
         <>
-          {cuentas.data.length === 0 ? (
+          {cuentasDeDinero.length === 0 ? (
             <EstadoVacio
               accion={
                 <Button asChild>
@@ -158,7 +161,7 @@ export function Movimientos() {
             // En pantallas táctiles se registra a pantalla completa desde el «+».
             !tactil && (
               <Card className="p-5">
-                <RegistroRapido cuentas={cuentas.data} categorias={categorias.data} />
+                <RegistroRapido cuentas={cuentasDeDinero} categorias={categorias.data} />
               </Card>
             )
           )}
@@ -471,6 +474,17 @@ function FilaDeMovimiento(props: {
   const esIngreso = movimiento.tipo === 'ingreso'
   const categoria = props.categorias.find((c) => c.id === movimiento.categoria_id)
   const titulo = movimiento.descripcion || (categoria?.nombre ?? '')
+  // Se conserva la cuenta del movimiento sin mezclar cuentas de dinero con deudas: uno de
+  // dinero solo ve cuentas de dinero; uno en deuda ve su deuda y las tarjetas.
+  const cuentaDelMovimiento = props.cuentas.find((c) => c.id === movimiento.cuenta_id)
+  const cuentasParaEditar =
+    !cuentaDelMovimiento || esCuentaDeDinero(cuentaDelMovimiento)
+      ? props.cuentas.filter(esCuentaDeDinero)
+      : props.cuentas.filter(
+          (c) =>
+            c.id === movimiento.cuenta_id ||
+            (c.tipo === 'deuda' && c.deuda?.tipo_deuda === 'tarjeta_de_credito'),
+        )
 
   return (
     <MovimientoEnLista
@@ -519,7 +533,7 @@ function FilaDeMovimiento(props: {
             descripcion: movimiento.descripcion,
             bolsillo_id: movimiento.bolsillo_id,
           }}
-          cuentas={props.cuentas}
+          cuentas={cuentasParaEditar}
           categorias={props.categorias}
           enviando={editar.isPending}
           onGuardar={editar.mutate}
