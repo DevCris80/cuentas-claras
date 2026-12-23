@@ -39,8 +39,10 @@ from cuentas_claras_api.categorias.tablas import CategoriasIniciales  # noqa: E4
 from cuentas_claras_api.config import get_settings  # noqa: E402
 from cuentas_claras_api.db import Base, get_engine  # noqa: E402
 from cuentas_claras_api.main import app  # noqa: E402
-from cuentas_claras_api.telegram.cliente import get_cliente_telegram  # noqa: E402
-from cuentas_claras_api.telegram.extraccion import get_extractor  # noqa: E402
+from cuentas_claras_api.telegram.dependencias import (  # noqa: E402
+    get_cliente_telegram,
+    get_extractor,
+)
 from tests.telegram_simulado import (  # noqa: E402
     ExtractorSimulado,
     TelegramSimulado,

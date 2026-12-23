@@ -14,12 +14,12 @@ from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.db import get_engine
 from cuentas_claras_api.main import app
 from cuentas_claras_api.telegram.acciones import Accion
+from cuentas_claras_api.telegram.dependencias import get_extractor
 from cuentas_claras_api.telegram.extraccion import (
     LimiteDelProveedor,
     MotivoRechazo,
     ResultadoExtraccion,
     SalidaCrudaExtractor,
-    get_extractor,
 )
 from cuentas_claras_api.telegram.tablas import (
     BorradorTelegram,

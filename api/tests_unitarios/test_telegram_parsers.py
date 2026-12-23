@@ -4,7 +4,6 @@ from decimal import Decimal
 import pytest
 
 from cuentas_claras_api.telegram.parsers import (
-    escapar_html_telegram,
     parsear_descripcion,
     parsear_fecha,
     parsear_monto_cop,
@@ -162,12 +161,3 @@ def test_parsear_descripcion_valida_y_limpiar() -> None:
 def test_parsear_descripcion_supera_maximo() -> None:
     with pytest.raises(ValueError, match="200"):
         parsear_descripcion("a" * 201)
-
-
-def test_escapar_html_telegram() -> None:
-    assert (
-        escapar_html_telegram("<b>Café & pan</b> <script>alert(1)</script>")
-        == "&lt;b&gt;Café &amp; pan&lt;/b&gt; &lt;script&gt;alert(1)&lt;/script&gt;"
-    )
-    assert escapar_html_telegram("Texto normal sin símbolos") == "Texto normal sin símbolos"
-    assert escapar_html_telegram('Café "especial"') == 'Café "especial"'

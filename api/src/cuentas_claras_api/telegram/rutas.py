@@ -9,11 +9,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.dialects.postgresql import insert
 
 from cuentas_claras_api.auth import UsuarioActual
-from cuentas_claras_api.config import Settings, get_settings
+from cuentas_claras_api.config import Ajustes
 from cuentas_claras_api.db import Sesion
 from cuentas_claras_api.telegram.bot import atender_boton, atender_mensaje
-from cuentas_claras_api.telegram.cliente import Telegram
-from cuentas_claras_api.telegram.extraccion import Extractor
+from cuentas_claras_api.telegram.dependencias import Extractor, Telegram
 from cuentas_claras_api.telegram.peticiones import ActualizacionRecibida
 from cuentas_claras_api.telegram.respuestas import CodigoVinculacionCreado
 from cuentas_claras_api.telegram.tablas import (
@@ -32,8 +31,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/telegram", tags=["telegram"])
 
 VIGENCIA_DEL_CODIGO = timedelta(minutes=10)
-
-Ajustes = Annotated[Settings, Depends(get_settings)]
 
 
 @router.post("/codigo-vinculacion", status_code=status.HTTP_201_CREATED)

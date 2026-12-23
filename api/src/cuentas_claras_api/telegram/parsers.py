@@ -1,8 +1,7 @@
-"""Parsers deterministas para edición de campos abiertos y escape seguro en Telegram."""
+"""Parsers deterministas para edición de campos abiertos."""
 
 from __future__ import annotations
 
-import html
 import re
 import unicodedata
 from datetime import date, timedelta
@@ -64,11 +63,6 @@ def normalizar_texto_clave(texto: str) -> str:
     colapsado = " ".join(texto.strip().split()).lower()
     descompuesto = unicodedata.normalize("NFKD", colapsado)
     return "".join(c for c in descompuesto if not unicodedata.combining(c))
-
-
-def escapar_html_telegram(texto: str) -> str:
-    """Escapa `<`, `>` y `&` para usar `parse_mode="HTML"` en Telegram sin romper entidades."""
-    return html.escape(texto, quote=False)
 
 
 def _limpiar_moneda(texto: str) -> str:
