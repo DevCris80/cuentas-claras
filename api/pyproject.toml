@@ -38,6 +38,6 @@ select = ["E", "F", "I", "UP", "B"]
 flake8-bugbear.extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [tool.pyright]
-include = ["src", "tests", "migraciones"]
+include = ["src", "tests", "migraciones", "evals"]
 venvPath = "."
 venv = ".venv"
