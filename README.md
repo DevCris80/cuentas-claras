@@ -102,6 +102,7 @@ Sin configurar nada, la API apunta al stack local. Para otro entorno, define en 
 | `SUPABASE_URL` | `http://127.0.0.1:54321` |
 | `CORS_ORIGINS` | vacío (ningún origen de navegador; en local el proxy de Vite hace todo mismo origen) |
 | `TELEGRAM_WEBHOOK_SECRET` | vacío (el webhook del bot de Telegram rechaza todas las peticiones) |
+| `IA_HABILITADA` | `false` (ningún mensaje se envía a un modelo de IA) |
 | `LLM_MAXIMO_POR_MINUTO`, `LLM_MAXIMO_POR_DIA` | `10` y `100` mensajes por chat que llaman al modelo de IA |
 | `VINCULAR_FALLOS_MAXIMOS`, `VINCULAR_VENTANA_MINUTOS` | `5` códigos inválidos por chat cada `10` minutos |
 

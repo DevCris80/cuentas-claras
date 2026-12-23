@@ -7,9 +7,10 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
+from fastapi import Depends
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from cuentas_claras_api.categorias.tablas import TipoDeCategoria
@@ -186,10 +187,30 @@ class RechazoNormalizado(BaseModel):
     mensaje_usuario: str
 
 
+class LimiteDelProveedor(Exception):
+    """El proveedor del LLM rechazó la llamada por límite de uso (429)."""
+
+
+class ExtractorNoDisponible(Exception):
+    """No hay un proveedor de LLM configurado."""
+
+
 class ExtractorDeMovimiento(Protocol):
     """Interfaz mínima e intercambiable para extraer propuestas de `Movimiento`."""
 
     def extraer(self, contexto: ContextoExtraccion) -> SalidaCrudaExtractor: ...
+
+
+class ExtractorSinConfigurar:
+    def extraer(self, contexto: ContextoExtraccion) -> SalidaCrudaExtractor:
+        raise ExtractorNoDisponible
+
+
+def get_extractor() -> ExtractorDeMovimiento:
+    return ExtractorSinConfigurar()
+
+
+Extractor = Annotated[ExtractorDeMovimiento, Depends(get_extractor)]
 
 
 def construir_contexto_minimo(

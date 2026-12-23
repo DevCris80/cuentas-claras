@@ -1,6 +1,7 @@
 import hmac
 import logging
 import secrets
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -10,8 +11,9 @@ from sqlalchemy.dialects.postgresql import insert
 from cuentas_claras_api.auth import UsuarioActual
 from cuentas_claras_api.config import Settings, get_settings
 from cuentas_claras_api.db import Sesion
-from cuentas_claras_api.telegram.bot import responder
+from cuentas_claras_api.telegram.bot import atender_boton, atender_mensaje
 from cuentas_claras_api.telegram.cliente import Telegram
+from cuentas_claras_api.telegram.extraccion import Extractor
 from cuentas_claras_api.telegram.peticiones import ActualizacionRecibida
 from cuentas_claras_api.telegram.respuestas import CodigoVinculacionCreado
 from cuentas_claras_api.telegram.tablas import (
@@ -77,22 +79,30 @@ def _verificar_secreto(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "El secreto del webhook no es válido")
 
 
+def _intentar(envio: Callable[[], None]) -> None:
+    """Envía a Telegram; si falla, lo ya guardado se conserva y solo queda en el log."""
+    try:
+        envio()
+    except Exception as error:
+        # Solo el tipo: el error de un cliente HTTP puede llevar el token del bot en la URL.
+        logger.error("No se pudo responder en Telegram (%s)", type(error).__name__)
+
+
 @router.post("/webhook", dependencies=[Depends(_verificar_secreto)])
 def recibir_actualizacion(
-    actualizacion: ActualizacionRecibida, sesion: Sesion, ajustes: Ajustes, telegram: Telegram
+    actualizacion: ActualizacionRecibida,
+    sesion: Sesion,
+    ajustes: Ajustes,
+    telegram: Telegram,
+    extractor: Extractor,
 ) -> None:
-    """Recibe los mensajes del bot. Solo la llama Telegram, con el secreto del webhook.
+    """Recibe los mensajes y botones del bot. Solo la llama Telegram, con el secreto del webhook.
 
     Responde 200 aunque el mensaje se ignore o se rechace, para que Telegram no lo reenvíe.
     Cada `update_id` se procesa una sola vez.
     """
-    mensaje = actualizacion.message
-    if (
-        mensaje is None
-        or mensaje.chat.type != "private"
-        or mensaje.remitente is None
-        or mensaje.remitente.id != mensaje.chat.id
-    ):
+    chat_id = actualizacion.chat_privado()
+    if chat_id is None:
         return
     # En la misma transacción que sus efectos: un repetido simultáneo espera aquí al primero,
     # y si este falla, el reenvío de Telegram sí se procesa.
@@ -104,10 +114,13 @@ def recibir_actualizacion(
     )
     if nueva is None:
         return
-    respuesta = responder(sesion, ajustes, mensaje.chat.id, mensaje.text)
+    boton = actualizacion.callback_query
+    if actualizacion.message is not None:
+        texto = actualizacion.message.text
+        respuesta = atender_mensaje(sesion, ajustes, extractor, chat_id, texto)
+    else:
+        respuesta = atender_boton(sesion, chat_id, boton.data if boton else None)
     sesion.commit()
-    try:
-        telegram.enviar_mensaje(mensaje.chat.id, respuesta)
-    except Exception as error:
-        # Solo el tipo: el error de un cliente HTTP puede llevar el token del bot en la URL.
-        logger.error("No se pudo responder en Telegram (%s)", type(error).__name__)
+    if boton is not None:
+        _intentar(lambda: telegram.responder_callback(boton.id))
+    _intentar(lambda: telegram.enviar_mensaje(chat_id, respuesta.texto, respuesta.botones))

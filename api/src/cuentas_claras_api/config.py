@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = []
     # El `secret_token` registrado con `setWebhook`. Sin él, el webhook rechaza todo.
     telegram_webhook_secret: SecretStr | None = None
+    # Interruptor de la IA: apagado, ningún mensaje sale hacia un proveedor de LLM.
+    ia_habilitada: bool = False
     # Topes por chat: mensajes que llaman al LLM y `/vincular` con un código inválido.
     llm_maximo_por_minuto: PositiveInt = 10
     llm_maximo_por_dia: PositiveInt = 100

@@ -698,7 +698,7 @@ export interface paths {
         put?: never;
         /**
          * Recibir Actualizacion
-         * @description Recibe los mensajes del bot. Solo la llama Telegram, con el secreto del webhook.
+         * @description Recibe los mensajes y botones del bot. Solo la llama Telegram, con el secreto del webhook.
          *
          *     Responde 200 aunque el mensaje se ignore o se rechace, para que Telegram no lo reenvíe.
          *     Cada `update_id` se procesa una sola vez.
@@ -760,6 +760,7 @@ export interface components {
             /** Update Id */
             update_id: number;
             message?: components["schemas"]["MensajeDeTelegram"] | null;
+            callback_query?: components["schemas"]["PulsacionDeBoton"] | null;
         };
         /** BolsilloDetalle */
         BolsilloDetalle: {
@@ -1136,6 +1137,10 @@ export interface components {
          * @enum {string}
          */
         Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes" | "extra" | "ventas" | "inversiones";
+        /** MensajeConBotones */
+        MensajeConBotones: {
+            chat: components["schemas"]["ChatDeTelegram"];
+        };
         /** MensajeDeTelegram */
         MensajeDeTelegram: {
             chat: components["schemas"]["ChatDeTelegram"];
@@ -1291,6 +1296,15 @@ export interface components {
             recarga_bolsillo_id?: string | null;
             /** Cuota De Manejo Del Corte */
             cuota_de_manejo_del_corte?: string | null;
+        };
+        /** PulsacionDeBoton */
+        PulsacionDeBoton: {
+            /** Id */
+            id: string;
+            from?: components["schemas"]["RemitenteDeTelegram"] | null;
+            message?: components["schemas"]["MensajeConBotones"] | null;
+            /** Data */
+            data?: string | null;
         };
         /** RecargaLeida */
         RecargaLeida: {

@@ -2,11 +2,8 @@
 
 import hashlib
 import logging
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from itertools import count
 from uuid import UUID
 
 import pytest
@@ -14,10 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import func, insert, select, update
 
-from cuentas_claras_api.config import Settings, get_settings
 from cuentas_claras_api.db import get_engine
-from cuentas_claras_api.main import app
-from cuentas_claras_api.telegram.cliente import get_cliente_telegram
 from cuentas_claras_api.telegram.tablas import (
     ActualizacionTelegram,
     CodigoVinculacionTelegram,
@@ -25,6 +19,7 @@ from cuentas_claras_api.telegram.tablas import (
     VinculoTelegram,
 )
 from tests.conftest import UsuarioDePrueba
+from tests.telegram_simulado import CABECERA, SECRETO, TelegramSimulado, configurar
 
 YA_VINCULADA = "Ya tienes una cuenta de Telegram vinculada"
 SIN_VINCULO = "No tienes una cuenta de Telegram vinculada"
@@ -168,59 +163,6 @@ def test_otro_usuario_no_puede_revocar_ni_ve_afectado_su_estado_por_el_vinculo_a
 
 # --- Webhook ---
 
-SECRETO = "secreto-de-prueba"
-CABECERA = "X-Telegram-Bot-Api-Secret-Token"
-
-
-@dataclass
-class TelegramSimulado:
-    """Hace de Telegram en los dos sentidos: manda updates y recibe lo que responde el bot."""
-
-    http: TestClient
-    enviados: list[tuple[int, str]] = field(default_factory=list)
-    falla_al_enviar: bool = False
-    _ids: Iterator[int] = field(default_factory=lambda: count(1))
-
-    def enviar_mensaje(self, chat_id: int, texto: str) -> None:
-        if self.falla_al_enviar:
-            raise RuntimeError("Telegram no responde")
-        self.enviados.append((chat_id, texto))
-
-    def update(self, texto: str | None, chat_id: int = 111, **cambios) -> dict:
-        mensaje = {
-            "message_id": 1,
-            "chat": {"id": chat_id, "type": "private"},
-            "from": {"id": chat_id, "is_bot": False, "first_name": "Ana"},
-            "text": texto,
-        }
-        return {"update_id": next(self._ids), "message": mensaje | cambios}
-
-    def recibe(self, update: dict, secreto: str | None = SECRETO):
-        cabeceras = {} if secreto is None else {CABECERA: secreto}
-        return self.http.post("/telegram/webhook", json=update, headers=cabeceras)
-
-    def dice(self, texto: str | None, chat_id: int = 111) -> str:
-        """El usuario escribe en su chat privado; devuelve la única respuesta del bot."""
-        antes = len(self.enviados)
-        assert self.recibe(self.update(texto, chat_id)).status_code == 200
-        [(destino, respuesta)] = self.enviados[antes:]
-        assert destino == chat_id
-        return respuesta
-
-
-def _configurar(**cambios) -> None:
-    ajustes = Settings(telegram_webhook_secret=SecretStr(SECRETO)).model_copy(update=cambios)
-    app.dependency_overrides[get_settings] = lambda: ajustes
-
-
-@pytest.fixture
-def telegram(anonimo: TestClient) -> Iterator[TelegramSimulado]:
-    simulado = TelegramSimulado(anonimo)
-    app.dependency_overrides[get_cliente_telegram] = lambda: simulado
-    _configurar()
-    yield simulado
-    app.dependency_overrides.clear()
-
 
 def _nuevo_codigo(cliente: TestClient) -> str:
     return cliente.post("/telegram/codigo-vinculacion").json()["codigo"]
@@ -254,7 +196,7 @@ def test_el_webhook_rechaza_un_secreto_ausente_o_distinto(
 def test_sin_secreto_configurado_el_webhook_rechaza_todo(
     telegram: TelegramSimulado, configurado: SecretStr | None, secreto: str | None
 ):
-    _configurar(telegram_webhook_secret=configurado)
+    configurar(telegram_webhook_secret=configurado)
 
     assert telegram.recibe(telegram.update("hola"), secreto).status_code == 401
     assert _sin_efectos(telegram)
@@ -458,7 +400,7 @@ def test_tras_cinco_fallos_no_se_validan_mas_codigos_de_ese_chat(
 
 
 def test_el_tope_de_fallos_se_respeta_con_intentos_simultaneos(telegram: TelegramSimulado):
-    _configurar(vincular_fallos_maximos=2)
+    configurar(vincular_fallos_maximos=2)
     updates = [telegram.update("/vincular inventado") for _ in range(8)]
 
     with ThreadPoolExecutor(8) as hilos:
