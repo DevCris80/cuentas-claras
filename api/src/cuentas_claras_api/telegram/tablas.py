@@ -88,7 +88,10 @@ class ActualizacionTelegram(Base):
 
 
 class BorradorTelegram(Base):
-    """Propuesta de `Movimiento` que espera al usuario; no es un `Movimiento`."""
+    """Propuesta de `Movimiento` que espera al usuario; no es un `Movimiento`.
+
+    Si `es_edicion`, son los cambios a `movimiento_id`: un campo nulo es uno que no cambia.
+    """
 
     __tablename__ = "borrador_telegram"
 
@@ -96,6 +99,7 @@ class BorradorTelegram(Base):
     usuario_id: Mapped[UUID]
     chat_id: Mapped[int] = mapped_column(sa.BigInteger, index=True)
     estado: Mapped[EstadoDeBorrador] = mapped_column(enum_como_texto(EstadoDeBorrador))
+    es_edicion: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
     # SET NULL: borrar desde la app un `Movimiento`, `Cuenta` o `Categoría` no lo impide
     # un borrador del bot.
     movimiento_id: Mapped[UUID | None] = mapped_column(
@@ -108,7 +112,7 @@ class BorradorTelegram(Base):
         sa.ForeignKey(Categoria.id, ondelete="SET NULL")
     )
     fecha: Mapped[date | None] = mapped_column(sa.Date)
-    descripcion: Mapped[str] = mapped_column(sa.String(200), default="", server_default="")
+    descripcion: Mapped[str | None] = mapped_column(sa.String(200))
     campo_en_edicion: Mapped[str | None] = mapped_column(sa.String(20))
     mensaje_original: Mapped[str] = mapped_column(sa.String(500), default="", server_default="")
     expira_en: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from cuentas_claras_api.categorias.predefinidas import crear_si_es_la_primera_vez
 from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.config import Settings
-from cuentas_claras_api.telegram.borradores import SIN_CUENTAS, proponer, pulsar
+from cuentas_claras_api.telegram.borradores import SIN_CUENTAS, escribir_valor, proponer, pulsar
 from cuentas_claras_api.telegram.catalogo import (
     categorias_del_usuario,
     cuentas_de_dinero,
@@ -171,6 +171,8 @@ def atender_mensaje(
         return Respuesta(COMANDO_DESCONOCIDO)
     if not argumento:
         return Respuesta(SOLO_TEXTO)
+    if respuesta := escribir_valor(sesion, vinculo, argumento):
+        return respuesta
     return _proponer_con_llm(sesion, ajustes, extractor, vinculo, argumento)
 
 

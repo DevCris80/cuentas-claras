@@ -17,13 +17,28 @@ class TipoDeAccion(StrEnum):
     CANCELAR = "no"
     ELEGIR_CUENTA = "cu"
     ELEGIR_CATEGORIA = "ca"
+    ELEGIR_TIPO = "ti"
+    CORREGIR = "co"
+    EDITAR_CAMPO = "ed"
+    CANCELAR_EDICION = "ce"
+
+
+class Campo(StrEnum):
+    """Los campos que se pueden corregir."""
+
+    MONTO = "monto"
+    CUENTA = "cuenta"
+    CATEGORIA = "categoria"
+    TIPO = "tipo"
+    FECHA = "fecha"
+    DESCRIPCION = "descripcion"
 
 
 @dataclass(frozen=True)
 class Accion:
     tipo: TipoDeAccion
     borrador_id: UUID
-    # Lo elegido: el id en hexadecimal de una `Cuenta` o `Categoría`.
+    # Lo elegido: un `Campo`, un tipo, o el id en hexadecimal de una `Cuenta` o `Categoría`.
     valor: str = ""
 
     def datos(self) -> str:

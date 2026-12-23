@@ -475,22 +475,19 @@ def test_con_muchas_categorias_los_botones_caben_en_un_mensaje(
     assert telegram.botones[-1].texto == "Cancelar"
 
 
-def test_si_la_regla_de_negocio_lo_rechaza_se_explica_y_el_borrador_sigue_vivo(
+def test_una_categoria_que_dejo_de_servir_se_vuelve_a_pedir(
     telegram: TelegramSimulado, extractor: ExtractorSimulado, cliente: TestClient, catalogo: dict
 ):
     extractor.salida = _salida()
     telegram.dice("almuerzo 18 mil")
+    with get_engine().begin() as conexion:
+        conexion.execute(
+            update(BorradorTelegram).values(categoria_id=UUID(catalogo["Salario"]["id"]))
+        )
 
-    def poner_categoria(nombre: str) -> None:
-        with get_engine().begin() as conexion:
-            conexion.execute(
-                update(BorradorTelegram).values(categoria_id=UUID(catalogo[nombre]["id"]))
-            )
-
-    poner_categoria("Salario")
-    assert "«Salario» es de ingreso" in telegram.pulsa("Confirmar")
+    assert "Elige la categoría" in telegram.pulsa("Confirmar")
     assert _movimientos(cliente) == []
 
-    poner_categoria("Comida")
+    telegram.pulsa("Comida")
     assert "Registrado" in telegram.pulsa("Confirmar")
     assert len(_movimientos(cliente)) == 1
