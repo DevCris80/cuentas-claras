@@ -2,8 +2,8 @@
 
 **Tipo:** Sistema de finanzas personales (uso individual)
 **Para:** Cristian Villamil
-**Estado:** Fases 1, 1.5, 1.6 y 2 completas; Fase 3 descartada; siguiente: Fase 4 (capa de IA). Vocabulario en `CONTEXT.md` y decisiones en `docs/adr/`
-**Última actualización:** 2026-12-15
+**Estado:** Fases 1, 1.5, 1.6 y 2 completas; Fase 3 descartada; Fase 4 (capa de IA) en curso: primer entregable, el bot de Telegram. Vocabulario en `CONTEXT.md` y decisiones en `docs/adr/`
+**Última actualización:** 2026-12-23
 
 > Visión, arquitectura de alto nivel y roadmap por fases del proyecto. Para el vocabulario canónico ver `CONTEXT.md`, para decisiones vigentes `docs/adr/` y para reglas operativas del repo `CLAUDE.md`.
 
@@ -34,6 +34,7 @@ Tarjetas de crédito, préstamos y cuotas; fechas de pago, tasas, saldo pendient
 Registro de activos e inversiones, evolución del patrimonio neto (activos − deudas) mes a mes.
 
 ### 2.5 Módulo transversal — asistente con IA
+- **Registro desde Telegram**: un mensaje en español o inglés ("almuerzo 18 mil en efectivo") se convierte en una propuesta de `Movimiento` que el usuario confirma, corrige o cancela con botones.
 - **Categorización automática**: al registrar un movimiento, un modelo sugiere la categoría a partir de la descripción, aprendiendo de las correcciones manuales.
 - **Insights periódicos**: resumen conversacional del mes ("gastaste 18% más en restaurantes que el mes pasado") en vez de solo gráficas.
 - **Asistente de consulta**: preguntas en lenguaje natural sobre las propias finanzas ("¿cuánto le debo aún a la tarjeta?", "¿voy bien con la meta de ahorro?").
@@ -47,7 +48,7 @@ El dinero entra por tres canales distintos, así que el sistema necesita más de
 | Fuente | Naturaleza | Método de ingreso |
 |---|---|---|
 | Lulo Bank | Cuenta digital, movimientos electrónicos | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA en la Fase 4) — sin Open Banking público en Colombia hoy, así que la conexión directa a la API del banco no es viable a corto plazo. |
-| Efectivo | Gastos e ingresos en mano | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA en la Fase 4). |
+| Efectivo | Gastos e ingresos en mano | Registro manual, idealmente rápido (pocos taps, categoría sugerida por IA en la Fase 4), o con un mensaje al bot de Telegram. |
 | Aportes de los padres | Ingresos periódicos u ocasionales | Registro manual como ingreso, con su propia categoría/etiqueta para diferenciarlo de ingresos propios. |
 
 **Implicación de diseño:** el modelo de datos necesita una entidad `Cuenta` con un `tipo_origen` (digital, efectivo) — en vez de asumir un único flujo de datos "bancario". Los aportes de los padres no son un tipo de `Cuenta` propio: son una `Categoría` de ingreso sobre una `Cuenta` existente (ver `CONTEXT.md`).
@@ -73,21 +74,26 @@ flowchart TB
     API["API — FastAPI\nREST · verifica JWT de Supabase Auth · reglas de negocio"]
     DB[("Postgres (Supabase)\nmovimientos · cuentas · deudas")]
     Auth["Supabase Auth\nlogin · JWT"]
-    AI["Servicio de IA\ncategorización · insights\nasistente conversacional"]
+    Telegram["Telegram\nchat privado con el bot"]
+    AI["API de Gemini\nextrae la propuesta del mensaje"]
 
     Client --> API
     Client -->|"login · refresco de sesión"| Auth
     API --> DB
     API -->|"verifica JWT"| Auth
-    API --> AI
+    Telegram -->|"webhook con secreto"| API
+    API -->|"respuestas y botones"| Telegram
+    API -->|"si IA_HABILITADA"| AI
 ```
+
+El bot vive en la misma API (`api/src/cuentas_claras_api/telegram/`), no en un servicio aparte. El modelo solo lee el primer mensaje y propone; validar, completar, corregir y guardar es código determinista que usa las mismas reglas que la app. El proveedor queda detrás de la interfaz `ExtractorDeMovimiento`, y Telegram detrás de `ClienteTelegram`.
 
 FastAPI es la única capa de API — no se expone la API autogenerada de Supabase (PostgREST) ni se usa Row Level Security como mecanismo de autorización (ver `docs/adr/0002-supabase-postgres-y-auth-gestionados.md`).
 
 Capas de soporte:
 - **Base de datos** — `SQLAlchemy` 2.0, sobre Postgres de Supabase (stack local en desarrollo, gestionado en producción)
 - **Auth** — Supabase Auth (login + JWT); el frontend inicia sesión directo con `supabase-js` y FastAPI verifica el JWT
-- **IA** — API de LLM (agente propio)
+- **IA** — Gemini Flash como primer proveedor, intercambiable; se evalúa con un dataset propio de 110 mensajes (`api/evals/`)
 
 ---
 
@@ -119,7 +125,7 @@ Basado en FastAPI, con las piezas mínimas para no sobre-construir en esta prime
 | ORM / datos | `SQLAlchemy` 2.0 + `Alembic` | Migraciones versionadas desde el día uno; Alembic es el único dueño de las tablas de negocio |
 | Base de datos | `PostgreSQL` de `Supabase`: stack local (`supabase start`) en desarrollo y tests, proyecto gestionado en producción | Tipos de dato financieros (`DECIMAL`) y soporte real de fechas/consultas agregadas; mismo motor y mismo Auth en dev y prod, sin depender del free tier (que pausa por inactividad) para desarrollar |
 | Auth | `Supabase Auth` (JWT): login desde el frontend con `supabase-js`, verificado en FastAPI | Cumple "contraseña + JWT desde el inicio" sin construir login a mano para un solo usuario |
-| IA | API de LLM (Claude/OpenAI) vía agente propio | Categorización, insights y el asistente conversacional |
+| IA | `Gemini` Flash por HTTP, tras la interfaz `ExtractorDeMovimiento`; el modelo exacto va en `GEMINI_MODEL` | Tiene nivel gratuito y salida con esquema JSON. Cambiar de proveedor es escribir otro adaptador |
 | Frontend | PWA ligera con `React` + `TypeScript` (`Vite`), tipos del cliente generados desde el OpenAPI | Estado cliente ágil para registro rápido desde el celular (autocompletado de categoría, validación instantánea). Instalable, pero sin modo offline por ahora |
 | Empaquetado | `Docker` para la API | Supabase cubre base de datos y auth gestionados; no se monta un Postgres propio en docker-compose |
 
@@ -143,7 +149,9 @@ En este orden: metas de ahorro con `Abono`s virtuales, bolsillos recargables con
 Se descartó por innecesaria: el registro de movimientos es manual y rápido, tanto en Lulo Bank como en efectivo. Se conserva el número para no desalinear las referencias a las Fases 4, 5 y 6 ni los ADRs históricos.
 
 ### Fase 4 — Capa de IA
-Categorización automática con aprendizaje de correcciones, resumen mensual conversacional, asistente de consultas en lenguaje natural.
+**Primer entregable: bot de Telegram** para registrar ingresos y gastos en lenguaje natural (español e inglés), con confirmación humana y correcciones deterministas, y evaluaciones de la extracción segmentadas por idioma. La primera versión cubre solo cuentas digitales y de efectivo; `Deuda`, `Transferencia` y `Bolsillo` se registran en la app.
+
+**Después:** categorización automática con aprendizaje de correcciones, resumen mensual conversacional, asistente de consultas en lenguaje natural.
 
 ### Fase 5 — Patrimonio
 Inversiones y cálculo de patrimonio neto en el tiempo.
@@ -157,14 +165,15 @@ Página pública de presentación de la app, con el estilo de `docs/diseno.md`. 
 
 - Autenticación con contraseña + JWT desde el inicio vía Supabase Auth, aunque sea de un solo usuario — evita dejarlo "para después" y nunca hacerlo.
 - Variables sensibles (claves de API de IA, credenciales de base de datos) fuera del código, en variables de entorno.
-- Las llamadas al servicio de IA deben poder desactivarse por completo si en algún momento no se quiere que ningún movimiento salga del sistema.
+- Las llamadas al servicio de IA se desactivan por completo con `IA_HABILITADA=false`, que es el valor por defecto. Encendidas, solo salen el texto del mensaje, la fecha y los nombres de las `Cuenta`s de dinero y `Categoría`s: ni saldos, ni historial, ni identificadores.
+- El webhook de Telegram exige un secreto, solo atiende chats privados vinculados a un usuario y limita por chat las llamadas al modelo.
 - Backups periódicos de la base de datos. **Pendiente:** no se hacen en la Fase 1.5 (riesgo aceptado, ver ADR-0005).
 
 ---
 
 ## 10. Decisiones pendientes
 
-- **Proveedor de IA**: qué modelo/API usar para el agente de categorización e insights, y su costo esperado con el volumen real de movimientos. (Fase 4, no bloquea Fase 1.)
+- **Proveedor de IA para insights y asistente**: Gemini Flash cubre la extracción del bot; falta decidir si sirve para el resto de la Fase 4 y su costo esperado.
 - **Backups de la base de datos**: no se hacen por ahora (riesgo aceptado, ver ADR-0005). Revisar cuando haya meses de historial cargado.
 - **Dinero que el usuario presta** (alguien le debe): fuera de la Fase 2.
 - **Notificaciones push** para alertas: por ahora solo dentro de la app.
