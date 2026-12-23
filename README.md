@@ -101,6 +101,9 @@ Sin configurar nada, la API apunta al stack local. Para otro entorno, define en 
 | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` |
 | `CORS_ORIGINS` | vacío (ningún origen de navegador; en local el proxy de Vite hace todo mismo origen) |
+| `TELEGRAM_WEBHOOK_SECRET` | vacío (el webhook del bot de Telegram rechaza todas las peticiones) |
+| `LLM_MAXIMO_POR_MINUTO`, `LLM_MAXIMO_POR_DIA` | `10` y `100` mensajes por chat que llaman al modelo de IA |
+| `VINCULAR_FALLOS_MAXIMOS`, `VINCULAR_VENTANA_MINUTOS` | `5` códigos inválidos por chat cada `10` minutos |
 
 `CORS_ORIGINS` es la lista de orígenes del frontend que pueden llamar a la API, separados por
 comas y sin barra final (por ejemplo `https://cuentas-claras-677.pages.dev,http://localhost:5173`).

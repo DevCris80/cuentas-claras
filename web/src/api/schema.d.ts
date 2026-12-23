@@ -687,6 +687,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibir Actualizacion
+         * @description Recibe los mensajes del bot. Solo la llama Telegram, con el secreto del webhook.
+         *
+         *     Responde 200 aunque el mensaje se ignore o se rechace, para que Telegram no lo reenvíe.
+         *     Cada `update_id` se procesa una sola vez.
+         */
+        post: operations["recibir_actualizacion_telegram_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -731,6 +754,12 @@ export interface components {
              * @default
              */
             nota: string;
+        };
+        /** ActualizacionRecibida */
+        ActualizacionRecibida: {
+            /** Update Id */
+            update_id: number;
+            message?: components["schemas"]["MensajeDeTelegram"] | null;
         };
         /** BolsilloDetalle */
         BolsilloDetalle: {
@@ -846,6 +875,13 @@ export interface components {
             color: string;
             /** @default etiqueta */
             icono: components["schemas"]["Icono"];
+        };
+        /** ChatDeTelegram */
+        ChatDeTelegram: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
         };
         /** CicloLeido */
         CicloLeido: {
@@ -1100,6 +1136,13 @@ export interface components {
          * @enum {string}
          */
         Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes" | "extra" | "ventas" | "inversiones";
+        /** MensajeDeTelegram */
+        MensajeDeTelegram: {
+            chat: components["schemas"]["ChatDeTelegram"];
+            from?: components["schemas"]["RemitenteDeTelegram"] | null;
+            /** Text */
+            text?: string | null;
+        };
         /** MetaDetalle */
         MetaDetalle: {
             /**
@@ -1275,6 +1318,11 @@ export interface components {
              * Format: date
              */
             fecha?: string;
+        };
+        /** RemitenteDeTelegram */
+        RemitenteDeTelegram: {
+            /** Id */
+            id: number;
         };
         /**
          * Renglon
@@ -2935,6 +2983,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    recibir_actualizacion_telegram_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Bot-Api-Secret-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionRecibida"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
