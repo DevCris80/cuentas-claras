@@ -644,6 +644,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/codigo-vinculacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear Codigo De Vinculacion
+         * @description Genera un código de un solo uso, válido 10 minutos, para `/vincular` en Telegram.
+         *
+         *     El código solo se muestra en esta respuesta y reemplaza cualquier código pendiente anterior.
+         *     Con un vínculo activo responde 409.
+         */
+        post: operations["crear_codigo_de_vinculacion_telegram_codigo_vinculacion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/vinculo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Vinculo
+         * @description Desvincula el chat de Telegram del usuario e invalida códigos pendientes.
+         */
+        delete: operations["eliminar_vinculo_telegram_vinculo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -839,6 +882,16 @@ export interface components {
              * @default false
              */
             arrastrar: boolean;
+        };
+        /** CodigoVinculacionCreado */
+        CodigoVinculacionCreado: {
+            /** Codigo */
+            codigo: string;
+            /**
+             * Expira En
+             * Format: date-time
+             */
+            expira_en: string;
         };
         /**
          * Color
@@ -2844,6 +2897,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    crear_codigo_de_vinculacion_telegram_codigo_vinculacion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodigoVinculacionCreado"];
+                };
+            };
+        };
+    };
+    eliminar_vinculo_telegram_vinculo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -12,6 +12,7 @@ from cuentas_claras_api.metas import rutas as metas
 from cuentas_claras_api.movimientos import rutas as movimientos
 from cuentas_claras_api.reportes import rutas as reportes
 from cuentas_claras_api.sistema import rutas as sistema
+from cuentas_claras_api.telegram import rutas as telegram
 from cuentas_claras_api.transferencias import rutas as transferencias
 
 
@@ -35,6 +36,7 @@ def crear_app() -> FastAPI:
     app.include_router(reportes.router)
     app.include_router(metas.router)
     app.include_router(bolsillos.router)
+    app.include_router(telegram.router)
     return app
 
 
