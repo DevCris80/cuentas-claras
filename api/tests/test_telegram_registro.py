@@ -1,5 +1,6 @@
 """Registro de `Movimiento`s desde Telegram: propuesta del LLM, botones y confirmación."""
 
+import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -27,7 +28,13 @@ from cuentas_claras_api.telegram.tablas import (
     VinculoTelegram,
 )
 from tests.conftest import UsuarioDePrueba
-from tests.telegram_simulado import ExtractorSimulado, TelegramSimulado, configurar
+from tests.telegram_simulado import (
+    CABECERA,
+    SECRETO,
+    ExtractorSimulado,
+    TelegramSimulado,
+    configurar,
+)
 
 
 def _crear(cliente: TestClient, ruta: str, **datos: str) -> dict:
@@ -491,3 +498,32 @@ def test_una_categoria_que_dejo_de_servir_se_vuelve_a_pedir(
     telegram.pulsa("Comida")
     assert "Registrado" in telegram.pulsa("Confirmar")
     assert len(_movimientos(cliente)) == 1
+
+
+def test_los_caracteres_que_postgres_no_admite_se_quitan(
+    telegram: TelegramSimulado, extractor: ExtractorSimulado, cliente: TestClient, catalogo: dict
+):
+    extractor.salida = _salida(descripcion="Al\x00muerzo")
+
+    assert "Descripción: Almuerzo" in telegram.dice("almuerzo\x00 18 mil")
+    assert extractor.contextos[0].mensaje == "almuerzo 18 mil"
+    telegram.pulsa("Corregir")
+    telegram.pulsa("Descripción")
+    assert "Descripción: Cena" in telegram.dice("Ce\x00na")
+    telegram.pulsa("Confirmar")
+
+    assert [m["descripcion"] for m in _movimientos(cliente)] == ["Cena"]
+
+
+def test_un_caracter_unicode_incompleto_no_rompe_el_webhook(telegram: TelegramSimulado):
+    # Se manda como JSON escapado: así llegaría, porque no se puede codificar en UTF-8.
+    cuerpo = json.dumps(telegram.update("/vincular \ud800abc"))
+
+    respuesta = telegram.http.post(
+        "/telegram/webhook",
+        content=cuerpo,
+        headers={CABECERA: SECRETO, "Content-Type": "application/json"},
+    )
+
+    assert respuesta.status_code == 200
+    assert "no es válido" in telegram.enviados[-1][1]

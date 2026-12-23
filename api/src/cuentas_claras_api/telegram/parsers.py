@@ -58,6 +58,11 @@ _FECHAS_RELATIVAS: dict[str, int] = {
 }
 
 
+def quitar_caracteres_invalidos(texto: str) -> str:
+    """Quita lo que Postgres no puede guardar: el carácter nulo y los surrogates sueltos."""
+    return texto.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
+
+
 def normalizar_texto_clave(texto: str) -> str:
     """Convierte a minúsculas, compacta espacios y elimina tildes para comparar texto."""
     colapsado = " ".join(texto.strip().split()).lower()

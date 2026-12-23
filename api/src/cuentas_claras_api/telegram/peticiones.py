@@ -3,7 +3,11 @@
 Todo lo que puede faltar es opcional: un 422 haría que Telegram reenvíe el mismo update.
 """
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import AfterValidator, BaseModel, Field
+
+from cuentas_claras_api.telegram.parsers import quitar_caracteres_invalidos
 
 
 class ChatDeTelegram(BaseModel):
@@ -18,7 +22,7 @@ class RemitenteDeTelegram(BaseModel):
 class MensajeDeTelegram(BaseModel):
     chat: ChatDeTelegram
     remitente: RemitenteDeTelegram | None = Field(default=None, alias="from")
-    text: str | None = None
+    text: Annotated[str, AfterValidator(quitar_caracteres_invalidos)] | None = None
 
 
 class MensajeConBotones(BaseModel):

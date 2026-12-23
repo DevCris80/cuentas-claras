@@ -16,7 +16,10 @@ from cuentas_claras_api.categorias.tablas import TipoDeCategoria
 from cuentas_claras_api.comun.fechas import hoy_en_colombia
 from cuentas_claras_api.comun.peticiones import Monto
 from cuentas_claras_api.cuentas.tablas import TipoDeCuenta
-from cuentas_claras_api.telegram.parsers import normalizar_texto_clave
+from cuentas_claras_api.telegram.parsers import (
+    normalizar_texto_clave,
+    quitar_caracteres_invalidos,
+)
 
 _ADAPTADOR_MONTO: TypeAdapter[Decimal] = TypeAdapter(Monto)
 _MAX_DESCRIPCION = 200
@@ -345,7 +348,7 @@ def normalizar_y_validar_propuesta(
             ),
         )
 
-    descripcion = (salida.descripcion or "").strip()
+    descripcion = quitar_caracteres_invalidos(salida.descripcion or "").strip()
     if len(descripcion) > _MAX_DESCRIPCION:
         return RechazoNormalizado(
             motivo=MotivoRechazo.OTRO,
