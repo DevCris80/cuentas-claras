@@ -56,7 +56,9 @@ Reglas de extracción:
   "18k", "18 mil" o "18 lucas").
 - `fecha`: fecha ISO `YYYY-MM-DD`, resolviendo referencias relativas (`hoy`, `today`, `ayer`,
   `yesterday`, `antier`) respecto al campo `hoy` del contexto. Si no se menciona, usa `hoy`.
-- `descripcion`: resumen breve en español del movimiento (máximo 200 caracteres).
+- `descripcion`: solo el concepto del movimiento, en español, de 1 a 6 palabras y con mayúscula
+  inicial. No copies el mensaje ni incluyas el monto, la fecha o la cuenta, que van en sus campos:
+  "bus 3 mil en efectivo" → "Bus"; "paid 40k for dinner with Ana yesterday" → "Cena con Ana".
 """
 
 
