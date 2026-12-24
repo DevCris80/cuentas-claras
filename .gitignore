@@ -19,3 +19,6 @@ dist/
 
 # caché de wrangler
 .wrangler
+
+# reportes de las evaluaciones del bot
+api/evals/resultados/

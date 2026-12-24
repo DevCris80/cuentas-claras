@@ -207,8 +207,32 @@ vez de adivinar, y mensajes que debe rechazar. Se mide lo que vería el usuario,
 respuesta del modelo contra sus `Cuenta`s y `Categoría`s. La exactitud global exige acertar tipo,
 monto, cuenta, categoría y fecha a la vez.
 
-**Resultados:** aún no se ha hecho la corrida contra el modelo real. Se hace a mano, con las variables
-de Gemini definidas, y deja la tabla en `api/evals/resultados/reporte.md`:
+**Resultados.** Modelo `gemini-3.5-flash-lite`, 2026-12-24.
+
+| Métrica | global | es-CO | en |
+|---|---|---|---|
+| Casos | 110 | 77 | 33 |
+| Exactitud global | 98,2 % | 97,4 % | 100,0 % |
+| Exactitud: tipo | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: monto | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: cuenta | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: categoria | 97,4 % | 96,3 % | 100,0 % |
+| Exactitud: fecha | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: descripcion | 94,8 % | 98,2 % | 87,0 % |
+| Rechazos: precisión | 97,1 % | 95,8 % | 100,0 % |
+| Rechazos: recall | 100,0 % | 100,0 % | 100,0 % |
+| Rechazos: motivo correcto | 100,0 % | 100,0 % | 100,0 % |
+| Salida con esquema válido | 100,0 % | 100,0 % | 100,0 % |
+| Latencia p50 | 784 ms | 811 ms | 768 ms |
+| Latencia p95 | 2505 ms | 2505 ms | 2582 ms |
+
+Los dos fallos: «recargué la tullave con 20 mil en efectivo» se rechazó como recarga cuando era un
+gasto, y en «llegó el sueldo, 3 palos, a lulo bank» no acertó la
+`Categoría`. En una muestra previa de 10 mensajes, dos fallaron por errores pasajeros del proveedor;
+en ese caso el bot pide reintentar.
+
+Se corre a mano, con las variables de Gemini definidas, y deja el reporte en `api/evals/resultados/`
+(no se versiona):
 
 ```sh
 cd api && uv run python -m evals.correr            # todo; --limite 10 o --idioma en para acotar
