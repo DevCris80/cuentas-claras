@@ -12,6 +12,7 @@ from cuentas_claras_api.telegram.extraccion import (
     ResultadoExtraccion,
     SalidaCrudaExtractor,
 )
+from cuentas_claras_api.telegram.gemini import ErrorDelProveedor
 from evals.casos import CATEGORIAS, CUENTAS, HOY, Caso, cargar_casos, elegir_casos
 from evals.correr import REINTENTOS, Reporte, a_markdown, correr
 from evals.metricas import Resultado, calcular, percentil, por_segmento
@@ -197,6 +198,16 @@ def test_un_fallo_del_proveedor_cuenta_como_error_y_la_corrida_sigue():
     assert [r.acierto for r in resultados] == [False, True]
     assert resultados[0].error == "ValueError"
     assert not resultados[0].esquema_valido
+
+
+def test_un_error_del_proveedor_guarda_su_motivo():
+    [primero] = CASOS[:1]
+    error = ErrorDelProveedor("HTTP 503")
+    extractor = ExtractorPorMensaje(**{primero.id.replace("-", "_"): error})
+
+    resultados, _ = correr([primero], extractor)
+
+    assert resultados[0].error == "ErrorDelProveedor: HTTP 503"
 
 
 def test_ante_el_limite_de_uso_espera_cada_vez_mas_y_luego_sigue():

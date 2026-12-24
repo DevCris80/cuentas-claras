@@ -22,6 +22,7 @@ from cuentas_claras_api.telegram.extraccion import (
     construir_contexto_minimo,
     normalizar_y_validar_propuesta,
 )
+from cuentas_claras_api.telegram.gemini import ErrorDelProveedor
 from evals.casos import CATEGORIAS, CUENTAS, HOY, Caso, cargar_casos, elegir_casos
 from evals.metricas import Metricas, Resultado, evaluar, por_segmento
 
@@ -74,6 +75,10 @@ def correr(
         except LimiteDelProveedor:
             avisar(f"Cuota agotada en {caso.id}: se evaluaron {i} de {len(casos)} casos")
             return resultados, False
+        except ErrorDelProveedor as error:
+            # Su mensaje es seguro: nunca lleva la clave ni el cuerpo de la respuesta.
+            detalle = f"{type(error).__name__}: {error}"
+            resultado = evaluar(caso, None, latencia_ms=0, error=detalle)
         except Exception as error:
             # Solo el tipo: el error del proveedor podría llevar datos de la petición.
             resultado = evaluar(caso, None, latencia_ms=0, error=type(error).__name__)
