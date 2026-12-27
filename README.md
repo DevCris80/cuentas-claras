@@ -1,16 +1,168 @@
 # Cuentas Claras
 
-App de finanzas personales de un solo usuario. El qué y el porqué están en
-[`docs/cuentasclaras.md`](docs/cuentasclaras.md), el vocabulario en [`CONTEXT.md`](CONTEXT.md)
-y las decisiones en [`docs/adr/`](docs/adr/).
+Aplicación de finanzas personales en producción (**FastAPI**, **PostgreSQL/Supabase**, **React + TypeScript**) con un **bot de Telegram impulsado por IA** que registra gastos e ingresos desde lenguaje natural (`es-CO` y `en`), validados con un flujo 100 % determinista y medidos con una suite bilingüe de **110 evaluaciones (98,2 % de exactitud global)**.
+
+[Arquitectura](#arquitectura) · [Destaques de ingeniería](#destaques-de-ingeniería) · [Bot de Telegram y evals](#bot-de-telegram) · [Arranque local](#primer-arranque) · [Despliegue](#despliegue-automático)
+
+> El diseño del producto está en [`docs/cuentasclaras.md`](docs/cuentasclaras.md), el vocabulario
+> del dominio en [`CONTEXT.md`](CONTEXT.md) y las decisiones técnicas en [`docs/adr/`](docs/adr/).
+
+## Resumen técnico
+
+| Capa | Stack y decisiones clave |
+|---|---|
+| **Backend** | FastAPI (Python 3.14, `uv`), SQLAlchemy 2.0, migraciones aditivas con Alembic, Cloud Run (`us-east4`) |
+| **Base de datos y Auth** | PostgreSQL en Supabase (esquema `app`), verificación JWT vía JWKS |
+| **Capa de IA** | Gemini Flash con *Structured Outputs* detrás de un `Protocol` intercambiable, desactivable con `IA_HABILITADA` |
+| **Evaluaciones (Evals)** | 110 casos bilingües (77 `es-CO` / 33 `en`), runner CLI reproducible, **98,2 %** de exactitud global (p50 `784 ms`) |
+| **Frontend** | React + TypeScript (Vite), tipos generados desde OpenAPI, PWA en Cloudflare Pages |
+| **CI/CD** | GitHub Actions con Workload Identity Federation (sin llaves de servicio), migración automática y smoke test post-despliegue |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    WEB["App Web PWA - React + TypeScript"] -->|JWT Supabase| API["API FastAPI - Cloud Run"]
+    TG["Telegram - Chat privado"] -->|Webhook + Secret Token| API
+    API -->|1er turno: Structured Outputs| GEM["Gemini Flash"]
+    GEM -->|JSON revalidado con Pydantic| API
+    API -->|Idempotencia, rate limit y FOR UPDATE| PG[("PostgreSQL - Supabase esquema app")]
+    API -->|Botones inline deterministas| TG
+```
+
+## Destaques de ingeniería
+
+- **IA acotada al primer turno:** el modelo solo interpreta el mensaje inicial con salida JSON estructurada (`response_schema`); completar `Cuenta`/`Categoría` faltantes, confirmar y corregir los últimos 10 movimientos corren con botones inline y parsers deterministas en Python, sin llamadas adicionales al LLM.
+- **Seguridad del borde y protección de cuota:** verificación en tiempo constante del webhook (`hmac.compare_digest`, *fail-closed*), rechazo de chats no privados, tope de 500 caracteres antes del LLM, códigos de vinculación 1:1 guardados únicamente como hash SHA-256 (10 min de vigencia), `callback_data` opaco (≤ 64 bytes) y rate limit persistido en Postgres (`10/min` y `100/día` para LLM; `5/10 min` para fallos de `/vincular`).
+- **Idempotencia y concurrencia sin estado en memoria:** diseñado para Cloud Run (`--min-instances 0`) con procesamiento síncrono, deduplicación por `update_id` y transiciones atómicas con `SELECT ... FOR UPDATE` para evitar duplicados ante reintentos de Telegram o doble clic en **Confirmar**.
+- **Contrato tipado y pruebas deterministas:** suite HTTP de la API contra Postgres y Auth reales locales (`api/tests/`), unitarios puros sin stack (`api/tests_unitarios/`), adaptadores externos (Telegram y Gemini) detrás de `Protocol`s para correr CI sin red real, y tipos de `web/` verificados en CI contra el OpenAPI.
+
+## Bot de Telegram
+
+Registra ingresos y gastos escribiendo como se habla, en español o en inglés: «almuerzo 18 mil en
+efectivo», «lunch 18k cash». Un modelo de IA lee ese primer mensaje y propone un `Movimiento`; lo
+demás (elegir lo que falta, corregir, confirmar) son botones y reglas fijas, sin IA. Nada se guarda
+sin pulsar **Confirmar**. También corrige los últimos 10 movimientos que registró. Las `Deuda`s,
+`Transferencia`s y `Bolsillo`s se manejan en la app.
+
+Un chat se vincula con un código de un solo uso que vence a los 10 minutos
+(`POST /telegram/codigo-vinculacion`, con la sesión del usuario) y se envía al bot como
+`/vincular CÓDIGO`. Se desvincula con `/desvincular` o con `DELETE /telegram/vinculo`.
+
+### Evaluaciones
+
+110 mensajes inventados (77 en español de Colombia y 33 en inglés) con la respuesta que se espera de
+cada uno: propuestas completas, propuestas a las que les falta un dato que el bot debe preguntar en
+vez de adivinar, y mensajes que debe rechazar. Se mide lo que vería el usuario, después de validar la
+respuesta del modelo contra sus `Cuenta`s y `Categoría`s. La exactitud global exige acertar tipo,
+monto, cuenta, categoría y fecha a la vez.
+
+**Resultados.** Modelo `gemini-3.5-flash-lite`, 2026-12-24.
+
+| Métrica | global | es-CO | en |
+|---|---|---|---|
+| Casos | 110 | 77 | 33 |
+| Exactitud global | 98,2 % | 97,4 % | 100,0 % |
+| Exactitud: tipo | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: monto | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: cuenta | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: categoria | 97,4 % | 96,3 % | 100,0 % |
+| Exactitud: fecha | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: descripcion | 94,8 % | 98,2 % | 87,0 % |
+| Rechazos: precisión | 97,1 % | 95,8 % | 100,0 % |
+| Rechazos: recall | 100,0 % | 100,0 % | 100,0 % |
+| Rechazos: motivo correcto | 100,0 % | 100,0 % | 100,0 % |
+| Salida con esquema válido | 100,0 % | 100,0 % | 100,0 % |
+| Latencia p50 | 784 ms | 811 ms | 768 ms |
+| Latencia p95 | 2505 ms | 2505 ms | 2582 ms |
+
+Los dos fallos: «recargué la tullave con 20 mil en efectivo» se rechazó como recarga cuando era un
+gasto, y en «llegó el sueldo, 3 palos, a lulo bank» no acertó la
+`Categoría`. En una muestra previa de 10 mensajes, dos fallaron por errores pasajeros del proveedor;
+en ese caso el bot pide reintentar.
+
+Se corre a mano, con las variables de Gemini definidas, y deja el reporte en `api/evals/resultados/`
+(no se versiona):
+
+```sh
+cd api && uv run python -m evals.correr            # todo; --limite 10 o --idioma en para acotar
+```
+
+### Probarlo en local
+
+Usa un bot solo para desarrollo: Telegram admite un webhook por bot.
+
+1. En [@BotFather](https://t.me/BotFather): `/newbot`, y luego `/setjoingroups` → *Disable*.
+2. En `api/.env` (no se versiona):
+
+   ```sh
+   TELEGRAM_BOT_TOKEN=<token de BotFather>
+   TELEGRAM_WEBHOOK_SECRET=<resultado de: openssl rand -hex 32>
+   IA_HABILITADA=true
+   GEMINI_API_KEY=<clave de Google AI Studio>
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+3. Arranca todo: `npm run stack`, `npm run migrar` y `npm run dev`.
+4. En otra terminal, abre un túnel HTTPS: `cloudflared tunnel --url http://localhost:8000`.
+5. Registra el webhook con la URL que imprime el túnel (cambia en cada arranque):
+
+   ```sh
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+     --data-urlencode "url=https://<TUNEL>.trycloudflare.com/telegram/webhook" \
+     --data-urlencode "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+     --data-urlencode 'allowed_updates=["message","callback_query"]'
+   curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
+   ```
+
+6. Genera el código de vinculación. La sesión se obtiene con el usuario local (`npm run usuario`) y
+   la clave pública de `web/.env.local`:
+
+   ```sh
+   curl "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
+     -H "apikey: <VITE_SUPABASE_ANON_KEY>" -H "Content-Type: application/json" \
+     -d '{"email":"<CORREO>","password":"<CLAVE>"}'
+   curl -X POST http://localhost:8000/telegram/codigo-vinculacion \
+     -H "Authorization: Bearer <access_token de la respuesta anterior>"
+   ```
+
+7. Escríbele al bot `/vincular CÓDIGO` y luego «almuerzo 18 mil en efectivo».
+8. Al terminar: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
+
+### Ponerlo en producción
+
+Se hace una vez y a mano; el CI no toca estas variables. Usa otro bot, otro secreto y otra clave.
+
+1. En Google Cloud, restringe la clave de Gemini a la *Generative Language API*.
+2. Guarda los tres secretos en Secret Manager y da a la cuenta de servicio de Cloud Run el rol
+   *Secret Manager Secret Accessor* sobre ellos. Para cada uno (`telegram-bot-token`,
+   `telegram-webhook-secret`, `gemini-api-key`), sin salto de línea al final:
+
+   ```sh
+   printf '%s' '<VALOR>' | gcloud secrets create telegram-bot-token --data-file=-
+   ```
+
+3. Cárgalos en el servicio:
+
+   ```sh
+   gcloud run services update cuentas-claras-api --project <ID_PROYECTO> --region us-east4 \
+     --update-secrets TELEGRAM_BOT_TOKEN=telegram-bot-token:latest,TELEGRAM_WEBHOOK_SECRET=telegram-webhook-secret:latest,GEMINI_API_KEY=gemini-api-key:latest \
+     --update-env-vars IA_HABILITADA=true,GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+4. Registra el webhook como en el paso 5 de la prueba local, con la URL de Cloud Run.
+
+Para apagar la IA sin desplegar: `--update-env-vars IA_HABILITADA=false`. El bot sigue respondiendo,
+pero ningún mensaje sale hacia el modelo.
 
 ## Estructura
 
 | Carpeta | Qué es |
 |---|---|
-| `api/` | API en FastAPI (Python 3.14, `uv`), SQLAlchemy 2.0 y migraciones con Alembic |
+| `api/` | API en FastAPI (Python 3.14, `uv`), SQLAlchemy 2.0, migraciones Alembic y `evals/` |
 | `web/` | Frontend en React + TypeScript (Vite), con tipos generados desde el OpenAPI de la API |
 | `supabase/` | Configuración del stack local de Supabase: solo Postgres y Auth |
+| `docs/` | Diseño funcional (`cuentasclaras.md`) y ADRs (`docs/adr/`) |
 | `scripts/` | Utilidades de desarrollo |
 
 ### La API por dentro
@@ -119,124 +271,6 @@ Solo se permiten `GET`, `POST`, `PATCH` y `DELETE` con las cabeceras `Authorizat
 
 Y en `web/.env.local`: `VITE_SUPABASE_ANON_KEY` (lo escribe `npm run env`), y opcionalmente
 `VITE_SUPABASE_URL` y `VITE_API_URL` cuando no se usa el proxy de Vite.
-
-## Bot de Telegram
-
-Registra ingresos y gastos escribiendo como se habla, en español o en inglés: «almuerzo 18 mil en
-efectivo», «lunch 18k cash». Un modelo de IA lee ese primer mensaje y propone un `Movimiento`; lo
-demás (elegir lo que falta, corregir, confirmar) son botones y reglas fijas, sin IA. Nada se guarda
-sin pulsar **Confirmar**. También corrige los últimos 10 movimientos que registró. Las `Deuda`s,
-`Transferencia`s y `Bolsillo`s se manejan en la app.
-
-Un chat se vincula con un código de un solo uso que vence a los 10 minutos
-(`POST /telegram/codigo-vinculacion`, con la sesión del usuario) y se envía al bot como
-`/vincular CÓDIGO`. Se desvincula con `/desvincular` o con `DELETE /telegram/vinculo`.
-
-### Probarlo en local
-
-Usa un bot solo para desarrollo: Telegram admite un webhook por bot.
-
-1. En [@BotFather](https://t.me/BotFather): `/newbot`, y luego `/setjoingroups` → *Disable*.
-2. En `api/.env` (no se versiona):
-
-   ```sh
-   TELEGRAM_BOT_TOKEN=<token de BotFather>
-   TELEGRAM_WEBHOOK_SECRET=<resultado de: openssl rand -hex 32>
-   IA_HABILITADA=true
-   GEMINI_API_KEY=<clave de Google AI Studio>
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   ```
-
-3. Arranca todo: `npm run stack`, `npm run migrar` y `npm run dev`.
-4. En otra terminal, abre un túnel HTTPS: `cloudflared tunnel --url http://localhost:8000`.
-5. Registra el webhook con la URL que imprime el túnel (cambia en cada arranque):
-
-   ```sh
-   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-     --data-urlencode "url=https://<TUNEL>.trycloudflare.com/telegram/webhook" \
-     --data-urlencode "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
-     --data-urlencode 'allowed_updates=["message","callback_query"]'
-   curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
-   ```
-
-6. Genera el código de vinculación. La sesión se obtiene con el usuario local (`npm run usuario`) y
-   la clave pública de `web/.env.local`:
-
-   ```sh
-   curl "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
-     -H "apikey: <VITE_SUPABASE_ANON_KEY>" -H "Content-Type: application/json" \
-     -d '{"email":"<CORREO>","password":"<CLAVE>"}'
-   curl -X POST http://localhost:8000/telegram/codigo-vinculacion \
-     -H "Authorization: Bearer <access_token de la respuesta anterior>"
-   ```
-
-7. Escríbele al bot `/vincular CÓDIGO` y luego «almuerzo 18 mil en efectivo».
-8. Al terminar: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
-
-### Ponerlo en producción
-
-Se hace una vez y a mano; el CI no toca estas variables. Usa otro bot, otro secreto y otra clave.
-
-1. En Google Cloud, restringe la clave de Gemini a la *Generative Language API*.
-2. Guarda los tres secretos en Secret Manager y da a la cuenta de servicio de Cloud Run el rol
-   *Secret Manager Secret Accessor* sobre ellos. Para cada uno (`telegram-bot-token`,
-   `telegram-webhook-secret`, `gemini-api-key`), sin salto de línea al final:
-
-   ```sh
-   printf '%s' '<VALOR>' | gcloud secrets create telegram-bot-token --data-file=-
-   ```
-
-3. Cárgalos en el servicio:
-
-   ```sh
-   gcloud run services update cuentas-claras-api --project <ID_PROYECTO> --region us-east4 \
-     --update-secrets TELEGRAM_BOT_TOKEN=telegram-bot-token:latest,TELEGRAM_WEBHOOK_SECRET=telegram-webhook-secret:latest,GEMINI_API_KEY=gemini-api-key:latest \
-     --update-env-vars IA_HABILITADA=true,GEMINI_MODEL=gemini-3.5-flash-lite
-   ```
-
-4. Registra el webhook como en el paso 5 de la prueba local, con la URL de Cloud Run.
-
-Para apagar la IA sin desplegar: `--update-env-vars IA_HABILITADA=false`. El bot sigue respondiendo,
-pero ningún mensaje sale hacia el modelo.
-
-### Evaluaciones
-
-110 mensajes inventados (77 en español de Colombia y 33 en inglés) con la respuesta que se espera de
-cada uno: propuestas completas, propuestas a las que les falta un dato que el bot debe preguntar en
-vez de adivinar, y mensajes que debe rechazar. Se mide lo que vería el usuario, después de validar la
-respuesta del modelo contra sus `Cuenta`s y `Categoría`s. La exactitud global exige acertar tipo,
-monto, cuenta, categoría y fecha a la vez.
-
-**Resultados.** Modelo `gemini-3.5-flash-lite`, 2026-12-24.
-
-| Métrica | global | es-CO | en |
-|---|---|---|---|
-| Casos | 110 | 77 | 33 |
-| Exactitud global | 98,2 % | 97,4 % | 100,0 % |
-| Exactitud: tipo | 98,7 % | 98,2 % | 100,0 % |
-| Exactitud: monto | 98,7 % | 98,2 % | 100,0 % |
-| Exactitud: cuenta | 98,7 % | 98,2 % | 100,0 % |
-| Exactitud: categoria | 97,4 % | 96,3 % | 100,0 % |
-| Exactitud: fecha | 98,7 % | 98,2 % | 100,0 % |
-| Exactitud: descripcion | 94,8 % | 98,2 % | 87,0 % |
-| Rechazos: precisión | 97,1 % | 95,8 % | 100,0 % |
-| Rechazos: recall | 100,0 % | 100,0 % | 100,0 % |
-| Rechazos: motivo correcto | 100,0 % | 100,0 % | 100,0 % |
-| Salida con esquema válido | 100,0 % | 100,0 % | 100,0 % |
-| Latencia p50 | 784 ms | 811 ms | 768 ms |
-| Latencia p95 | 2505 ms | 2505 ms | 2582 ms |
-
-Los dos fallos: «recargué la tullave con 20 mil en efectivo» se rechazó como recarga cuando era un
-gasto, y en «llegó el sueldo, 3 palos, a lulo bank» no acertó la
-`Categoría`. En una muestra previa de 10 mensajes, dos fallaron por errores pasajeros del proveedor;
-en ese caso el bot pide reintentar.
-
-Se corre a mano, con las variables de Gemini definidas, y deja el reporte en `api/evals/resultados/`
-(no se versiona):
-
-```sh
-cd api && uv run python -m evals.correr            # todo; --limite 10 o --idioma en para acotar
-```
 
 ## Despliegue de la API (manual)
 
@@ -401,3 +435,6 @@ diario y no semanal porque un ping cada 7 días llega justo al umbral de pausa y
 de los cron de GitHub alcanza para perder la carrera. Si el workflow falla, GitHub avisa por
 correo: no es ruido, significa que la API o la base de producción no están respondiendo.
 
+## Licencia
+
+Distribuido bajo licencia [MIT](LICENSE).
