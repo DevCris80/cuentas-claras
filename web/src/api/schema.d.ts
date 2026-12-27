@@ -644,6 +644,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/telegram/codigo-vinculacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear Codigo De Vinculacion
+         * @description Genera un código de un solo uso, válido 10 minutos, para `/vincular` en Telegram.
+         *
+         *     El código solo se muestra en esta respuesta y reemplaza cualquier código pendiente anterior.
+         *     Con un vínculo activo responde 409.
+         */
+        post: operations["crear_codigo_de_vinculacion_telegram_codigo_vinculacion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/vinculo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Eliminar Vinculo
+         * @description Desvincula el chat de Telegram del usuario e invalida códigos pendientes.
+         */
+        delete: operations["eliminar_vinculo_telegram_vinculo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/telegram/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibir Actualizacion
+         * @description Recibe los mensajes y botones del bot. Solo la llama Telegram, con el secreto del webhook.
+         *
+         *     Responde 200 aunque el mensaje se ignore o se rechace, para que Telegram no lo reenvíe.
+         *     Cada `update_id` se procesa una sola vez.
+         */
+        post: operations["recibir_actualizacion_telegram_webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -688,6 +754,13 @@ export interface components {
              * @default
              */
             nota: string;
+        };
+        /** ActualizacionRecibida */
+        ActualizacionRecibida: {
+            /** Update Id */
+            update_id: number;
+            message?: components["schemas"]["MensajeDeTelegram"] | null;
+            callback_query?: components["schemas"]["PulsacionDeBoton"] | null;
         };
         /** BolsilloDetalle */
         BolsilloDetalle: {
@@ -804,6 +877,13 @@ export interface components {
             /** @default etiqueta */
             icono: components["schemas"]["Icono"];
         };
+        /** ChatDeTelegram */
+        ChatDeTelegram: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+        };
         /** CicloLeido */
         CicloLeido: {
             /**
@@ -839,6 +919,16 @@ export interface components {
              * @default false
              */
             arrastrar: boolean;
+        };
+        /** CodigoVinculacionCreado */
+        CodigoVinculacionCreado: {
+            /** Codigo */
+            codigo: string;
+            /**
+             * Expira En
+             * Format: date-time
+             */
+            expira_en: string;
         };
         /**
          * Color
@@ -1047,6 +1137,17 @@ export interface components {
          * @enum {string}
          */
         Icono: "etiqueta" | "comida" | "mercado" | "transporte" | "hogar" | "servicios" | "salud" | "educacion" | "ocio" | "ropa" | "regalos" | "trabajo" | "ahorro" | "familia" | "mascotas" | "viajes" | "extra" | "ventas" | "inversiones";
+        /** MensajeConBotones */
+        MensajeConBotones: {
+            chat: components["schemas"]["ChatDeTelegram"];
+        };
+        /** MensajeDeTelegram */
+        MensajeDeTelegram: {
+            chat: components["schemas"]["ChatDeTelegram"];
+            from?: components["schemas"]["RemitenteDeTelegram"] | null;
+            /** Text */
+            text?: string | null;
+        };
         /** MetaDetalle */
         MetaDetalle: {
             /**
@@ -1196,6 +1297,15 @@ export interface components {
             /** Cuota De Manejo Del Corte */
             cuota_de_manejo_del_corte?: string | null;
         };
+        /** PulsacionDeBoton */
+        PulsacionDeBoton: {
+            /** Id */
+            id: string;
+            from?: components["schemas"]["RemitenteDeTelegram"] | null;
+            message?: components["schemas"]["MensajeConBotones"] | null;
+            /** Data */
+            data?: string | null;
+        };
         /** RecargaLeida */
         RecargaLeida: {
             /**
@@ -1222,6 +1332,11 @@ export interface components {
              * Format: date
              */
             fecha?: string;
+        };
+        /** RemitenteDeTelegram */
+        RemitenteDeTelegram: {
+            /** Id */
+            id: number;
         };
         /**
          * Renglon
@@ -2834,6 +2949,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BolsilloLeido"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_codigo_de_vinculacion_telegram_codigo_vinculacion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodigoVinculacionCreado"];
+                };
+            };
+        };
+    };
+    eliminar_vinculo_telegram_vinculo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recibir_actualizacion_telegram_webhook_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Bot-Api-Secret-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionRecibida"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

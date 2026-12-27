@@ -39,6 +39,15 @@ from cuentas_claras_api.categorias.tablas import CategoriasIniciales  # noqa: E4
 from cuentas_claras_api.config import get_settings  # noqa: E402
 from cuentas_claras_api.db import Base, get_engine  # noqa: E402
 from cuentas_claras_api.main import app  # noqa: E402
+from cuentas_claras_api.telegram.dependencias import (  # noqa: E402
+    get_cliente_telegram,
+    get_extractor,
+)
+from tests.telegram_simulado import (  # noqa: E402
+    ExtractorSimulado,
+    TelegramSimulado,
+    configurar,
+)
 
 
 @cache
@@ -156,3 +165,22 @@ def cliente_de_otro(otro_usuario: UsuarioDePrueba) -> Iterator[TestClient]:
 def anonimo() -> Iterator[TestClient]:
     with _cliente(None) as c:
         yield c
+
+
+@pytest.fixture
+def telegram(anonimo: TestClient) -> Iterator[TelegramSimulado]:
+    """El webhook con un Telegram simulado y la IA apagada."""
+    simulado = TelegramSimulado(anonimo)
+    app.dependency_overrides[get_cliente_telegram] = lambda: simulado
+    configurar()
+    yield simulado
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def extractor(telegram: TelegramSimulado) -> ExtractorSimulado:
+    """Enciende la IA con un LLM simulado."""
+    simulado = ExtractorSimulado()
+    app.dependency_overrides[get_extractor] = lambda: simulado
+    configurar(ia_habilitada=True)
+    return simulado

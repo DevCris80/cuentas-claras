@@ -31,6 +31,10 @@ en cada una los mismos archivos:
 
 `categorias/predefinidas.py` crea las `Categoría`s que todo usuario encuentra la primera vez.
 
+`telegram/` es el [bot de Telegram](#bot-de-telegram): el webhook (`rutas.py`), qué responde
+(`bot.py`), las propuestas y sus botones (`borradores.py`), y los dos servicios externos detrás de
+interfaces, Telegram (`cliente_http.py`) y el modelo de IA (`gemini.py`).
+
 `comun/` tiene lo que usan varias (colores, montos, buscar un registro del usuario) y
 `sistema/` las rutas que no son del dominio (`/salud`, `/yo`). En la raíz queda la
 infraestructura: `main.py` arma la app, `db.py`, `auth.py`, `config.py` y `errores.py`.
@@ -101,6 +105,12 @@ Sin configurar nada, la API apunta al stack local. Para otro entorno, define en 
 | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@127.0.0.1:54322/postgres` |
 | `SUPABASE_URL` | `http://127.0.0.1:54321` |
 | `CORS_ORIGINS` | vacío (ningún origen de navegador; en local el proxy de Vite hace todo mismo origen) |
+| `TELEGRAM_WEBHOOK_SECRET` | vacío (el webhook del bot de Telegram rechaza todas las peticiones) |
+| `TELEGRAM_BOT_TOKEN` | vacío (el bot no envía respuestas) |
+| `IA_HABILITADA` | `false` (ningún mensaje se envía a un modelo de IA) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | vacío. Con la IA habilitada hacen falta las dos; el modelo debe admitir el nivel de pensamiento `minimal` (por ejemplo `gemini-3.5-flash-lite`) |
+| `LLM_MAXIMO_POR_MINUTO`, `LLM_MAXIMO_POR_DIA` | `10` y `100` mensajes por chat que llaman al modelo de IA |
+| `VINCULAR_FALLOS_MAXIMOS`, `VINCULAR_VENTANA_MINUTOS` | `5` códigos inválidos por chat cada `10` minutos |
 
 `CORS_ORIGINS` es la lista de orígenes del frontend que pueden llamar a la API, separados por
 comas y sin barra final (por ejemplo `https://cuentas-claras-677.pages.dev,http://localhost:5173`).
@@ -109,6 +119,124 @@ Solo se permiten `GET`, `POST`, `PATCH` y `DELETE` con las cabeceras `Authorizat
 
 Y en `web/.env.local`: `VITE_SUPABASE_ANON_KEY` (lo escribe `npm run env`), y opcionalmente
 `VITE_SUPABASE_URL` y `VITE_API_URL` cuando no se usa el proxy de Vite.
+
+## Bot de Telegram
+
+Registra ingresos y gastos escribiendo como se habla, en español o en inglés: «almuerzo 18 mil en
+efectivo», «lunch 18k cash». Un modelo de IA lee ese primer mensaje y propone un `Movimiento`; lo
+demás (elegir lo que falta, corregir, confirmar) son botones y reglas fijas, sin IA. Nada se guarda
+sin pulsar **Confirmar**. También corrige los últimos 10 movimientos que registró. Las `Deuda`s,
+`Transferencia`s y `Bolsillo`s se manejan en la app.
+
+Un chat se vincula con un código de un solo uso que vence a los 10 minutos
+(`POST /telegram/codigo-vinculacion`, con la sesión del usuario) y se envía al bot como
+`/vincular CÓDIGO`. Se desvincula con `/desvincular` o con `DELETE /telegram/vinculo`.
+
+### Probarlo en local
+
+Usa un bot solo para desarrollo: Telegram admite un webhook por bot.
+
+1. En [@BotFather](https://t.me/BotFather): `/newbot`, y luego `/setjoingroups` → *Disable*.
+2. En `api/.env` (no se versiona):
+
+   ```sh
+   TELEGRAM_BOT_TOKEN=<token de BotFather>
+   TELEGRAM_WEBHOOK_SECRET=<resultado de: openssl rand -hex 32>
+   IA_HABILITADA=true
+   GEMINI_API_KEY=<clave de Google AI Studio>
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+3. Arranca todo: `npm run stack`, `npm run migrar` y `npm run dev`.
+4. En otra terminal, abre un túnel HTTPS: `cloudflared tunnel --url http://localhost:8000`.
+5. Registra el webhook con la URL que imprime el túnel (cambia en cada arranque):
+
+   ```sh
+   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
+     --data-urlencode "url=https://<TUNEL>.trycloudflare.com/telegram/webhook" \
+     --data-urlencode "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+     --data-urlencode 'allowed_updates=["message","callback_query"]'
+   curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
+   ```
+
+6. Genera el código de vinculación. La sesión se obtiene con el usuario local (`npm run usuario`) y
+   la clave pública de `web/.env.local`:
+
+   ```sh
+   curl "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
+     -H "apikey: <VITE_SUPABASE_ANON_KEY>" -H "Content-Type: application/json" \
+     -d '{"email":"<CORREO>","password":"<CLAVE>"}'
+   curl -X POST http://localhost:8000/telegram/codigo-vinculacion \
+     -H "Authorization: Bearer <access_token de la respuesta anterior>"
+   ```
+
+7. Escríbele al bot `/vincular CÓDIGO` y luego «almuerzo 18 mil en efectivo».
+8. Al terminar: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
+
+### Ponerlo en producción
+
+Se hace una vez y a mano; el CI no toca estas variables. Usa otro bot, otro secreto y otra clave.
+
+1. En Google Cloud, restringe la clave de Gemini a la *Generative Language API*.
+2. Guarda los tres secretos en Secret Manager y da a la cuenta de servicio de Cloud Run el rol
+   *Secret Manager Secret Accessor* sobre ellos. Para cada uno (`telegram-bot-token`,
+   `telegram-webhook-secret`, `gemini-api-key`), sin salto de línea al final:
+
+   ```sh
+   printf '%s' '<VALOR>' | gcloud secrets create telegram-bot-token --data-file=-
+   ```
+
+3. Cárgalos en el servicio:
+
+   ```sh
+   gcloud run services update cuentas-claras-api --project <ID_PROYECTO> --region us-east4 \
+     --update-secrets TELEGRAM_BOT_TOKEN=telegram-bot-token:latest,TELEGRAM_WEBHOOK_SECRET=telegram-webhook-secret:latest,GEMINI_API_KEY=gemini-api-key:latest \
+     --update-env-vars IA_HABILITADA=true,GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+4. Registra el webhook como en el paso 5 de la prueba local, con la URL de Cloud Run.
+
+Para apagar la IA sin desplegar: `--update-env-vars IA_HABILITADA=false`. El bot sigue respondiendo,
+pero ningún mensaje sale hacia el modelo.
+
+### Evaluaciones
+
+110 mensajes inventados (77 en español de Colombia y 33 en inglés) con la respuesta que se espera de
+cada uno: propuestas completas, propuestas a las que les falta un dato que el bot debe preguntar en
+vez de adivinar, y mensajes que debe rechazar. Se mide lo que vería el usuario, después de validar la
+respuesta del modelo contra sus `Cuenta`s y `Categoría`s. La exactitud global exige acertar tipo,
+monto, cuenta, categoría y fecha a la vez.
+
+**Resultados.** Modelo `gemini-3.5-flash-lite`, 2026-12-24.
+
+| Métrica | global | es-CO | en |
+|---|---|---|---|
+| Casos | 110 | 77 | 33 |
+| Exactitud global | 98,2 % | 97,4 % | 100,0 % |
+| Exactitud: tipo | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: monto | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: cuenta | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: categoria | 97,4 % | 96,3 % | 100,0 % |
+| Exactitud: fecha | 98,7 % | 98,2 % | 100,0 % |
+| Exactitud: descripcion | 94,8 % | 98,2 % | 87,0 % |
+| Rechazos: precisión | 97,1 % | 95,8 % | 100,0 % |
+| Rechazos: recall | 100,0 % | 100,0 % | 100,0 % |
+| Rechazos: motivo correcto | 100,0 % | 100,0 % | 100,0 % |
+| Salida con esquema válido | 100,0 % | 100,0 % | 100,0 % |
+| Latencia p50 | 784 ms | 811 ms | 768 ms |
+| Latencia p95 | 2505 ms | 2505 ms | 2582 ms |
+
+Los dos fallos: «recargué la tullave con 20 mil en efectivo» se rechazó como recarga cuando era un
+gasto, y en «llegó el sueldo, 3 palos, a lulo bank» no acertó la
+`Categoría`. En una muestra previa de 10 mensajes, dos fallaron por errores pasajeros del proveedor;
+en ese caso el bot pide reintentar.
+
+Se corre a mano, con las variables de Gemini definidas, y deja el reporte en `api/evals/resultados/`
+(no se versiona):
+
+```sh
+cd api && uv run python -m evals.correr            # todo; --limite 10 o --idioma en para acotar
+```
 
 ## Despliegue de la API (manual)
 
@@ -135,18 +263,20 @@ Supabase (AWS `us-east-1`), que es la más cercana a Colombia que ofrece Supabas
 request de la API hace varias consultas a la base, la latencia API↔base pesa más que la del
 celular↔API. No se midió la latencia desde Colombia. Fuente: [Cloud Run pricing](https://cloud.google.com/run/pricing).
 
-**Redespliegue** (mismo comando que ejecuta el asistente; requiere `gcloud` con sesión iniciada):
+**Redespliegue** (requiere `gcloud` con sesión iniciada). Con `--update-*` y no `--set-*`, que
+borraría las variables que no se nombran, como las del bot:
 
 ```sh
 gcloud run deploy cuentas-claras-api --source api/ \
   --project <ID_PROYECTO> --region us-east4 \
   --min-instances 0 --max-instances 2 --memory 512Mi --allow-unauthenticated \
-  --set-env-vars SUPABASE_URL=https://<REF>.supabase.co \
-  --set-secrets DATABASE_URL=database-url:latest
+  --update-env-vars SUPABASE_URL=https://<REF>.supabase.co \
+  --update-secrets DATABASE_URL=database-url:latest
 ```
 
 `--allow-unauthenticated` es a propósito: Cloud Run no autentica, lo hace la API con el JWT de
-Supabase (todo endpoint de negocio devuelve 401 sin sesión). `--max-instances 2` acota el gasto
+Supabase (todo endpoint de negocio devuelve 401 sin sesión) y, en el webhook de Telegram, con su
+secreto. `--max-instances 2` acota el gasto
 ante un error o abuso.
 
 **Variables de entorno en producción** (las mismas de [Configuración](#configuración)):
@@ -156,6 +286,7 @@ ante un error o abuso.
 | `DATABASE_URL` | Secreto `database-url` de Secret Manager (nunca en el repo ni en la imagen) |
 | `SUPABASE_URL` | `https://<REF>.supabase.co` del proyecto de producción |
 | `CORS_ORIGINS` | La URL del frontend desplegado, cuando exista. Con comas hay que cambiar el separador: `--update-env-vars "^@^CORS_ORIGINS=https://a.pages.dev,http://localhost:5173"` |
+| Las del bot | Ver [Ponerlo en producción](#ponerlo-en-producción) |
 
 ### Pooler de conexiones de Supabase
 

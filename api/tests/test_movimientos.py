@@ -1,6 +1,22 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from cuentas_claras_api.auth import Usuario
+from cuentas_claras_api.bolsillos.tablas import Recarga
+from cuentas_claras_api.categorias.tablas import TipoDeCategoria
+from cuentas_claras_api.db import get_engine
+from cuentas_claras_api.deudas.tablas import Deuda
+from cuentas_claras_api.movimientos.peticiones import MovimientoEditado, MovimientoNuevo
+from cuentas_claras_api.movimientos.servicios import crear_movimiento, modificar_movimiento
+from tests.conftest import UsuarioDePrueba
 
 LULO = {
     "nombre": "Lulo Bank",
@@ -1272,3 +1288,421 @@ def test_un_limite_fuera_de_rango_se_rechaza(cliente: TestClient, limite: str):
     respuesta = cliente.get("/movimientos", params={"limite": limite})
 
     assert respuesta.status_code == 422
+
+
+# --- Servicios compartidos ---
+
+
+def _usuario_dominio(usuario: UsuarioDePrueba) -> Usuario:
+    return Usuario(id=UUID(usuario.id), email=usuario.email)
+
+
+def _bolsillo(cliente: TestClient, categoria_id: str, nombre: str = "Mercado") -> dict:
+    respuesta = cliente.post(
+        "/bolsillos",
+        json={"nombre": nombre, "categoria_id": categoria_id, "fecha_inicio": "2026-01-01"},
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+def _tarjeta(cliente: TestClient) -> dict:
+    respuesta = cliente.post(
+        "/deudas",
+        json={
+            "nombre": "Visa",
+            "tipo_deuda": "tarjeta_de_credito",
+            "saldo_inicial": "-500000",
+            "fecha_saldo_inicial": "2026-01-01",
+            "tasa_ea": "0.245",
+            "cuota": "150000",
+            "dia_de_pago": 15,
+            "dia_de_corte": 20,
+            "cuota_de_manejo": "12000",
+        },
+    )
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()
+
+
+def test_crear_movimiento_con_commit_false_permite_rollback_y_commit(
+    cliente: TestClient, usuario: UsuarioDePrueba
+):
+    lulo = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    datos = MovimientoNuevo(
+        cuenta_id=UUID(lulo["id"]),
+        categoria_id=UUID(comida["id"]),
+        tipo=TipoDeCategoria.GASTO,
+        monto=Decimal("18000.00"),
+        fecha=date(2026, 2, 10),
+        descripcion="Almuerzo",
+    )
+
+    with Session(get_engine()) as sesion:
+        creado = crear_movimiento(sesion, _usuario_dominio(usuario), datos, commit=False)
+        assert creado.id is not None
+        sesion.rollback()
+    assert cliente.get("/movimientos").json() == []
+
+    with Session(get_engine()) as sesion:
+        creado = crear_movimiento(sesion, _usuario_dominio(usuario), datos, commit=False)
+        movimiento_id = str(creado.id)
+        sesion.commit()
+    assert cliente.get(f"/movimientos/{movimiento_id}").json() == {
+        "id": movimiento_id,
+        "cuenta_id": lulo["id"],
+        "categoria_id": comida["id"],
+        "tipo": "gasto",
+        "monto": "18000.00",
+        "fecha": "2026-02-10",
+        "descripcion": "Almuerzo",
+        "bolsillo_id": None,
+        "recarga_bolsillo_id": None,
+    }
+
+
+def test_modificar_movimiento_con_commit_false_permite_rollback_y_commit(
+    cliente: TestClient, usuario: UsuarioDePrueba
+):
+    registrado = _registrar(
+        cliente, _cuenta(cliente), _categoria(cliente, "Comida", "gasto"), descripcion="Original"
+    )
+    edicion = MovimientoEditado(monto=Decimal("25000.00"), descripcion=None)
+
+    with Session(get_engine()) as sesion:
+        modificar_movimiento(
+            sesion, _usuario_dominio(usuario), UUID(registrado["id"]), edicion, commit=False
+        )
+        sesion.rollback()
+    assert cliente.get(f"/movimientos/{registrado['id']}").json() == registrado
+
+    with Session(get_engine()) as sesion:
+        modificar_movimiento(
+            sesion, _usuario_dominio(usuario), UUID(registrado["id"]), edicion, commit=False
+        )
+        sesion.commit()
+    actual = cliente.get(f"/movimientos/{registrado['id']}").json()
+    assert actual["monto"] == "25000.00"
+    # Un `None` explícito en un campo distinto de `bolsillo_id` se ignora.
+    assert actual["descripcion"] == "Original"
+
+
+def test_servicios_validan_propiedad_y_coherencia_de_tipo(
+    cliente: TestClient,
+    cliente_de_otro: TestClient,
+    usuario: UsuarioDePrueba,
+):
+    cuenta = _cuenta(cliente)
+    cuenta_ajena = _cuenta(cliente_de_otro)
+    comida = _categoria(cliente, "Comida", "gasto")
+    comida_ajena = _categoria(cliente_de_otro, "Comida", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+    bolsillo_ajeno = _bolsillo(cliente_de_otro, comida_ajena["id"])
+    ajeno = _registrar(cliente_de_otro, cuenta_ajena, comida_ajena)
+    mio = _registrar(cliente, cuenta, comida)
+    dominio = _usuario_dominio(usuario)
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta_ajena["id"]),
+                    categoria_id=UUID(comida["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("1000.00"),
+                    fecha=date(2026, 2, 1),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "La cuenta del movimiento no existe"
+
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(comida_ajena["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("1000.00"),
+                    fecha=date(2026, 2, 1),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "La categoría del movimiento no existe"
+
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(comida["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("1000.00"),
+                    fecha=date(2026, 2, 1),
+                    bolsillo_id=UUID(bolsillo_ajeno["id"]),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "El bolsillo del movimiento no existe"
+
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(salario["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("1000.00"),
+                    fecha=date(2026, 2, 1),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == (
+            "La categoría «Salario» es de ingreso: no sirve para un movimiento de gasto"
+        )
+
+        with pytest.raises(HTTPException) as exc:
+            modificar_movimiento(
+                sesion, dominio, UUID(ajeno["id"]), MovimientoEditado(monto=Decimal("500.00"))
+            )
+        assert exc.value.status_code == 404
+        assert exc.value.detail == "El movimiento no existe"
+
+        with pytest.raises(HTTPException) as exc:
+            modificar_movimiento(
+                sesion, dominio, UUID(mio["id"]), MovimientoEditado(tipo=TipoDeCategoria.INGRESO)
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == (
+            "La categoría «Comida» es de gasto: no sirve para un movimiento de ingreso"
+        )
+
+
+def test_servicios_validan_bolsillo_y_permiten_desvincular_con_none(
+    cliente: TestClient, usuario: UsuarioDePrueba
+):
+    cuenta = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    transporte = _categoria(cliente, "Transporte", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+    bolsillo = _bolsillo(cliente, comida["id"])
+    dominio = _usuario_dominio(usuario)
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(salario["id"]),
+                    tipo=TipoDeCategoria.INGRESO,
+                    monto=Decimal("10000.00"),
+                    fecha=date(2026, 2, 1),
+                    bolsillo_id=UUID(bolsillo["id"]),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "Solo un gasto se descuenta de un bolsillo"
+
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(transporte["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("10000.00"),
+                    fecha=date(2026, 2, 1),
+                    bolsillo_id=UUID(bolsillo["id"]),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "El bolsillo «Mercado» no es de la categoría «Transporte»"
+
+        creado = crear_movimiento(
+            sesion,
+            dominio,
+            MovimientoNuevo(
+                cuenta_id=UUID(cuenta["id"]),
+                categoria_id=UUID(comida["id"]),
+                tipo=TipoDeCategoria.GASTO,
+                monto=Decimal("15000.00"),
+                fecha=date(2026, 2, 1),
+                bolsillo_id=UUID(bolsillo["id"]),
+            ),
+        )
+        assert str(creado.bolsillo_id) == bolsillo["id"]
+
+        editado = modificar_movimiento(
+            sesion, dominio, creado.id, MovimientoEditado(bolsillo_id=None)
+        )
+        assert editado.bolsillo_id is None
+
+
+def test_servicios_sincronizan_y_bloquean_recargas_de_bolsillo(
+    cliente: TestClient, usuario: UsuarioDePrueba
+):
+    cuenta = _cuenta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    salario = _categoria(cliente, "Salario", "ingreso")
+    bolsillo = _bolsillo(cliente, comida["id"])
+    dominio = _usuario_dominio(usuario)
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(cuenta["id"]),
+                    categoria_id=UUID(comida["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("10000.00"),
+                    fecha=date(2026, 2, 1),
+                    recarga_bolsillo_id=UUID(bolsillo["id"]),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "Solo un ingreso recarga un bolsillo"
+
+    recarga_datos = MovimientoNuevo(
+        cuenta_id=UUID(cuenta["id"]),
+        categoria_id=UUID(salario["id"]),
+        tipo=TipoDeCategoria.INGRESO,
+        monto=Decimal("50000.00"),
+        fecha=date(2026, 2, 5),
+        recarga_bolsillo_id=UUID(bolsillo["id"]),
+    )
+    with Session(get_engine()) as sesion:
+        crear_movimiento(sesion, dominio, recarga_datos, commit=False)
+        sesion.rollback()
+    assert cliente.get("/movimientos").json() == []
+    with Session(get_engine()) as sesion:
+        assert sesion.scalars(select(Recarga)).all() == []
+
+    with Session(get_engine()) as sesion:
+        ingreso = crear_movimiento(sesion, dominio, recarga_datos)
+        ingreso_id = ingreso.id
+
+    with Session(get_engine()) as sesion:
+        modificar_movimiento(
+            sesion,
+            dominio,
+            ingreso_id,
+            MovimientoEditado(monto=Decimal("75000.00"), fecha=date(2026, 2, 8)),
+        )
+    with Session(get_engine()) as sesion:
+        recarga = sesion.scalar(select(Recarga).where(Recarga.movimiento_id == ingreso_id))
+        assert recarga is not None
+        assert recarga.monto == Decimal("75000.00")
+        assert recarga.fecha == date(2026, 2, 8)
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            modificar_movimiento(
+                sesion,
+                dominio,
+                ingreso_id,
+                MovimientoEditado(tipo=TipoDeCategoria.GASTO, categoria_id=UUID(comida["id"])),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == (
+            "Este ingreso recargó un bolsillo: para volverlo gasto, elimínalo y regístralo"
+        )
+
+
+def test_servicios_validan_sobrepago_y_cuota_de_manejo_en_deuda(
+    cliente: TestClient, usuario: UsuarioDePrueba
+):
+    lulo = _cuenta(cliente)
+    tarjeta = _tarjeta(cliente)
+    comida = _categoria(cliente, "Comida", "gasto")
+    pago = _categoria(cliente, "Pago deuda", "ingreso")
+    dominio = _usuario_dominio(usuario)
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(lulo["id"]),
+                    categoria_id=UUID(comida["id"]),
+                    tipo=TipoDeCategoria.GASTO,
+                    monto=Decimal("12000.00"),
+                    fecha=date(2026, 2, 20),
+                    cuota_de_manejo_del_corte=date(2026, 2, 20),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "La cuota de manejo es un gasto de la tarjeta"
+
+        with pytest.raises(HTTPException) as exc:
+            crear_movimiento(
+                sesion,
+                dominio,
+                MovimientoNuevo(
+                    cuenta_id=UUID(tarjeta["id"]),
+                    categoria_id=UUID(pago["id"]),
+                    tipo=TipoDeCategoria.INGRESO,
+                    monto=Decimal("600000.00"),
+                    fecha=date(2026, 2, 10),
+                ),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "Solo debes $ 500.000"
+
+    cuota_datos = MovimientoNuevo(
+        cuenta_id=UUID(tarjeta["id"]),
+        categoria_id=UUID(comida["id"]),
+        tipo=TipoDeCategoria.GASTO,
+        monto=Decimal("12000.00"),
+        fecha=date(2026, 2, 20),
+        cuota_de_manejo_del_corte=date(2026, 2, 20),
+    )
+    with Session(get_engine()) as sesion:
+        crear_movimiento(sesion, dominio, cuota_datos, commit=False)
+        sesion.rollback()
+    with Session(get_engine()) as sesion:
+        deuda = sesion.get(Deuda, UUID(tarjeta["id"]))
+        assert deuda is not None
+        assert deuda.ultimo_corte_atendido is None
+
+    with Session(get_engine()) as sesion:
+        crear_movimiento(sesion, dominio, cuota_datos)
+        deuda = sesion.get(Deuda, UUID(tarjeta["id"]))
+        assert deuda is not None
+        assert deuda.ultimo_corte_atendido == date(2026, 2, 20)
+
+    with Session(get_engine()) as sesion:
+        abono = crear_movimiento(
+            sesion,
+            dominio,
+            MovimientoNuevo(
+                cuenta_id=UUID(tarjeta["id"]),
+                categoria_id=UUID(pago["id"]),
+                tipo=TipoDeCategoria.INGRESO,
+                monto=Decimal("300000.00"),
+                fecha=date(2026, 2, 21),
+            ),
+        )
+        abono_id = abono.id
+
+    with Session(get_engine()) as sesion:
+        with pytest.raises(HTTPException) as exc:
+            modificar_movimiento(
+                sesion,
+                dominio,
+                abono_id,
+                MovimientoEditado(monto=Decimal("600000.00")),
+            )
+        assert exc.value.status_code == 422
+        assert exc.value.detail == "Solo debes $ 512.000"
